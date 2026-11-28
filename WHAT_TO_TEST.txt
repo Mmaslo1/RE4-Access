@@ -1,3 +1,15 @@
+=== 0.30.0 (11/28) - Chapter 12 DONE by the user ===
+User finished Chapter 12 with N (can't die on). Next after Japan (~12/21): map Chapters 13 to 16, then DLC (Separate Ways) and extras.
+Known: once 'Blocked' 3 times at the same spot on a route with a ladder (clock tower top, 12 m from the lift lever) - ladder routes do not use stuck marks to find another way. Fix later.
+
+=== 0.29.2 (11/26 evening) - Chapter 11, for the user ===
+Claude played all of Chapter 11 with the mod tonight. When you play it:
+1. Quarry lever: does N put you right at the lever, and does holding F 1 second pull it?
+2. Ride 2: do the "Chainsaw 50 percent. Keep shooting!" lines help you kill him in time?
+3. Armored giant: does L aim at "the padlock", and does shooting it kill the giant?
+4. Krauser: you should not die with can't die on (it renews every frame now).
+Guide: CHAPTER11_GUIDE.txt
+
 TEST NOW (11/8): Great Hall upper floor. Press N: Dolphin gong spot -> L, K. N: chandelier, F. N: Snake gong spot -> L, K. N: through the gate.
 
 NVDA TEST (about 3 minutes)

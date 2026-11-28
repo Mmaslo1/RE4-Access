@@ -72,6 +72,9 @@ function M.hazards(car, pos)
             if ahead and d < range and d > (h.kind == "switch" and 0 or 8) then
                 -- switches: the hit boxes sit 1.3 m above the base (measured)
                 out[#out + 1] = { kind = h.kind, pos = { x = q.x, y = q.y + (h.kind == "switch" and 1.3 or 0.8), z = q.z }, dist = d, key = tostring(h.go:get_address()) }
+                -- 11/28: remember it, so update() can say when a shot cleared it
+                M.watch = M.watch or {}
+                M.watch[tostring(h.go:get_address())] = h
             end
         end)
     end
@@ -119,7 +122,7 @@ function M.aim_point(car, pos)
     if best then return { x = best.pos.x, y = best.pos.y + 1.4, z = best.pos.z }, "enemy" end
 end
 
-local NAMES = { switch = "Track switch ahead! Hold L and press K, or the cart crashes.",
+local NAMES = { switch = "Track switch ahead! Hold L and keep holding it, tap K again and again until I say Switch hit.",
     barricade = "Barricade on the track ahead. Hold L and press K.",
     drums = "Red barrels on the track ahead. Hold L and press K to blow them up early.",
     ["track enemy"] = "Enemy on the track ahead! Hold L and press K, or the cart crashes into him." }
@@ -185,6 +188,37 @@ function M.update(now)
         elseif not saw and near > 0 and now - (M.near_at or -10) > 4 and not reframework:is_key_down(0x4C) then
             M.near_at = now
             say(near == 1 and "Enemy close. Hold L." or (near .. " enemies close. Hold L."), false)
+        end
+    end
+    -- 11/28: the user died at the first switch twice, with no word on whether his shots
+    -- hit. Say when a switch or barricade is cleared; while a switch still needs shots
+    -- and is close, remind every 2 s. Log L/K presses for checking.
+    do
+        local l_down, k_down = reframework:is_key_down(0x4C), reframework:is_key_down(0x4B)
+        if k_down and not M.k_was then log.info(string.format("[RE4Access] cartkey K pressed, L %s", l_down and "held" or "NOT held")) end
+        if l_down ~= M.l_was then log.info("[RE4Access] cartkey L " .. (l_down and "down" or "up")) end
+        M.k_was, M.l_was = k_down, l_down
+        for key, h in pairs(M.watch or {}) do
+            local okn, need = pcall(function()
+                if h.sw then return h.sw:get_field("_Switch") ~= h.sw:get_field("_SuccessSwitch") end
+                return not h.core:call("get_Context"):call("hasDoneForMap")
+            end)
+            if okn and need == false then
+                M.watch[key] = nil
+                log.info("[RE4Access] cart hazard cleared: " .. h.kind)
+                if h.kind == "switch" then say("Switch hit! Track changed. Good.", true)
+                elseif h.kind == "barricade" then say("Barricade broken.", true)
+                else say("Barrels blown.", true) end
+            end
+        end
+    end
+    do
+        local hz1 = M.hazards(car, pos)[1]
+        if hz1 and hz1.kind == "switch" and hz1.dist < 45 and now - (M.sw_nag_at or -10) > 2 then
+            M.sw_nag_at = now
+            if M.said[hz1.key] then
+                say(reframework:is_key_down(0x4C) and "Switch not hit yet. Keep tapping K." or "Switch not hit yet. Hold L, and tap K again and again.", false)
+            end
         end
     end
     -- hazards: once each

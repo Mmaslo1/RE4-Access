@@ -26,6 +26,7 @@ Doors in the castle open when you HOLD W and walk into them.
 
 SETTINGS ON FUNCTION KEYS (new in 0.23.0, saved between games)
 F1   Says all the settings below and how they are set now.
+Shift+F2   Walk to the nearest Merchant.  Shift+F3   Walk to the nearest typewriter.
 F2   Combat speech: full or quiet. Quiet keeps only danger (grabbed, fire, traps, dynamite, low health) and "Enemy down". Off by default.
 F3   Walking reports on or off (same as Shift+J).
 F4   Short or full messages (same as Slash).

@@ -64,7 +64,9 @@ local function spot(name, stand, face, after, key, pos, extra)
 end
 
 -- The escape run after lighting the dynamite (verified: alive at full health at the end).
-C.ESCAPE = { V(146.5, -12.3, -5.5), V(148.6, -13.0, -8.4), V(152.0, -14.1, -12.0), V(155.0, -14.4, -13.0), V(158.0, -14.8, -13.0) }
+-- 11/28: the user died 3-4 s after the blast standing at the old end (158,-13), with no hit
+-- logged; the 11/26 run that lived stood near (151,-15). The run now ends there.
+C.ESCAPE = { V(146.5, -12.3, -5.5), V(148.6, -13.0, -8.4), V(151.5, -14.1, -14.0) }
 
 local function blast_lit()
     local go, core = gm_by_name("gm82_512")
@@ -277,12 +279,12 @@ function C.step(pos)
     if wall == false then
         if blast_lit() then
             return { name = "RUN from the blast", pos = C.ESCAPE[#C.ESCAPE], dist = d2(C.ESCAPE[#C.ESCAPE], pos), key = "ch11_escape",
-                fixed_path = C.ESCAPE, face = C.ESCAPE[#C.ESCAPE],
+                fixed_path = C.ESCAPE,
                 tip = "Hold Shift and W now! Follow my turns into the tunnel.", after = "Safe. Wait for the blast, then press N." }
         end
         if has_key_item("Dynamite") then
             return spot("the painted rock blocking the tunnel", V(145.3, -12.0, -3.05), V(145.46, -11.16, -1.99),
-                "Press F. Pick Dynamite with Enter, then Enter on Use. Then press N AT ONCE and hold Shift and W: the blast comes in 6 seconds and kills you if you are close.", "ch11_wall", pos, { spoken = "painted rock" })
+                "Press F. Pick Dynamite with Enter, then Enter on Use. As soon as Leon lights it, hold Shift and W: I start the escape run by myself and turn you. The blast comes in 6 seconds.", "ch11_wall", pos, { spoken = "painted rock" })
         end
         -- 11/26 evening replay: the lever's touch zone is a 1 m ball at the panel; the old
         -- stand (109.6,-14.44) was 1.33 m away = no prompt. (110.2,-14.7) gives the prompt.
@@ -319,6 +321,91 @@ G.hole_step = function(pos)
         return G.hole_step_before_ch10 and G.hole_step_before_ch10(pos) or nil
     end
     return G.hole_step_before_ch11(pos)
+end
+
+-- 11/28: the user held Shift+W after Use without pressing N: the old route still
+-- pointed at the rock ("Blocked") and the blast killed him twice. Now the escape run
+-- starts by itself 0.6 s after the fuse is lit (same as pressing N).
+if not RE4Access.ch11_blast_watch then
+    RE4Access.ch11_blast_watch = true
+    local lit_at, started = nil, false
+    re.on_frame(function()
+        local okc, ch = pcall(G.chapter)
+        if not (okc and ch == 24200) then return end
+        local ok, lit = pcall(blast_lit)
+        -- diagnostics (11/28): Leon's spot + health every 0.5 s, from the fuse until 15 s on
+        if ok and lit then RE4Access.ch11_diag_until = os.clock() + 15 end
+        if RE4Access.ch11_diag_until and os.clock() < RE4Access.ch11_diag_until
+            and (not RE4Access.ch11_diag_at or os.clock() - RE4Access.ch11_diag_at > 0.5) then
+            RE4Access.ch11_diag_at = os.clock()
+            pcall(function()
+                local p = G.player_pos()
+                local hp = sdk.get_managed_singleton("chainsaw.CharacterManager"):call("getPlayerContextRef"):call("get_HitPoint")
+                log.info(string.format("[RE4Access] blastdiag lit=%s pos (%.1f,%.1f,%.1f) hp %s/%s inv=%s nodeath=%s", tostring(ok and lit),
+                    p.x, p.y, p.z, tostring(hp:call("get_CurrentHitPoint")), tostring(hp:call("get_DefaultHitPoint")),
+                    tostring(select(2, pcall(hp.call, hp, "get_Invincible"))), tostring(select(2, pcall(hp.call, hp, "get_NoDeath")))))
+            end)
+        end
+        if not (ok and lit) then lit_at, started = nil, false return end
+        if not lit_at then lit_at = os.clock() end
+        if not started and os.clock() - lit_at > 0.6 then
+            started = true
+            log.info("[RE4Access] ch11 fuse lit: escape run started by itself")
+            local okn, err = pcall(G.next_step)
+            if not okn then log.info("[RE4Access] ch11 escape start error: " .. tostring(err)) end
+        end
+    end)
+end
+
+-- 11/28: the user got no help in the Krauser fight (the tip only came with N). Now:
+-- the tip is spoken by itself when "Fight Krauser" starts; while Space is held near him,
+-- Leon's view turns to Krauser (the 11/26 knife run that won did the same); his health
+-- is announced at 75, 50 and 30 percent.
+if not RE4Access.ch11_krauser_watch then
+    RE4Access.ch11_krauser_watch = true
+    local K = { at = 0 }
+    re.on_frame(function()
+        local now = os.clock()
+        if now - K.at < 0.1 then return end
+        K.at = now
+        local okc, ch = pcall(G.chapter)
+        if not (okc and ch == 24200) then return end
+        local oko, obj = pcall(G.objective_text)
+        if not (oko and obj and tostring(obj):lower():find("krauser", 1, true)) then K.told = nil K.marks = nil return end
+        if G.is_paused and G.is_paused() then return end
+        if not K.told then
+            K.told = true
+            RE4Access.speak("Krauser fight. Guns barely work on him: use the knife. Hold Space and press K again and again. While you hold Space, I keep you turned toward him. When I say Lunge or Evade, press the key I name. If grabbed, press Space. Can't die stays on.", true)
+        end
+        local kr
+        pcall(function()
+            local list = sdk.get_managed_singleton("chainsaw.CharacterManager"):call("get_EnemyContextList")
+            for i = 0, list:call("get_Count") - 1 do
+                local e = list:call("get_Item", i)
+                if e:call("get_KindID") == 200011 then kr = e end
+            end
+        end)
+        if not kr then return end
+        local pos = G.player_pos()
+        local q = kr:call("get_Position")
+        if not (pos and q) then return end
+        local d = math.sqrt((q.x - pos.x) ^ 2 + (q.z - pos.z) ^ 2)
+        if reframework:is_key_down(0x20) and d < 8 then
+            pcall(G.face_point, { x = q.x, y = q.y + 1.2, z = q.z }, true, true)
+        end
+        pcall(function()
+            local h = kr:call("get_HitPoint")
+            local pct = math.floor(h:call("get_CurrentHitPoint") * 100 / math.max(1, h:call("get_DefaultHitPoint")) + 0.5)
+            K.marks = K.marks or {}
+            for _, m in ipairs({ 75, 50, 30 }) do
+                if pct <= m and not K.marks[m] then
+                    K.marks[m] = true
+                    RE4Access.speak("Krauser " .. pct .. " percent." .. (m == 30 and " Almost done, keep slashing!" or ""), false)
+                    break
+                end
+            end
+        end)
+    end)
 end
 
 RE4Access.ch11 = C

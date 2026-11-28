@@ -493,7 +493,9 @@ local function follow(pos, now)
     -- Drops need the exact spot (10/14: the lookout jump works within about
     -- 0.45 m; the route stopped 1.1 m short and F did nothing).
     local arrive_r = (a and a.kind == "drop") and 0.4 or GOAL_RADIUS
-    if a and dist2d(pts[#pts], pos) < arrive_r then
+    -- 11/28 Ch12 clock tower: Leon stood right under a ladder top 10 m above and the route
+    -- "arrived" (flat distance only) and said "Ladder, hold F" over and over. Height counts too.
+    if a and dist2d(pts[#pts], pos) < arrive_r and math.abs((pts[#pts].y or pos.y) - pos.y) < 2.5 then
         route.waiting, route.prompt_at = true, now
         route.wait_since = route.wait_since or now
         RE4Access.game.face_point(a.face, true)
@@ -2673,7 +2675,9 @@ function R.on_blocked(pos)
         -- Fresh path from exactly here (10/17, Chief's bedroom: Leon walked into
         -- furniture by the Ruby route 6 times; our rays can't see furniture, but the
         -- navmesh goes round it - from his real spot it said step back, then round).
-        if not route.action then
+        -- 11/28 Ch12 walkway: a bump on a FIXED path (no walking map there) re-planned with the
+        -- walking map, which sent Leon up the Merchant's ladder. Fixed paths keep their points.
+        if not route.action and not route.fixed then
             local old = route
             route = nil
             pcall(nav_route, { x = pos.x, y = pos.y, z = pos.z }, old.goal, old.name, true)

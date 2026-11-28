@@ -1,0 +1,40 @@
+RE4 ACCESS - CHAPTER 12 GUIDE (written 11/28 after Claude played Chapter 12 and then
+walked every step again with N)
+
+Press N at every step. N speaks the next place and walks you there while you hold W.
+
+NEW KEYS
+  Shift+F2   Walk to the nearest Merchant (press again to stop).
+  Shift+F3   Walk to the nearest typewriter (press again to stop).
+
+THE CHAPTER, STEP BY STEP
+1. Start, next to Luis. A short scene may play first. N: the lift button. Walk into the
+   lift; at the button press F. The lift goes up for about 20 seconds.
+2. Top of the lift: the MERCHANT and a TYPEWRITER are in this room. This is where you
+   sell treasures and buy a bigger case (Shift+F2 takes you to him, F talks to him).
+   After the gondola you can NOT come back to this part of the castle.
+3. N: the gondola. Press F. Leon rides about 15 seconds to the clock tower.
+   If F does nothing, press N once more; it puts you on the exact spot.
+4. N: the gate. Press F to open it.
+5. N: the clock tower entrance. A short scene plays.
+6. N: the lift lever, up the tower. A long climb with ladders and cultists. A big statue
+   of Ramon in the middle breathes fire: keep moving. Can't die keeps you alive.
+   The lever is used from its NORTH side; N puts you there. HOLD F for 1 second.
+7. The lift rides about a minute. Cultists jump on: hold L and press K at each one.
+   If one stays on the lift it stops until he is dead.
+8. N: the door out at the top. Then N: the binoculars. Press F to look (a view of
+   Ashley). Press ESCAPE to put the binoculars down.
+9. Objective "Go after Ashley". From here WALK, do NOT hold Shift: wooden planks break
+   if you run, and the fall kills you.
+   N: the end of the wooden walkway (down a ladder first).
+   A second Merchant and a typewriter are just west of there (Shift+F2).
+   N: across the wooden walkway (a short walk over planks).
+   N: the cathedral gate (down a long slope). Press F at the big spiked gate.
+10. Boss: Ramon Salazar. Hold L (aims at him), press K again and again. The shotgun works
+    well. Back away with S when he comes close. U tells his health.
+11. After the boss: N: the dock elevator button. Press F; it goes down about 30 seconds.
+    A typewriter is at the bottom.
+12. N: the boat. Press F. That ends Chapter 12.
+
+OPTIONAL: the Ramon statue can be blown up: dynamite is tied to the back of its head.
+It is not needed to go on.

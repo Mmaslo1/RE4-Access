@@ -406,7 +406,14 @@ function X.say_slot(stype, dir)
             local nm = clean(msg_get:call(nil, mm:call("getItemNameMsgId", id)))
             local n = si:get_field("<ItemCount>k__BackingField") or 0
             if nm:find("Grenade", 1, true) then
-                if n <= 0 then say(nm .. ": none left.") else say(nm .. ". Hold L to aim, K to throw. Throw it far, the blast hurts you too.") end
+                -- 11/28: key 1 held an empty Flash Grenade; the user thought 1 was broken
+                if n <= 0 then say(nm .. ": none left, so this key does nothing.")
+                else
+                    RE4Access.grenade_in_hand = nm
+                    say(nm .. ". Hold L and keep holding. When I say Ready, press K to throw. Throw it far, the blast hurts you too.")
+                end
+            else
+                RE4Access.grenade_in_hand = nil
             end
             return
         end

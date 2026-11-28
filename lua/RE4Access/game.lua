@@ -3944,8 +3944,22 @@ local function aim_lock_frame(now)
     -- Diagnostics + help: K presses, aim ending, empty gun.
     local l_down = reframework:is_key_down(0x4C)
     local k_down = reframework:is_key_down(0x4B)
-    if l_down and not aim.l_was then aim.l_since = now end
+    if l_down and not aim.l_was then aim.l_since = now; aim.gren_ready = nil end
     aim.l_was = l_down
+    -- 11/28: grenade throws did nothing for weeks: the user held L ~0.6 s, pressed K and let
+    -- go; the throw stance was not up yet. With a grenade in hand, say "Ready" once it is.
+    if l_down and RE4Access.grenade_in_hand and not aim.gren_ready then
+        local sok, hold = false, false
+        pcall(function() sok = pc:call("get_IsShootEnable") hold = pc:call("get_IsHolding") end)
+        if not aim.gren_log_at or now - aim.gren_log_at > 0.5 then
+            aim.gren_log_at = now
+            log.info(string.format("[RE4Access] grenade aim: %.1f s, holding %s, can shoot %s", now - (aim.l_since or now), tostring(hold), tostring(sok)))
+        end
+        if sok or (hold and now - (aim.l_since or now) > 0.8) then
+            aim.gren_ready = true
+            say("Ready. Press K, keep holding L.", true)
+        end
+    end
     if k_down and not aim.k_was then
         local shoot_ok, dry = false, false
         pcall(function() shoot_ok = pc:call("get_IsShootEnable") dry = pc:call("get_IsShootDryFire") end)
@@ -3954,10 +3968,10 @@ local function aim_lock_frame(now)
         -- 11/2: L tapped with K: the gun was not up yet, no shot, no word. L must stay down.
         if G.on_cannon then
             -- 11/2: K fires the cannon; the gun hints are wrong here.
-        elseif l_down and not shoot_ok and now - (aim.l_since or now) < 1.0 then
+        elseif l_down and not shoot_ok and now - (aim.l_since or now) < (RE4Access.grenade_in_hand and 3.0 or 1.0) then
             if now - (aim.notready_at or -10) > 2 then
                 aim.notready_at = now
-                say("Not ready. Keep holding L.", true)
+                say(RE4Access.grenade_in_hand and "Not ready. Keep holding L, wait for Ready, then press K." or "Not ready. Keep holding L.", true)
             end
         -- once every 6 s at most (10/12: said 20 times in a row)
         elseif not aiming and not reframework:is_key_down(0x20) and now - (aim.hint_at or -10) > 6 then
@@ -5196,6 +5210,12 @@ local function next_step()
     end
     if not best then
         local hint = G.objective_hint()
+        -- 11/28: chapters after 11 (id 24200) are not mapped yet: say so plainly.
+        local chn = G.chapter and G.chapter()
+        if not hint and chn and chn > 24300 then
+            say("This chapter is past chapter 12 and is not mapped yet, so I cannot guide you step by step here. Press O for the objective.")
+            return
+        end
         say(hint and ("I'm not sure of the exact next spot here. What the walkthrough says: " .. hint)
             or "I'm not sure of the next step here. Press O for the objective.")
         return
@@ -5235,8 +5255,11 @@ function G.objective_hint()
     local ok, ot = pcall(objective_text)
     if not ok or not ot then return nil end
     ot = ot:lower()
+    -- 11/28: Chapter 12's objective matched the Chapter 10 "to the surface"
+    -- hint. Hints with max_ch only count up to that chapter id.
+    local ch = G.chapter and G.chapter()
     for _, h in ipairs(G.OBJECTIVE_HINTS) do
-        if ot:find(h[1], 1, true) then return h[2] end
+        if ot:find(h[1], 1, true) and not (h.max_ch and ch and ch > h.max_ch) then return h[2] end
     end
 end
 
@@ -5619,6 +5642,52 @@ local function toggle_route()
     G.chase = nil
     if selected.building and RE4Access.places then RE4Access.places.go(selected) return end
     R.go(selected)
+end
+
+-- 11/28 user: "give me the ability to walk to the typewriter and the merchant".
+-- Shift+F2 = nearest Merchant, Shift+F3 = nearest typewriter (loaded ones, or ones seen
+-- before and remembered, within 150 m). Shift+F2 again stops the walk.
+function G.walk_to_known(name)
+    local R = RE4Access.route
+    if R and R.active() then follow.on = false G.chase = nil R.stop() return end
+    local pos = G.player_pos()
+    if not pos then return end
+    -- 11/28 test: the nearest by map distance was a Merchant from Chapter 10, 25 m lower,
+    -- not the one in this room. Rank by distance with height counted three times.
+    local function score(p) return math.sqrt((p.x - pos.x) ^ 2 + (p.z - pos.z) ^ 2) + 3 * math.abs(p.y - pos.y) end
+    local all = G.with_known(G.scan_things(pos, 150), pos)
+    local best, bs
+    for _, t in ipairs(all) do
+        local match = (name == "Merchant" and t.name == "Merchant") or (name ~= "Merchant" and tostring(t.name):find("^Typewriter"))
+        if match and (not best or score(t.pos) < bs) then best, bs = t, score(t.pos) end
+    end
+    -- 11/28 Ch12: that Merchant is not a GmWeaponMerchant the scanner knows; also look for
+    -- the gimmick named ..._武器商人 (not the bonfire or ladder ones).
+    if name == "Merchant" then
+        pcall(function()
+            local gm = sdk.get_managed_singleton("chainsaw.GimmickManager")
+            for _, e in ipairs(gm:get_field("_Core"):get_field("_entries"):get_elements()) do
+                local core = e:get_field("value")
+                if core then pcall(function()
+                    local go = core:call("get_GameObject")
+                    if go:call("get_Name"):find("武器商人$") then
+                        local q = go:call("get_Transform"):call("get_Position")
+                        local p = { x = q.x, y = q.y, z = q.z }
+                        if score(p) < 200 and (not best or score(p) < bs) then
+                            best, bs = { name = "Merchant", pos = p, dist = math.sqrt((q.x - pos.x) ^ 2 + (q.z - pos.z) ^ 2), key = "merchant_gm" }, score(p)
+                        end
+                    end
+                end) end
+            end
+        end)
+    end
+    local spoken = name == "Merchant" and "Merchant" or "typewriter"
+    if not best then say("No " .. spoken .. " known near here yet. They are found as you explore; Shift+O lists the nearest ones.") return end
+    selected = best
+    follow.on = false
+    G.chase = nil
+    say("Walking to the " .. spoken .. ", " .. math.floor(best.dist + 0.5) .. " meters. Hold W.")
+    R.go(best)
 end
 
 -- Walking to an enemy: re-route when it moved 2 m, stop 3 m short and turn to it.
@@ -8484,8 +8553,8 @@ function G.on_frame()
             return
         end
         if pressed(VK.F1) then if shift and RE4Access.update then RE4Access.update.key() else G.settings_help() end end
-        if pressed(VK.F2) then G.toggle_combat_quiet() end
-        if pressed(VK.F3) then G.toggle_walk_reports() end
+        if pressed(VK.F2) then if shift then G.walk_to_known("Merchant") else G.toggle_combat_quiet() end end
+        if pressed(VK.F3) then if shift then G.walk_to_known("Typewriter, save game") else G.toggle_walk_reports() end end
         if pressed(VK.F4) then toggle_short() end
         if pressed(VK.F5) then toggle_directions() end
         if pressed(VK.F6) then G.toggle_fight_sound() end
@@ -11399,10 +11468,15 @@ re.on_frame(function()
                 end)
                 if okb and lit then
                     on = false
+                    CD.blast_hold = now + 10
                     if not CD.blast_said then CD.blast_said = true log.info("[RE4Access] can't die paused: dynamite fuse burning") end
                 end
             end
-            if on then CD.blast_said = nil end
+            -- 11/28: the user still died at the blast (once at 74% health): the routine
+            -- reaches 5 just before the blast damage lands, so the flags came back on in
+            -- time to cause the death. Stay paused 10 s after the fuse was last seen burning.
+            if on and CD.blast_hold and now < CD.blast_hold then on = false end
+            if on and CD.blast_said then CD.blast_said = nil log.info("[RE4Access] can't die back on after the blast") end
         end
         if not on and not CD.was then return end
         local hp = sdk.get_managed_singleton("chainsaw.CharacterManager"):call("getPlayerContextRef"):call("get_HitPoint")
@@ -11420,8 +11494,8 @@ end
 do
 local G = RE4Access.game
 local add = {
-    { "throne room", "Chapter 10. The Merchant beside the Chimera door has a request, Merciless Knight, a gold armor knight in the mausoleum, optional. Ashley's treasures (Elegant Perfume Bottle, Emerald, Sapphire) lie just south of the cage, by the door. Way on: east, through the double doors past the Chimera statue. The folding ladder is only an optional shortcut from the floor above. Giant bugs attack, the shotgun works. The main door ahead is locked: hop the railing on the left, kill two more bugs, climb the stairs. In the big room, a First Aid Spray in the glass cabinet left of the entrance; leave by the door on the right. Down the stairs a swarm of bugs comes: fight them from under the stairs. Then the ballroom: the gate at the far east end needs two levers, one on the upper balcony at the end, one at the stairs on the south side. Next, a drawbridge: shoot two counterweights, the second one is hidden low, step left to reach it. Then the antechamber: two Garradors, they are blind and follow sound, plus zealots. Shoot a bell: a Garrador charges it and gets stuck, then hit the parasite on its back. Each Garrador drops a Unicorn Horn: put both horns in the statues on each side of the gate at the back. That gate is the throne room." },
-    { "to the surface", "Chapter 10, the depths under the castle. Follow the water path, insect enemies hide in the water. A crack in a wall with light behind it: break through, an Elegant Crown lies on a body there. Climb the ladder, then the sewers: the Merchant and a typewriter. Then the laboratory: pull the lever in the first side room, then the power switch in the far right corner of the square room. Verdugo attacks: run to a green switch on the wall, it sprays liquid nitrogen and freezes him, then hit him. Turn the wheel on the exit door and head to the elevator. You can freeze him at the nitrogen showers on the way, or just survive until the elevator arrives and get in. That ends the chapter." },
+    { "throne room", "Chapter 10. The Merchant beside the Chimera door has a request, Merciless Knight, a gold armor knight in the mausoleum, optional. Ashley's treasures (Elegant Perfume Bottle, Emerald, Sapphire) lie just south of the cage, by the door. Way on: east, through the double doors past the Chimera statue. The folding ladder is only an optional shortcut from the floor above. Giant bugs attack, the shotgun works. The main door ahead is locked: hop the railing on the left, kill two more bugs, climb the stairs. In the big room, a First Aid Spray in the glass cabinet left of the entrance; leave by the door on the right. Down the stairs a swarm of bugs comes: fight them from under the stairs. Then the ballroom: the gate at the far east end needs two levers, one on the upper balcony at the end, one at the stairs on the south side. Next, a drawbridge: shoot two counterweights, the second one is hidden low, step left to reach it. Then the antechamber: two Garradors, they are blind and follow sound, plus zealots. Shoot a bell: a Garrador charges it and gets stuck, then hit the parasite on its back. Each Garrador drops a Unicorn Horn: put both horns in the statues on each side of the gate at the back. That gate is the throne room.", max_ch = 24199 },
+    { "to the surface", "Chapter 10, the depths under the castle. Follow the water path, insect enemies hide in the water. A crack in a wall with light behind it: break through, an Elegant Crown lies on a body there. Climb the ladder, then the sewers: the Merchant and a typewriter. Then the laboratory: pull the lever in the first side room, then the power switch in the far right corner of the square room. Verdugo attacks: run to a green switch on the wall, it sprays liquid nitrogen and freezes him, then hit him. Turn the wheel on the exit door and head to the elevator. You can freeze him at the nitrogen showers on the way, or just survive until the elevator arrives and get in. That ends the chapter.", max_ch = 24199 },
 }
 for i = #add, 1, -1 do table.insert(G.OBJECTIVE_HINTS, 1, add[i]) end
 end
