@@ -1290,6 +1290,19 @@ function R.stuck_detour(from, goal)
     return nil, "none"
 end
 
+-- The walk part of a ladder/window/drop route: when it crosses a stuck mark (Leon was
+-- "Blocked" there), find a way round to the same link entry (11/28).
+function R.detour_head(from, head)
+    if not head or #head < 2 or not R.path_hits_stuck(head) then return head end
+    local ok, det, dt = pcall(R.stuck_detour, from, head[#head])
+    if ok and det and #det >= 2 then
+        log.info(string.format("[RE4Access] stuck mark on the way to the link: detour %.1f m", dt))
+        return det
+    end
+    log.info("[RE4Access] stuck mark on the way to the link, no detour found: " .. tostring(det))
+    return head
+end
+
 local function split_at_link(pts)
     -- Windows the path walks through (the navmesh links both sides; 10/12 the
     -- route walked into the barn's upstairs window and got "Blocked" forever).
@@ -1799,6 +1812,7 @@ function nav_route(from, goal, name, quiet)
         if okv and vpts then
             local head, link = split_at_link(vpts)
             if link then vpts, action = head, link end
+            vpts = R.detour_head(from, vpts)
             route = { points = vpts, goal = goal, name = name, idx = 1, action = action }
             R.last_route = vpts
             log.info(string.format("[RE4Access] nav route via %s: %.1f m", action.kind, vtotal))
@@ -1848,6 +1862,9 @@ function nav_route(from, goal, name, quiet)
         end
     end
     if link then
+        -- 11/28 Ch12 clock tower: "Blocked, finding another way" 3 times at the same spot,
+        -- because the walk to a ladder never looked at the stuck marks. Go round them.
+        head = R.detour_head(from, head)
         local lasers
         head, lasers = avoid_traps(head)
         do local okf, fp = pcall(R.fix_corners, head) if okf and fp then head = fp end end

@@ -106,3 +106,81 @@
 3480 | Luis lights a cigarette, the lighter flaring in the dark.
 4680 | Luis asks quietly: people can change, right?
 5820 | Leon watches him. Darkness. End of Chapter 11.
+
+[1_20135] Chapter 12 opening: Leon says goodbye to Luis
+120 | Dark. Luis lies dead against a wall, head bowed, blood on his white shirt and ornate black jacket.
+200 | Leon kneels beside him and touches his chest.
+480 | Leon stands and turns away, shotgun strapped across his back, and walks off under the iron girders.
+
+[1_10147] Chapter 12: Salazar in the clock tower
+30 | Inside the clock tower: wooden beams and scaffolding. High above, Salazar looks down from a walkway.
+150 | Salazar throws up a hand, then points down at Leon.
+520 | A close view of his pale, cracked face. A huge stone statue head stands behind him.
+760 | Salazar walks off along the scaffold. Robed cultists with burning torches and weapons move in below him.
+980 | More cultists climb onto the beams to attack.
+
+[1_10150] Chapter 12: through the binoculars, Ashley carried off
+30 | Through the binoculars: a stone courtyard far below, torches by a heavy arched wooden door.
+250 | Robed cultists walk in. One carries Ashley over his shoulder.
+600 | The big door swings open. The cultists carry Ashley through into the dark.
+950 | The door closes behind them.
+
+[1_10051] Chapter 12: Ashley taken by Krauser, Salazar's transformation
+150 | Night, on a high castle walkway.
+280 | Ashley, dazed, her head held up by a gloved hand.
+520 | Krauser, in a red beret and combat vest, holds Ashley by the shoulder. Salazar stands beside them.
+880 | Salazar flings his arms out and laughs at the sky.
+1140 | Krauser lifts Ashley over his shoulder.
+1260 | Leon runs in from below. Krauser is already carrying Ashley up the stone steps to an archway.
+1500 | Ashley reaches back toward Leon as Krauser carries her away.
+1700 | Inside the cathedral hall: Salazar, alone, grins at Leon with rotten teeth.
+2000 | Salazar stands at the far end, by candles and iron railings. Leon faces him.
+2300 | Salazar, furious, shouts at Leon. Blood on his ruffled collar.
+2700 | Salazar steps onto a bridge over a dark pit.
+2860 | Leon raises his handgun.
+3100 | Leon looks down into a deep shaft with candles and twisted roots.
+3350 | Leon looks around, wary.
+3700 | Something huge moves in the dark. Leon raises his gun.
+4050 | Leon stares up at it.
+4330 | A giant creature with a glowing yellow eye rises out of the pit. Salazar is joined to it.
+4560 | It strikes. Leon is thrown back across the floor. The boss fight starts.
+
+[1_20115] Chapter 12: Salazar defeated
+30 | The great creature thrashes. Its flesh is torn and covered in spines.
+300 | Its huge claws curl inward.
+430 | Salazar, merged into the creature's body, withered and grey, reaches up and cries out.
+600 | The creature collapses, dead.
+670 | Leon looks out through an archway at a wooden bridge in the night.
+
+[1_10123] Chapter 12: the dock elevator, Leon sees Krauser
+30 | Leon steps into a mesh elevator cage.
+300 | He presses the brass button. The elevator goes down past rock walls.
+440 | Leon looks out through the mesh. Krauser is below, taking Ashley away.
+800 | The elevator keeps going down. Leon waits by the button.
+
+[1_10054] Chapter 12: the boat, Ada has the key
+30 | A small motorboat at a stone dock in the dark.
+150 | Leon climbs in and searches the controls. No key.
+400 | Ada, in her red dress and boots, walks up behind the boat.
+640 | Ada leans against a stone pillar.
+760 | She holds up the boat key and smiles.
+
+[1_10055] Chapter 12 ending: the boat ride with Ada
+100 | Night, open sea. The motorboat races across dark water, leaving a white wake.
+500 | Ada drives. Leon sits beside her, spray coming over the side.
+880 | Ada glances at Leon.
+1130 | Leon, wet and tired, looks at her.
+1500 | Ada turns to face him.
+1630 | Leon stares down, thinking.
+2110 | Ada listens, looking ahead.
+2600 | Ada smiles at him.
+2970 | They sit close in the boat.
+3460 | Ahead, through fog, an island with lights glows on a rocky cliff.
+3590 | Leon looks at Ada, serious.
+4200 | Ada looks back at him.
+4560 | From above: the boat pulls up beside a dark rock.
+4690 | Ada fires a grappling hook up the cliff.
+5060 | Ada climbs out onto the edge of the boat.
+5180 | Ada is gone up the cliff. Leon is alone at the wheel.
+5420 | Leon sighs and drives toward the island fortress, lit up on the cliff.
+5680 | The island rises out of the dark. End of Chapter 12.

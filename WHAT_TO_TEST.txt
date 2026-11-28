@@ -1,6 +1,6 @@
 === 0.30.0 (11/28) - Chapter 12 DONE by the user ===
 User finished Chapter 12 with N (can't die on). Next after Japan (~12/21): map Chapters 13 to 16, then DLC (Separate Ways) and extras.
-Known: once 'Blocked' 3 times at the same spot on a route with a ladder (clock tower top, 12 m from the lift lever) - ladder routes do not use stuck marks to find another way. Fix later.
+0.30.1: ladder routes now detour round 'Blocked' spots (NOT tested live, game was closed). Chapter 12 cutscenes now described - check they speak on a replay.
 
 === 0.29.2 (11/26 evening) - Chapter 11, for the user ===
 Claude played all of Chapter 11 with the mod tonight. When you play it:
