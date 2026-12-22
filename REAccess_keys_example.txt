@@ -5,9 +5,10 @@ To use this: save a copy as REAccess_keys.txt in the same folder
 Restart the game afterwards. Lines starting with # are ignored.
 No file means the normal keys.
 
-A key can be a letter, a number, F9 to F12, or one of: [ ] \ ' ; , . / = - `
-Do not pick a key the game uses, such as W, A, S, D, F, I, K, L or Space,
-or F1 to F8, which the mod uses for settings. Shift still works with the new key.
+A key can be a letter, F1 to F12, NUMPAD0 to NUMPAD9, HOME, END, PAGEUP, PAGEDOWN,
+DELETE, or one of: [ ] \ ' ; , . / = - `
+Easier: press F1 in the game, choose Keyboard keys, and the mod writes this file for you.
+Do not pick a key the game uses, such as W, A, S, D, F, I, K, L or Space. Shift still works with the new key.
 Spoken hints still name the normal keys.
 
 # facing = H
@@ -27,3 +28,17 @@ Spoken hints still name the normal keys.
 # items = ,
 # next_turn = .
 # short_messages = /
+# aim_part = T
+# mod_menu = F1
+# combat_speech = F2
+# walk_reports = F3
+# messages = F4
+# turning = F5
+# fight_sound = F6
+# hit_sound = F7
+# list_range = F8
+# explore_mode = F9
+# look_around = F10
+# next_exit = F11
+# side_quests = F12
+# missed_document = -

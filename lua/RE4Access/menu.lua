@@ -324,7 +324,7 @@ local function case_slot_text(row, col, slot_type)
         local it = lst:call("get_Item", i)
         if it:get_field("<CurrSlotType>k__BackingField") == slot_type then
             local idx = it:get_field("<ConnectedSlotIndexes>k__BackingField")
-            for _, si in ipairs(idx and idx:get_elements() or {}) do
+            for _, si in ipairs(RE4Access.elements(idx)) do
                 if si:get_field("Row") == row and si:get_field("Column") == col then
                     local item = it:get_field("<Item>k__BackingField")
                     local text = item_display_name(item)
@@ -903,6 +903,100 @@ M.shop_text = shop_text
 local TAB_HELP = { [0] = "Weapons, ammo, healing and cases to buy.", [1] = "Upgrade your weapons.",
     [2] = "Pick an item with W and S. Press D to mark one to sell, A to unmark. Then hold F until it sells.",[3] = "Trade spinels for special items." }
 local CAT_HELP = { MISC = "healing sprays and other items are usually here", CASES = "bigger attache cases" }
+-- TUNE UP rows (12/22 live-read, the user could not upgrade): the generic reader skipped every
+-- "Lv. 2" row, so only Repair and the locked Exclusive row were heard. Read the shop's own data:
+-- CustomRootGui -> ItemListGui (weapons, side by side) and ParamListGui (upgrades, one above the other).
+-- InitialLevel = the level you own; CurrLevel is a preview on the selected row.
+function M.tune_read(row)
+    local c = M.shop_beh:get_field("<InGameShopRootGui>k__BackingField"):get_field("<CustomRootGui>k__BackingField")
+    local il = c:get_field("<ItemListGui>k__BackingField")
+    local pl = c:get_field("<ParamGui>k__BackingField"):get_field("<ParamListGui>k__BackingField")
+    local items, wi = il:get_field("_CurrItemList"), il:get_field("<CurrSelectedIndex>k__BackingField")
+    local rows, ri = pl:get_field("_CustomParams"), row or pl:get_field("<CurrSelectedIndex>k__BackingField")
+    if wi < 0 or ri < 0 or wi >= items:call("get_Count") or ri >= rows:call("get_Count") then return nil end
+    local mm = sdk.get_managed_singleton("chainsaw.ItemManager"):call("get_ItemMessageManager")
+    local function name_of(g) return M.clean(m_get:call(nil, g:get_field("_NameText"):call("get_MessageId"))) end
+    local r = { wi = wi, wn = items:call("get_Count"), ri = ri, rn = rows:call("get_Count") }
+    r.weapon = M.clean(m_get:call(nil, mm:call("getItemNameMsgId", items:call("get_Item", wi):call("get_ItemId"))))
+    local g = rows:call("get_Item", ri)
+    r.name = name_of(g)
+    if r.name == "" then return nil end
+    local lv, unl, max = g:call("get_InitialLevel"), g:call("get_CurrUnlockMaxLevel"), g:call("get_CurrMaxLevel")
+    local cost, has = g:call("get_CurrCost"), g:call("get_HasCost")
+    local cat = g:call("get_CustomCategory")
+    local caption = ""
+    pcall(function() caption = M.clean(m_get:call(nil, g:get_field("_CaptionText"):call("get_MessageId"))):gsub("%.$", "") end)
+    local exclusive = cat == 23 or (max == 1 and cat ~= 8)
+    local price = commas(cost) .. " pesetas"
+    local s
+    if cat == 8 then
+        s = r.name .. ". " .. caption .. ". "
+        if not g:call("get_IsRepairable") then r.no = "Not needed, it is not worn." 
+        elseif not has then r.no = price .. ", you can't afford it."
+        else s = s .. price .. ". Hold F to repair." end
+    elseif exclusive then
+        s = r.name .. " upgrade. " .. caption .. ". "
+        if lv >= max then r.no = "You already have it."
+        elseif not g:call("get_IsOtherParamMaxCustomized") and not g:call("get_HasAnyTicket") then
+            local todo = {}
+            for i = 0, r.rn - 1 do
+                local o = rows:call("get_Item", i)
+                local oc = o:call("get_CustomCategory")
+                if i ~= ri and oc ~= 8 and o:call("get_InitialLevel") < o:call("get_CurrMaxLevel") then todo[#todo + 1] = name_of(o) end
+            end
+            r.no = "Locked, F does nothing. First upgrade " .. (#todo > 0 and table.concat(todo, ", ") or "everything else") .. " to the top level, or get an Exclusive Upgrade Ticket. Then it costs " .. price .. "."
+        elseif not has and not g:call("get_HasAnyTicket") then r.no = price .. ", you can't afford it."
+        else s = s .. (g:call("get_HasAnyTicket") and "Unlocked, or use your ticket. " or (price .. ". ")) .. "Hold F to upgrade." end
+    else
+        s = r.name .. ", level " .. (lv + 1) .. " of " .. (max + 1)
+        pcall(function()
+            local sp = g:get_field("_SelectorParamGui")
+            local a, b = M.clean(sp:get_field("_CurrPowerText"):call("get_Message")), M.clean(sp:get_field("_NextPowerText"):call("get_Message"))
+            if a:find("^[%d%.]+$") then
+                s = s .. ", now " .. a
+                if lv < unl and b:find("^[%d%.]+$") and b ~= a then s = s .. ", next " .. b end
+            end
+        end)
+        s = s .. ". "
+        if lv >= max then r.no = "Fully upgraded."
+        elseif lv >= unl then r.no = "The next level is not for sale yet. The Merchant gets it later."
+        elseif not has then r.no = price .. ", you can't afford it."
+        else s = s .. price .. ". Hold F to upgrade." end
+    end
+    r.text = s .. (r.no or "")
+    r.key = wi .. "/" .. r.weapon .. "/" .. ri .. "/" .. r.text
+    return r
+end
+
+function M.tune_update(nav)
+    local ok, r = pcall(M.tune_read, nil)
+    if not ok then
+        if not nav.tune_err then nav.tune_err = true log.info("[RE4Access] tune up reader error: " .. tostring(r)) end
+        return
+    end
+    if not r then return end
+    -- the rows are filled over a few frames when the weapon changes: wait until they hold still
+    if nav.tune_seen ~= r.key then nav.tune_seen, nav.tune_same = r.key, 0 return end
+    nav.tune_same = nav.tune_same + 1
+    if nav.tune_same < 2 then return end
+    if nav.tune_said ~= r.key then
+        local s = ""
+        if nav.tune_weapon ~= r.wi .. r.weapon then
+            s = r.weapon .. ", weapon " .. (r.wi + 1) .. " of " .. r.wn .. ". "
+            if nav.tune_weapon == nil then s = "W and S choose the upgrade, A and D the weapon. " .. s end
+        end
+        s = s .. r.text .. " " .. (r.ri + 1) .. " of " .. r.rn .. "."
+        nav.tune_weapon, nav.tune_said = r.wi .. r.weapon, r.key
+        RE4Access.speak(s, not (nav.paid_at and os.clock() - nav.paid_at < 2))
+    end
+    -- F on a row that can't be bought: say why (the game only shows it)
+    local focus = false
+    pcall(function() focus = sdk.call_native_func(sdk.get_native_singleton("via.Application"), sdk.find_type_definition("via.Application"), "get_HasFocus") end)
+    local f = focus and reframework:is_key_down(0x46)
+    if f and not nav.f_down and r.no then RE4Access.speak(r.name .. ". " .. r.no, true) end
+    nav.f_down = f
+end
+
 function M.shop_nav_update()
     local sc = sdk.call_native_func(sdk.get_native_singleton("via.SceneManager"), sdk.find_type_definition("via.SceneManager"), "get_CurrentScene")
     -- 10/27 live: findComponents returns nil every other frame while the shop
@@ -980,10 +1074,12 @@ function M.shop_nav_update()
     -- money changed in the shop: the sale or purchase went through
     local ptas = sdk.get_managed_singleton("chainsaw.InventoryManager"):call("get_CurrPTAS")
     if nav.ptas and ptas ~= nav.ptas then
+        nav.paid_at = os.clock()
         RE4Access.speak((ptas > nav.ptas and "Sold. " or "Paid. ") .. "You have " .. commas(ptas) .. " pesetas.", true)
         log.info(string.format("[RE4Access] shop money %s -> %s keys %s", tostring(nav.ptas), tostring(ptas), keys_down()))
     end
     nav.ptas = ptas
+    if tab == 1 then M.tune_update(nav) else nav.tune_said, nav.tune_weapon, nav.tune_seen = nil, nil, nil end
 end
 
 -- Options (Gui_ui0400, chainsaw.OptionBehavior), read from the game's own data (10/31 live):
@@ -1162,6 +1258,32 @@ local function scan()
         RE4Access.speak("Map closed.", true)
     end
     M.in_map = map
+    -- Picture of a found item (Gui_ui3040, ItemSearchGuiBehavior; 12/22 Black Bass): Leon can't
+    -- move or turn until it is closed, the mod said nothing and then "Blocked" over and over.
+    local pic
+    for _, go in pairs(guis) do
+        pcall(function()
+            if go:call("get_Name") ~= "Gui_ui3040" then return end
+            local b = go:call("getComponent(System.Type)", sdk.typeof("chainsaw.ItemSearchGuiBehavior"))
+            if b:get_field("<_Phase>k__BackingField") ~= 2 then return end
+            pic = M.clean(m_get:call(nil, b:get_field("_NameText"):call("get_MessageId")))
+            if pic == "" then pic = "the item" end
+        end)
+    end
+    local control = RE4Access.game and RE4Access.game.state_text == "In control" and not RE4Access.game.is_paused()
+    if pic and control then
+        if not M.item_picture then
+            M.item_picture = pic
+            M.picture_at = os.clock()
+            RE4Access.speak("A picture of " .. pic .. " is open. Leon can't move. Press F to close it.", false)
+            log.info("[RE4Access] item picture open: " .. pic)
+        end
+        M.picture_seen = scan_no
+    elseif M.item_picture and scan_no - (M.picture_seen or 0) > 3 then
+        M.item_picture = nil
+        log.info("[RE4Access] item picture closed")
+        RE4Access.speak("Picture closed.", false)
+    end
     -- Typewriter menu (Gui_ui0620, ArmourySelectGuiBehavior) and the save slots
     -- (Gui_ui0610, SaveLoadMenuGuiBehavior): their lists are drawn as one text,
     -- so the selection was never said (10/22 live: _SelectList SelectedIndex
@@ -1396,6 +1518,8 @@ local function scan()
                         -- the weapon stats panel ("Lv. 2: 5.60: Lv. 1: Increase power.: Power")
                         -- is a list too; it buried the item names (10/22). Not spoken.
                         if text:find("Lv%. %d") then goto next_list end
+                        -- TUNE UP is read by M.tune_update
+                        if M.shop_nav and M.shop_nav.tab == 1 and (gname == "Gui_ui3500" or gname == "Gui_ui3540") then goto next_list end
                         local oks, st2 = pcall(shop_text, text)
                         if oks then text = st2 end
                     end
@@ -1486,6 +1610,16 @@ local function scan()
             if scan_no - st.seen > 25 then lists_state[k] = nil end
         end
     end
+end
+
+-- W while a picture is open: say how to close it, at most every 4 s. True = a picture is open.
+function M.picture_block()
+    if not M.item_picture then return false end
+    if os.clock() - (M.picture_at or 0) > 4 then
+        M.picture_at = os.clock()
+        RE4Access.speak("The picture of " .. M.item_picture .. " is still open. Press F to close it. If F does nothing, press Escape once.", true)
+    end
+    return true
 end
 
 function M.on_frame()

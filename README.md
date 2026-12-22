@@ -4,7 +4,7 @@ A blind accessibility mod for **Resident Evil 4 (2023 remake)**, Steam PC versio
 Made by a totally blind player, built with Claude Code.
 
 ## How to install (the easy way)
-1. Download the installer: [RE4Access_Setup_0.30.1.exe](https://github.com/Mmaslo1/RE4-Access/releases/latest/download/RE4Access_Setup_0.30.1.exe).
+1. Download the installer: [RE4Access_Setup_0.34.0.exe](https://github.com/Mmaslo1/RE4-Access/releases/latest/download/RE4Access_Setup_0.34.0.exe).
    If your browser asks whether to keep the file, choose Keep.
 2. Close the game if it is running. Press Enter on the downloaded file.
 3. If Windows says "Windows protected your PC": press Tab to "More info", Enter, then Tab to "Run anyway", Enter.
@@ -20,10 +20,19 @@ If there is one it says so; press **Shift+F1** to download it. It installs by it
 
 To remove the mod: Windows Settings, Apps, Installed apps, "RE4 Access", Uninstall.
 
-Prefer copying files by hand? Download [RE4Access_Share_0.30.1.zip](https://github.com/Mmaslo1/RE4-Access/releases/latest/download/RE4Access_Share_0.30.1.zip)
+Prefer copying files by hand? Download [RE4Access_Share_0.34.0.zip](https://github.com/Mmaslo1/RE4-Access/releases/latest/download/RE4Access_Share_0.34.0.zip)
 and follow the file "01 START HERE - HOW TO INSTALL.txt" inside it.
 All downloads: the [Releases page](https://github.com/Mmaslo1/RE4-Access/releases).
 
+## New in 0.34.0
+- **Chapter 13 is guided from start to finish.** Press N for the next step. It covers the laser turrets, both electric locks, the three keycards and the wrench.
+- Routes go around laser beams, with a spoken warning 8 meters before a beam.
+- F1 opens a **mod menu**: settings, your own keys, and controller buttons (controller support is new and has not been tried on a real controller yet).
+- Merchant, Tune Up: every upgrade is read with its level, price and what it changes.
+- T chooses where L aims: body, head, legs or arms.
+- A Spanish keyboard layout, and many route and speech fixes.
+
+## What it does
 - Speaks through your screen reader (NVDA, JAWS, Narrator and others) using [Prism](https://github.com/ethindp/prism). With no screen reader it uses the Windows voice.
 - Reads menus, shops, the case, files and cutscenes.
 - Guides you to objectives (N), items and places, with aim lock and danger warnings.
@@ -43,3 +52,7 @@ Runs on [REFramework](https://github.com/praydog/REFramework) (Lua scripts in `l
 Thank you! Please send changes as a **pull request** and say what it fixes and how you tested it.
 The player makes the final call on every change, so explain it in plain words.
 Never add mouse-only or look-at-the-screen steps: everything must work by keyboard and speech.
+
+## Credits
+
+- Body-part aiming (enemy joints such as "Head") and the crate-aim idea come from [RE4 Access by gvendony](https://github.com/gvendony/resident-evil-4-remake-access) (MIT license). Thank you!

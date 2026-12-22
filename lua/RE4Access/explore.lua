@@ -422,6 +422,7 @@ end
 
 -- ---------------- keys ----------------
 local VK = { F9 = 0x78, F10 = 0x79, F11 = 0x7A, F12 = 0x7B, SHIFT = 0x10 }
+X.VK = VK   -- 12/21: controls.lua can move these keys
 local was = {}
 local function quiet()
     local g = G()
@@ -447,9 +448,9 @@ re.on_frame(function()
     end
     for name, vk in pairs(VK) do
         if name ~= "SHIFT" then
-            local down = reframework:is_key_down(vk)
+            local down = RE4Access.key_down(vk)
             if down and not was[name] and not quiet() then
-                local shift = reframework:is_key_down(VK.SHIFT)
+                local shift = RE4Access.key_down(VK.SHIFT)
                 local ok, e = pcall(function()
                     if name == "F9" then X.set_explore(not X.explore)
                     elseif name == "F10" then X.look()

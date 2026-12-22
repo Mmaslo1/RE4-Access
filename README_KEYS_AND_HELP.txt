@@ -1,3 +1,16 @@
+FIRST TIME: SET TWO GAME KEYS, OR YOU CAN'T FIGHT
+The game starts with aim and fire on the mouse. The mod needs them on L and K.
+In the game: Options, Controls, Key Bindings (the mod reads this screen aloud).
+Set "Ready Weapon / Aim" to L and "Attack / Fire" to K.
+Then hold L to aim, keep holding it, and press K to fire.
+
+MOD MENU AND CONTROLLER (new in 0.34.0)
+F1          The mod menu: settings, your own keys, controller. ] and [ move,
+            Backslash or Enter chooses, Backspace goes back, F1 or Escape closes.
+Controller  Off until you turn it on (menu, or hold both sticks in for 2 seconds).
+            Hold both bumpers and press a button: D-pad up = N, D-pad down = repeat,
+            and so on. Full layout: CONTROLLER_AND_MOD_MENU.txt.
+
 UPDATES (new in 0.29.0)
 When the game starts, the mod checks for a newer RE4 Access on the internet.
 If there is one, it says "Update available ... Press Shift+F1 to download it."
@@ -25,7 +38,7 @@ Shift+F12   The picked request and its progress.
 Doors in the castle open when you HOLD W and walk into them.
 
 SETTINGS ON FUNCTION KEYS (new in 0.23.0, saved between games)
-F1   Says all the settings below and how they are set now.
+F1   Opens the mod menu (0.32.0). The menu has "Say all settings" too.
 Shift+F2   Walk to the nearest Merchant.  Shift+F3   Walk to the nearest typewriter.
 F2   Combat speech: full or quiet. Quiet keeps only danger (grabbed, fire, traps, dynamite, low health) and "Enemy down". Off by default.
 F3   Walking reports on or off (same as Shift+J).
@@ -44,6 +57,10 @@ Hit click (F7, if turned on): you just lost health.
 Stop chime (two bell notes, high then low): on a route you started with N, you have reached a spot where F is needed. Let go of W and listen; the mod then says what to press. For a few seconds after that line, other mod speech waits instead of cutting it off. Danger warnings and anything during a fight still cut in at once.
 
 YOUR OWN KEYS
+SPANISH KEYBOARD: press F1, choose Keyboard keys, then the first item, Keyboard. In the menu,
+the two keys right of P move and the key by Enter (C cedilla, or closing brace) chooses.
+Or rename REAccess_keys_SPANISH.txt to REAccess_keys.txt in reframework\data and restart.
+RUNNING: a route stays on while you hold W. To stop it, let go of W, then press Shift+Backslash.
 See REAccess_keys_example.txt in reframework\data.
 For P and Shift+P instead of Backslash, H for health and the other layout ideas, see REAccess_keys_ON1XN_layout.txt in the same folder.
 
@@ -112,8 +129,10 @@ END OF A CHAPTER
 
 FIGHTING
 L                 Aim. The aim locks onto the nearest enemy.  K: fire.  R: reload.
+T                 Where L aims on an enemy: body, head, legs or arms (Shift+T goes back). Head or legs stun them: run up, press F to kick.
+                  With no enemy, L also aims at a crate you picked in the list, or a crate up high holding an item.
 Apostrophe        Enemies around you: run or fight advice.
-X                 Your gun and ammo.  Shift+X: unlimited ammo on or off.
+X                 Your gun and ammo.
 U                 Your health, then the enemy's health in percent (the one L is locked on, or the nearest).
                   Big enemies (bosses, Garradors, Verdugo) also say it by themselves at 75, 50, 25 and 10 percent.
 Space             Knife: also turns you to the nearest enemy.
@@ -136,6 +155,8 @@ KEYS THE MOD NEVER USES: Ctrl, Insert and CapsLock (they belong to JAWS).
 
 - CHURCH DOOR (Chapter 4): the door opens with two head statues placed on the emblem holder: the Apostate's Head (cave in the south of the lake) and the Blasphemer's Head (small cave in the north of the lake). Both are reached by boat. Press N and the mod leads you to the one you are missing. With both, press N at the door: the mod walks you in front of each head statue beside the door; press F there and pick a head.
 - SIEGE IN LUIS'S HOUSE ('Stand your ground', Chapter 5): heal to full before you go in. Then stand and fight about 5 minutes until a cutscene ends it: hold L, press K again and again, F after a hit to kick. Number keys: 1 handgun, 2 Flash Grenade, 3 shotgun, 4 Hand Grenade (the mod says them when the siege starts). Grenade into groups of 3, shotgun when they are on you, Tab to heal (the game pauses). Windows are optional: Wooden Planks on the table, F at a window, pick the planks, Use; N helps only when no enemy is close. Full guide: SIEGE_GUIDE.txt.
+- MERCHANT, TUNE UP: W and S choose the upgrade, A and D the weapon. Each one says its level, price and what F does. HOLD F to upgrade. The Exclusive upgrade stays locked until all the other upgrades of that weapon are at the top level, or you have an Exclusive Upgrade Ticket.
+- PICTURE OF AN ITEM: some items open a picture when you take them, and Leon cannot move. The mod says so. Press F to close it.
 - MERCHANT, BUYING: pick an item, then HOLD F (about 1 to 2 seconds) until it is bought. A quick tap does nothing; the game fills a gauge while you hold. If F does nothing, hold Enter instead. Q and E switch tabs (BUY, TUNE UP, SELL, TRADE).
 - AFTER THE CHURCH INSIGNIA (Chapter 4, 'Head for the church'): the landing below the cliff near the church is a dead end. Take the boat to the Merchant's dock, west of the Boat House (in the boat: N, then Backslash, and the mod drives there). Then on foot press N: the ladder at the back of the dock (hold F to climb), past the Merchant, through a door and uphill to the Quarry, where El Gigante, a giant, ambushes you (the gates close; keep moving, shoot its face; when the parasite comes out of its back press F to climb on and cut it). After the fight N leads along the cliff path to the church front gate (the big gate, not the small side gate to the graveyard): press F at its slot, pick the Church Insignia and choose Use.
 - INSIDE THE CHURCH (Chapter 4, find Ashley): 1) Blue Dial: from the entrance take the passage on the RIGHT side to its end; it is in a cupboard there. 2) The Small Key on the table is for a locked drawer elsewhere (optional treasure). 3) Pull the lever on the wall LEFT of the altar: a stand rises with two dials and an empty slot. 4) Press F at the stand and put the Blue Dial in the slot. 5) Stained glass puzzle: each dial (red, green, blue) turns one coloured glass; line them up so the coloured light covers the cult symbol on the floor: green over the centre, red over the body, blue over what is left. Then the gate opens and Ashley is beyond it. The mod helps: at the stand N says how many degrees each glass is off (all three go back to straight, 0 degrees). While you turn, it counts down, says 'wrong way' when it gets worse, then tells you which key to hold, and says 'lined up' for each glass.
@@ -158,4 +179,3 @@ ASHLEY'S PART (Chapter 9) - LANTERN GUARD
 When an armor knight comes at Ashley from the side or behind, the mod says where:
 "Knight behind left, 4 meters. Hold L." Hold L to raise the lantern: the mod turns Ashley
 to the nearest knight so the light freezes it. Let go of L and hold it again for the next knight.
-Shift+U (owner copy only): can't die on/off.

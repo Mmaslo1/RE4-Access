@@ -1,0 +1,79 @@
+RESIDENT EVIL 4, CHAPTER 13 WITH THE MOD
+Version 0.34.0, December 22, 2026
+
+HOW IT WORKS
+Press N. The mod says the next place and starts the route. Hold W.
+When it says "Stop here", let go of W and do what it says. Then press N again.
+That is the whole chapter. If anything feels stuck, press N again.
+
+BEFORE YOU START
+There is no Merchant until the middle of the chapter.
+
+1. THE SHORE
+Two cliffs to climb, a drop, a cave, then one more climb.
+At the drop, HOLD W and tap F while you hold it.
+
+2. THE LASER TURRETS
+There are 4 turrets with red laser beams. Touching a beam kills at once.
+You hear a warning 8 meters before a beam. If you get close, I stop the route
+and turn you away from the beam. Then let go of W and press N.
+Every route goes around the beams. If there is no way around, I tell you
+which turret to turn. Press F at a turret and its beam moves away.
+Turrets are in the Traps list. Walk near beams, do not hold Shift.
+
+THE PEARL BANGLE
+It lies right beside a beam. Do this in order:
+Press N to the climb out of the cave, and press F there.
+Press N to the laser turret, and press F there.
+Now pick Pearl Bangle in Items and start the route. It goes around, about 34 meters.
+Soldiers are near that way.
+Stop when I say stop, wait for F ready, and press F.
+
+THE FIGHT
+There is a big fight here with soldiers and a brute.
+After the third turret there is a low ledge and a window. HOLD W and tap F at both.
+
+3. UP TO THE MONITOR ROOM
+Two big gates, a ladder, soldiers with shields and one with a rocket launcher.
+Then a building with a tripwire bomb at its door. N stops you 4 meters in front of it. Hold L and press K when I say fire.
+Press F at the console upstairs. It unlocks a door downstairs.
+
+4. ASHLEY'S CELL
+It stays locked. You need the Level 3 Keycard. N takes you on to Utilities.
+In the kitchen a burning enemy falls out of a locker.
+After that come a Merchant and a typewriter. Reload, buy and save here.
+
+5. THE LEVEL 1 KEYCARD
+Pull the power lever. It also opens the sliding door of the medicine room:
+the First Aid Spray, Red Beryl and Gunpowder are in there. Take them now,
+because that door locks again when you send the power to the Freezer.
+Then pull the power supply lever.
+Then the first electric lock. I tell you every key: F turns a ring, D goes to the next one.
+Take the card. Press F again to close its picture. A Regenerador wakes up.
+Regeneradors are slow and take many shots. Shoot, back away with S, shoot again.
+If one grabs you, tap Space.
+
+6. THE LEVEL 2 KEYCARD
+Go back to the first power lever and switch the power to the Freezer.
+Use the Level 1 Keycard at the Freezer door. Solve the second electric lock.
+Put the card in the card machine. Another Regenerador wakes up while it works.
+When I say F ready, take the Level 2 Keycard.
+
+7. THE LEVEL 3 KEYCARD
+Use the Level 2 Keycard at the next door and go down to the lab.
+3 soldiers attack from behind on the way.
+There are four glass tanks in the lab. One Regenerador has the wrench inside it.
+Which tank it is can differ from game to game. N takes you to the right one.
+Hold L and press K once to break the glass. Back away and shoot until it falls.
+Leave the other tanks alone. Then press N, and F to pick up the wrench.
+Take the wrench to the card machine, then put in the Level 2 Keycard.
+About 8 soldiers attack for a minute and a half. Then take the Level 3 Keycard.
+
+8. BACK TO ASHLEY
+Use the card at the lab's other door. At the barred gate press F twice.
+Use the card at Ashley's cell. That ends Chapter 13.
+
+TESTED
+A blind player finished this chapter with the mod on December 22, 2026.
+If N ever sends you to the wrong place, please report it, and send the file
+REAccess_speech_log.txt from the game folder.

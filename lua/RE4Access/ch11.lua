@@ -375,7 +375,7 @@ if not RE4Access.ch11_krauser_watch then
         if G.is_paused and G.is_paused() then return end
         if not K.told then
             K.told = true
-            RE4Access.speak("Krauser fight. Guns barely work on him: use the knife. Hold Space and press K again and again. While you hold Space, I keep you turned toward him. When I say Lunge or Evade, press the key I name. If grabbed, press Space. Can't die stays on.", true)
+            RE4Access.speak("Krauser fight. Guns barely work on him: use the knife. Hold Space and press K again and again. While you hold Space, I keep you turned toward him. When I say Lunge or Evade, press the key I name. If grabbed, press Space." .. (RE4Access.private_boss_note or ""), true)
         end
         local kr
         pcall(function()

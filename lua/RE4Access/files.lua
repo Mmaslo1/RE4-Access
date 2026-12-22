@@ -168,15 +168,16 @@ function F.requests()
 end
 
 -- ---------------- keys ----------------
-local VK_MINUS, VK_SHIFT = 0xBD, 0x10
+local VK_SHIFT = 0x10
+F.VK_MINUS = 0xBD   -- 12/21: controls.lua can move this key
 local was_down = false
 re.on_frame(function()
     local f = RE4Access.files
     if not f or f ~= F then return end
-    local down = reframework:is_key_down(VK_MINUS)
+    local down = RE4Access.key_down(F.VK_MINUS)
     if down and not was_down then
         local ok, e = pcall(function()
-            if reframework:is_key_down(VK_SHIFT) then say(F.requests(), true) else F.next_missed() end
+            if RE4Access.key_down(VK_SHIFT) then say(F.requests(), true) else F.next_missed() end
         end)
         if not ok then log.info("[RE4Access] files key: " .. tostring(e)) end
     end

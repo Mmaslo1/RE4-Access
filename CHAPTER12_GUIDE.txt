@@ -18,7 +18,7 @@ THE CHAPTER, STEP BY STEP
 4. N: the gate. Press F to open it.
 5. N: the clock tower entrance. A short scene plays.
 6. N: the lift lever, up the tower. A long climb with ladders and cultists. A big statue
-   of Ramon in the middle breathes fire: keep moving. Can't die keeps you alive.
+   of Ramon in the middle breathes fire: keep moving.
    The lever is used from its NORTH side; N puts you there. HOLD F for 1 second.
 7. The lift rides about a minute. Cultists jump on: hold L and press K at each one.
    If one stays on the lift it stops until he is dead.

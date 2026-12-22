@@ -1,5 +1,5 @@
 -- RE4 Access: Chapter 10 step by step (N). Claude PLAYED Chapter 10 live on 11/21
--- (can't die on) and took every spot below from the game. Each step is the place to
+-- and took every spot below from the game. Each step is the place to
 -- stand; on arrival the mod turns you to the thing and says what to press.
 -- Part 1 "Head for the throne room": levers, drawbridge weights, Garradors, horns.
 -- Part 2 "Make your way to the surface": cave (no map data: N says the way), crawl,

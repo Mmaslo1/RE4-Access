@@ -12,7 +12,7 @@ Set "Ready Weapon / Aim" to L and "Attack / Fire" to K.
 MOST USED KEYS:
 N = next step (hold W to walk there). O = objective. H = where am I.
 Y = repeat. L = aim, K = fire. F = interact or kick. Tab = case. M = map.
-F1 = all mod settings.
+F1 = the mod menu: settings, your own keys, controller.
 
 All keys and the game guides are in the folder RE4Access_docs inside the game
 folder. The file README_KEYS_AND_HELP.txt can open for you when you press Finish.

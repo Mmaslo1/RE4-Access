@@ -186,7 +186,7 @@ re.on_frame(function()
         -- turns it to the right spot by itself over 2 seconds (slerp to none);
         -- the game's own check (checkCorrect, live-verified: no rotation = right)
         -- then solves it.
-        local bs = reframework:is_key_down(0xDC)
+        local bs = RE4Access.key_down(RE4Access.game and RE4Access.game.VK and RE4Access.game.VK.BACKSLASH or 0xDC)
         if bs and not guide.bs_was and not guide.auto then
             guide.auto = { from = q, t0 = now }
             say("Turning the ball for you.", true)

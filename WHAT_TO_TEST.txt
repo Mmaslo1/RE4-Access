@@ -1,5 +1,74 @@
+=== 0.33.9 (12/22) - dropped items ===
+1. N in the lab after the kill: "the Wrench", route to it, F picks it up?
+2. After a restart: moving in the item case, is every slot read?
+
+=== 0.33.8 (12/22) - the right wrench tank ===
+1. In the lab press N: route to the tank with the wrench. L: "Locked"? K: does the glass break?
+2. After "Enemy down": N says "the Wrench" and leads to it? F picks it up?
+
+=== 0.33.7 (12/22) - mod menu ===
+1. F1, left bracket to "Close the menu", Enter: "Menu closed"?
+2. F1, Escape: does the mod menu close (the game's pause menu opens too)?
+
+=== 0.33.6 (12/22) - locked sliding doors, Chapter 13 ===
+1. Restart the game, Continue. Pick First Aid Spray before the power lever: "behind a locked door ... power lever opens it"?
+2. N to the power lever, F. Then pick First Aid Spray: does the route go through the sliding door to it?
+3. Red Beryl and Gunpowder in the same room: does F take them?
+4. After the electric lock: Gold Ingot. A Regenerador is in that room.
+5. Near the medicine room L should not lock onto anything behind the wall.
+
+=== 0.33.5 (12/22) - item pictures ===
+1. Take a fish or treasure: "A picture of ... is open. Press F to close it." Then F: "Picture closed"?
+2. Chapter 13 after the Merchant: does N say "the power lever"?
+
+=== 0.33.4 (12/22) - Merchant, TUNE UP ===
+1. W and S: is every upgrade spoken with level and price? A and D: does the weapon change?
+2. Hold F on an upgrade: "Paid", then the row again with the next level?
+3. F on the Exclusive upgrade: does it say what is missing?
+
+=== 0.33.3 (12/22) - ladders ===
+1. Monitor building, ladder down: N, hold W until "Ladder", let go, hold F 1 second. Climbs down?
+2. Every other ladder: is "Ladder. Hold F" said at the right spot, first time?
+
+=== 0.33.2 (12/22) - tripwire bomb, money on a ledge ===
+1. At the bomb: N, W until stop, hold L ("Aiming at the tripwire bomb"), K at fire. Bomb destroyed?
+2. Money on a ledge near the big gate, Chapter 13: does the route bring you to it, with one climb?
+3. Near money behind a wall: no false "Picked up".
+
+=== 0.33.1 (12/22) - laser beams ===
+1. Restart the game, Continue. On the beach pick Pearl Bangle: it should say a laser beam blocks the way.
+2. N to the climb, N to the laser turret, F. Then pick Pearl Bangle again: "This way goes around the laser beam".
+3. Pick up the Pearl Bangle. Then Red Herb.
+Watch: any "Stop! Laser beam!" on an N path (should not come), log lines "laser N m ahead".
+
+=== 0.33.0 (12/22) - Chapter 13 guided ===
+User plays Chapter 13 with N from the start. See CHAPTER13_GUIDE.txt.
+Watch: wrench step, Level 3 Keycard step, sleeping Regenerador in the Freezer (should be silent).
+
+=== 0.32.1 (12/21) - running, L and K check ===
+1. Start a route, hold Shift and W, press Backslash: "Route still on". The route must go on.
+2. Let go of W, press Shift+Backslash: "Route off".
+3. Hold L and shoot with K as always. You should NOT hear "L does not aim yet" or "K does not fire yet".
+   If you do, tell Claude: the log has "game keys for" lines.
+
+=== 0.32.0 (12/21) - mod menu (F1), your own keys, controller ===
+1. F1: "Mod menu ... Settings, 1 of 5". ] [ move, Backslash chooses, Backspace back, F1 closes.
+2. Settings: switch Fight sound with Backslash, hear the new value. Other mod keys silent while open?
+3. Keyboard keys: move Next step to G, close the menu, press G (next step?), press N (now Where am I).
+   Then "Put all keys back to normal".
+4. Controller, Button test: does each button speak its name? If silent: Claude reads the "pad:" log lines.
+5. Controller buttons on, hold both bumpers + D-pad up = next step. Does holding the bumpers bother Leon?
+6. Hold both sticks in 2 s: controller buttons on/off.
+
+=== 0.31.0 (12/20) - body-part aiming, crate aiming ===
+1. Press T a few times: it should say "Aim: head", "Aim: legs", "Aim: arms", "Aim: body".
+2. Choose head, then hold L at a villager: "Locked, N meters, aiming at the head", then "On the head."
+   Shoot: does the shot hit the head? Choose legs: does he drop to one knee? Then F to kick.
+3. Pick a crate in the list (Breakables) with no enemy near, hold L: "Aiming at the crate", "Steady. Fire."
+If T says "Can't find the legs on this one", tell Claude: the log has the body part names.
+
 === 0.30.0 (11/28) - Chapter 12 DONE by the user ===
-User finished Chapter 12 with N (can't die on). Next after Japan (~12/21): map Chapters 13 to 16, then DLC (Separate Ways) and extras.
+User finished Chapter 12 with N. Next after Japan (~12/21): map Chapters 13 to 16, then DLC (Separate Ways) and extras.
 0.30.1: ladder routes now detour round 'Blocked' spots (NOT tested live, game was closed). Chapter 12 cutscenes now described - check they speak on a replay.
 
 === 0.29.2 (11/26 evening) - Chapter 11, for the user ===
@@ -7,7 +76,6 @@ Claude played all of Chapter 11 with the mod tonight. When you play it:
 1. Quarry lever: does N put you right at the lever, and does holding F 1 second pull it?
 2. Ride 2: do the "Chainsaw 50 percent. Keep shooting!" lines help you kill him in time?
 3. Armored giant: does L aim at "the padlock", and does shooting it kill the giant?
-4. Krauser: you should not die with can't die on (it renews every frame now).
 Guide: CHAPTER11_GUIDE.txt
 
 TEST NOW (11/8): Great Hall upper floor. Press N: Dolphin gong spot -> L, K. N: chandelier, F. N: Snake gong spot -> L, K. N: through the gate.

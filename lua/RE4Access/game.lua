@@ -23,7 +23,7 @@
 
 local G = {}
 
-local VK = { SLASH = 0xBF, X = 0x58, PERIOD = 0xBE, H = 0x48, Y = 0x59, LBRACKET = 0xDB, RBRACKET = 0xDD, BACKSLASH = 0xDC, QUOTE = 0xDE, SEMICOLON = 0xBA, B = 0x42, J = 0x4A, O = 0x4F, N = 0x4E, U = 0x55, L = 0x4C, SPACE = 0x20, SHIFT = 0x10, COMMA = 0xBC, EQUALS = 0xBB, F1 = 0x70, F2 = 0x71, F3 = 0x72, F4 = 0x73, F5 = 0x74, F6 = 0x75, F7 = 0x76, F8 = 0x77 }
+local VK = { SLASH = 0xBF, X = 0x58, PERIOD = 0xBE, H = 0x48, Y = 0x59, LBRACKET = 0xDB, RBRACKET = 0xDD, BACKSLASH = 0xDC, QUOTE = 0xDE, SEMICOLON = 0xBA, B = 0x42, J = 0x4A, O = 0x4F, N = 0x4E, U = 0x55, L = 0x4C, SPACE = 0x20, SHIFT = 0x10, COMMA = 0xBC, EQUALS = 0xBB, F1 = 0x70, F2 = 0x71, F3 = 0x72, F4 = 0x73, F5 = 0x74, F6 = 0x75, F7 = 0x76, F8 = 0x77, AIM_PART = 0x54 }
 local NEARBY_RANGE = 60      -- metres (Everything list)
 local FAR_RANGE = 300        -- metres (single categories like Doors)
 local YAW_SIGN = 1           -- live-verified 10/11: _Yaw (radians) == compass heading; never flipped
@@ -49,7 +49,7 @@ end
 function G.load_keys(text, vk)
     local ACTIONS = { facing = "H", ["repeat"] = "Y", next_thing = "RBRACKET", previous_thing = "LBRACKET", walk = "BACKSLASH",
         fight_advice = "QUOTE", list = "SEMICOLON", trail_back = "B", route_status = "J", objective = "O", next_step = "N",
-        health = "U", gun = "X", money = "EQUALS", items = "COMMA", next_turn = "PERIOD", short_messages = "SLASH" }
+        health = "U", gun = "X", money = "EQUALS", items = "COMMA", next_turn = "PERIOD", short_messages = "SLASH", aim_part = "AIM_PART" }
     local NAMES = { ["["] = 0xDB, ["]"] = 0xDD, ["\\"] = 0xDC, ["'"] = 0xDE, [";"] = 0xBA, [","] = 0xBC, ["."] = 0xBE, ["/"] = 0xBF, ["="] = 0xBB, ["-"] = 0xBD, ["`"] = 0xC0 }
     local changes, used = {}, {}
     for line in (text or ""):gmatch("[^\r\n]+") do
@@ -73,6 +73,7 @@ function G.load_keys(text, vk)
     for field, code in pairs(changes) do vk[field] = code end
 end
 pcall(function() G.load_keys(fs.read("REAccess_keys.txt"), VK) end)
+G.VK = VK   -- 12/21: controls.lua (mod menu) changes keys live
 
 local function tn(o)
     local ok, n = pcall(function() return o:get_type_definition():get_full_name() end)
@@ -331,6 +332,17 @@ local function enemies(pos, range)
                 local hp = ctx:call("get_HitPoint")
                 if hp:call("get_CurrentHitPoint") >= hp:call("get_DefaultHitPoint") then return end
             end
+            -- 12/22 Ch13: Regeneradors asleep in glass tanks and hanging bags gave "Lunge" and
+            -- "Close", and L locked onto them (a shot wakes them). Still on their first spot = asleep.
+            -- The one with the wrench stays in the list (RE4Access.ch13_pod_ok).
+            if ctx:get_type_definition():get_name():find("^Ch1d4") and (ctx:get_field("<TargetFindState>k__BackingField") or 0) == 0 then
+                local q, f = ctx:call("get_Position"), ctx:get_field("<FirstValidPosition>k__BackingField")
+                -- 12/22 6:53AM: after loading a save the first spot is still 0,0,0 for the ones not
+                -- woken yet: L locked onto one behind a closed door and the user shot the wall.
+                local unset = f and f.x == 0 and f.y == 0 and f.z == 0
+                if q and f and (unset or (math.abs(q.x - f.x) + math.abs(q.z - f.z) < 1.5 and math.abs(q.y - f.y) < 0.6))
+                    and not (RE4Access.ch13_pod_ok and RE4Access.ch13_pod_ok(q)) then return end
+            end
             -- Enemy contexts have no GameObject here; their position comes straight from the context.
             local p = ctx:call("get_Position")
             if not p then return end
@@ -544,6 +556,17 @@ local function container_gone(item_key)
     return g ~= nil and not cont.gms[g]
 end
 
+-- 12/22: some game arrays come back without get_elements (now and then): the search for things
+-- dropped by enemies then failed and the wrench "blinked" out of every list. This always works.
+function RE4Access.elements(arr)
+    if not arr then return {} end
+    local ok, t = pcall(function() return arr:get_elements() end)
+    if ok and t then return t end
+    local out = {}
+    local n = arr:call("get_Length") or 0
+    for i = 0, n - 1 do out[#out + 1] = arr:call("Get", i) end
+    return out
+end
 local function items(pos, range)
     range = range or NEARBY_RANGE
     local out = {}
@@ -562,7 +585,7 @@ local function items(pos, range)
         G.lost_cache.at, G.lost_cache.list = os.clock(), {}
         pcall(function()
             local sc = sdk.call_native_func(sdk.get_native_singleton("via.SceneManager"), sdk.find_type_definition("via.SceneManager"), "get_CurrentScene")
-            for _, di in ipairs(sc:call("findComponents(System.Type)", sdk.typeof("chainsaw.DropItem")):get_elements()) do
+            for _, di in ipairs(RE4Access.elements(sc:call("findComponents(System.Type)", sdk.typeof("chainsaw.DropItem")))) do
                 if di:get_field("_IsLostItem") then G.lost_cache.list[#G.lost_cache.list + 1] = di end
             end
         end)
@@ -596,6 +619,7 @@ local function items(pos, range)
                     elseif shoot and not nm:find("bird's nest", 1, true) then nm = nm .. ", in a bird's nest" end
                     if G.near_laser and G.near_laser(p) then nm = nm .. ", next to a tripwire bomb, shoot the bomb first" end
                     if G.near_bear_trap and G.near_bear_trap(p) then nm = nm .. ", next to a bear trap, walk in slowly" end
+                    if RE4Access.lasers and RE4Access.lasers.near(p, 2.0) then nm = nm .. ", next to a laser beam" end
                     out[#out + 1] = { name = nm, pos = p, dist = d, key = go:get_address(), item = true, go = go, inside = (r == 3), locked = needs, shoot = shoot or nil, hold = r == 3 and not shoot and G.container_hold(ikey) or nil }
                 end
             end)
@@ -622,7 +646,7 @@ local CATEGORIES = {
     { name = "Buildings", buildings = true },
     { name = "Inside this building", inside = true },
     { name = "People and places", match = { Boat = true, Merchant = true, Typewriter = true, ["Typewriter, save game"] = true, ["Lookout point"] = true, Document = true } },
-    { name = "Traps", match = { ["Bear trap"] = true, ["Bomb trap"] = true } },
+    { name = "Traps", match = { ["Bear trap"] = true, ["Bomb trap"] = true, ["Laser Turret"] = true } },
     { name = "Puzzles", match = { ["Crank, hold F to turn it"] = true, Wayshrine = true, Lever = true, ["Machine slot"] = true, Shutter = true, ["Cart, push it"] = true, Trapdoor = true, ["Puzzle Crystal Ball"] = true, ["Dial Lock"] = true } },
     { name = "Animals", match = { Crow = true, ["Dog Caught In Trap"] = true } },
     { name = "Breakables", match = { ["Breakable crate"] = true } },
@@ -859,10 +883,9 @@ G.short = (fs.read(SETTINGS_FILE) or ""):find("short=1", 1, true) ~= nil
 G.walk_reports = (fs.read(SETTINGS_FILE) or ""):find("walkreport=0", 1, true) == nil
 -- Unlimited ammo exists only with the owner file (RE4Access.owner); tester builds never have it.
 G.unlimited_ammo = RE4Access.owner and (fs.read(SETTINGS_FILE) or ""):find("ammo=1", 1, true) ~= nil
-G.cant_die = RE4Access.owner and (fs.read(SETTINGS_FILE) or ""):find("cantdie=1", 1, true) ~= nil
 local function save_settings()
-    fs.write(SETTINGS_FILE, "spoken=" .. (G.spoken and 1 or 0) .. "\nshort=" .. (G.short and 1 or 0) .. "\nammo=" .. (G.unlimited_ammo and 1 or 0) .. "\nwalkreport=" .. (G.walk_reports and 1 or 0) .. "\ncantdie=" .. (G.cant_die and 1 or 0)
-        .. "\ncombatquiet=" .. (G.combat_quiet and 1 or 0) .. "\nfightsound=" .. (G.fight_sound and 1 or 0) .. "\nhitsound=" .. (G.hit_sound and 1 or 0) .. "\nlistrange=" .. tostring(G.list_range))
+    fs.write(SETTINGS_FILE, "spoken=" .. (G.spoken and 1 or 0) .. "\nshort=" .. (G.short and 1 or 0) .. "\nammo=" .. (G.unlimited_ammo and 1 or 0) .. "\nwalkreport=" .. (G.walk_reports and 1 or 0) .. (G.private_settings and G.private_settings() or "")
+        .. "\ncombatquiet=" .. (G.combat_quiet and 1 or 0) .. "\nfightsound=" .. (G.fight_sound and 1 or 0) .. "\nhitsound=" .. (G.hit_sound and 1 or 0) .. "\nlistrange=" .. tostring(G.list_range) .. "\naimpart=" .. tostring(G.aim_part or "body"))
 end
 -- 0.23.0 settings on function keys (tester 11/1). Quiet combat: only danger and "Enemy down".
 do
@@ -871,6 +894,86 @@ do
     G.fight_sound = st:find("fightsound=0", 1, true) == nil
     G.hit_sound = st:find("hitsound=1", 1, true) ~= nil
     G.list_range = tonumber(st:match("listrange=(%d+)")) or (RE4Access.owner and 300 or 100)
+    G.aim_part = st:match("aimpart=(%a+)") or "body"
+end
+-- 12/20 body-part aiming (idea from gvendony's RE4 Access, MIT: enemies have a
+-- "Head" joint on their body transform). T chooses where L aims: body, head,
+-- legs or arms; Shift+T goes back. The choice is kept. Untested live 12/20:
+-- joint names other than "Head" are found by name words and logged once.
+G.AIM_PARTS = { "body", "head", "legs", "arms" }
+G.AIM_PART_TEXT = {
+    body = "Aim: body. The safest target, easiest to hit.",
+    head = "Aim: head. Most damage. A hit often stuns them: then run up and press F to kick.",
+    legs = "Aim: legs. A hit drops them to one knee: then run up and press F to kick. Saves ammo.",
+    arms = "Aim: arms. A hit can make them drop what they hold, like a torch or dynamite.",
+}
+function G.next_aim_part(back)
+    local i = 1
+    for k, v in ipairs(G.AIM_PARTS) do if v == G.aim_part then i = k end end
+    i = back and (i - 2) % #G.AIM_PARTS + 1 or i % #G.AIM_PARTS + 1
+    G.aim_part = G.AIM_PARTS[i]
+    save_settings()
+    say(G.AIM_PART_TEXT[G.aim_part], true)
+    log.info("[RE4Access] aim part: " .. G.aim_part)
+end
+-- Joint names per body, found once by words in the name and logged.
+G.part_joints = {}
+G.PART_WORDS = {
+    head = { "^head$", "head" },
+    legs = { "knee", "calf", "shin", "lowerleg", "lower_leg", "leg" },
+    arms = { "forearm", "lowerarm", "lower_arm", "elbow", "hand$", "arm" },
+}
+function G.part_joint_names(tr, bodyname, part)
+    G.part_joints[bodyname] = G.part_joints[bodyname] or {}
+    local cache = G.part_joints[bodyname]
+    if cache[part] ~= nil then return cache[part] end
+    local names = {}
+    pcall(function()
+        for _, j in ipairs(tr:call("get_Joints"):get_elements()) do
+            local n = j:call("get_Name")
+            if n then names[#names + 1] = tostring(n) end
+        end
+    end)
+    if not cache.logged then
+        cache.logged = true
+        log.info("[RE4Access] joints of " .. bodyname .. " (" .. #names .. "): " .. table.concat(names, ","):sub(1, 1500))
+    end
+    local found = {}
+    for _, w in ipairs(G.PART_WORDS[part] or {}) do
+        for _, n in ipairs(names) do
+            local l = n:lower()
+            if l:find(w) and not l:find("twist") and not l:find("helper") and not l:find("end$") and not l:find("upper") and not l:find("thigh") then found[#found + 1] = n end
+        end
+        if #found > 0 then break end
+    end
+    -- arms: the right arm first (most villagers hold their weapon on the right)
+    if part == "arms" then
+        local right = {}
+        for _, n in ipairs(found) do local l = n:lower() if l:find("^r_") or l:find("_r$") or l:find("right") then right[#right + 1] = n end end
+        if #right > 0 then found = right end
+    end
+    cache[part] = found
+    log.info("[RE4Access] aim part " .. part .. " on " .. bodyname .. ": " .. (#found > 0 and table.concat(found, ",") or "none found"))
+    return found
+end
+-- World position of the chosen body part of an enemy context, nearest joint to cam.
+function G.part_pos(ctx, part, cam)
+    if not ctx or part == "body" then return nil end
+    local best
+    pcall(function()
+        local go = ctx:call("get_BodyGameObject")
+        if not go then return end
+        local tr = go:call("get_Transform")
+        local bodyname = tostring(go:call("get_Name"))
+        for _, n in ipairs(G.part_joint_names(tr, bodyname, part)) do
+            pcall(function()
+                local p = tr:call("getJointByName", n):call("get_Position")
+                local d = (p.x - cam.x) ^ 2 + (p.y - cam.y) ^ 2 + (p.z - cam.z) ^ 2
+                if not best or d < best.d then best = { x = p.x, y = p.y, z = p.z, d = d } end
+            end)
+        end
+    end)
+    return best
 end
 function G.toggle_combat_quiet()
     G.combat_quiet = not G.combat_quiet
@@ -2595,6 +2698,16 @@ local function update_reach(pos, now)
                         end
                     end
                 end
+                -- 12/20: a crate up high (too high to slash): shoot it with L
+                if not st.said and t.dist < 8 and t.pos.y - pos.y > 1.6 and #enemies(pos, 15) == 0 then
+                    for _, it in ipairs(loot) do
+                        if it.inside and (it.pos.x - t.pos.x) ^ 2 + (it.pos.y - t.pos.y) ^ 2 + (it.pos.z - t.pos.z) ^ 2 < 1.0 then
+                            st.said = true
+                            say("Crate up high with " .. it.name:gsub(", in a %a+$", "") .. ". Hold L to aim at it, press K when I say fire.", false)
+                            break
+                        end
+                    end
+                end
             elseif t.name:sub(1, 10) == "Path point" then
                 -- 11/1: in the chase this spun Leon back toward Mendez
                 if t.dist < 1.8 and dy < 2 and not G.in_chase and not (G.story_is_done and G.story_is_done(t)) then
@@ -2645,7 +2758,7 @@ local function update_reach(pos, now)
                 end
             elseif t.item and not t.inside and t.dist < 2.0 and dy < 2 and G.wall_before({ x = pos.x, y = pos.y + 1.2, z = pos.z }, { x = t.pos.x, y = t.pos.y + 0.15, z = t.pos.z }) then
                 -- Close but behind a wall (10/12: shotgun shells inside a hut, Leon outside).
-                st.said = true
+                st.said, st.walled = true, true
                 say(t.name .. " is behind a wall, " .. describe_position(t.pos, pos, G.facing()) .. ". Go around to reach it: Shift+Backslash.", false)
             elseif t.item and t.inside then
                 if t.dist < 1.6 and dy < 2 then
@@ -2720,15 +2833,24 @@ local function update_reach(pos, now)
     local all_items
     for key, st in pairs(reach) do
         if not seen[key] then
+            -- 12/22: money behind a wall blinks out of the game's list for a second: "Picked up"
+            -- and "behind a wall" again and again. Wait 2 s before believing it is gone.
+            if st.walled and st.item and not jumped then
+                st.gone_at = st.gone_at or now
+                if now - st.gone_at < 2 then goto keep_reach end
+            end
             if st.item and st.dist and st.dist < 2 then
                 if not all_items then
                     all_items = {}
                     for _, t in ipairs(items(pos, 100000)) do all_items[t.key] = true end
                 end
-                if not all_items[key] then say("Picked up " .. st.item, false) G.picked_at = os.clock() end
+                if not all_items[key] and not (st.item == "Wrench" and not G.has_item(119219200)) then say("Picked up " .. st.item, false) G.picked_at = os.clock() end
             end
             reach[key] = nil
+        elseif st.gone_at then
+            st.gone_at = nil
         end
+        ::keep_reach::
     end
 end
 
@@ -3918,11 +4040,101 @@ local function pick_aim_target(pos)
             if in_view then return { name = "Padlock", pos = c, dist = t.dist, key = t.key, fixed = true, go = t.go } end
         end
     end
+    -- 12/20 crate aim (idea from gvendony's RE4 Access "box aim"): no enemy and no
+    -- padlock: L aims at the crate you picked in the list (Breakables), or at a crate
+    -- holding an item that is too high to slash. Unbroken crates in clear view only.
+    local function crate_ok(t)
+        if not (t and t.go) then return false end
+        local broken = false
+        pcall(function()
+            local comp = t.go:call("getComponent(System.Type)", sdk.typeof("chainsaw.GmWoodBox"))
+            if comp then broken = comp:call("get_IsBroken") == true end
+        end)
+        return not broken
+    end
+    local function crate_point(t) return { x = t.pos.x, y = t.pos.y + 0.35, z = t.pos.z } end
+    if selected and selected.name == "Breakable crate" and selected.go and selected.pos then
+        local d = math.sqrt((selected.pos.x - pos.x) ^ 2 + (selected.pos.z - pos.z) ^ 2)
+        local c = crate_point(selected)
+        if d < 15 and crate_ok(selected) and sees(c) then
+            return { name = "Breakable crate", pos = c, dist = d, key = selected.key, fixed = true, go = selected.go }
+        end
+    end
+    for _, t in ipairs(scan_things(pos, 12)) do
+        if t.name == "Breakable crate" and t.pos.y - pos.y > 1.6 and crate_ok(t) then
+            local has_item = false
+            for _, it in ipairs(items(t.pos, 1.2)) do if it.inside then has_item = true break end end
+            local c = crate_point(t)
+            if has_item and sees(c) then return { name = "Breakable crate", pos = c, dist = t.dist, key = t.key, fixed = true, go = t.go } end
+        end
+    end
     return nil
 end
 
 G.pick_aim_target = function(pos) return pick_aim_target(pos) end
 function G.select(t) selected = t end   -- developer channel (10/20 boat tests)
+
+-- 12/21 (forum): L and K did nothing for a player whose game still had aim and fire on
+-- the mouse. Reads the game's own key bindings. Returns true/false, or nil if unknown.
+function G.game_key_is(command, vk)
+    local res
+    local ok, e = pcall(function()
+        local f = sdk.find_type_definition("chainsaw.KeyBindCommandType"):get_field(command)
+        local id = f and f:get_data(nil)
+        local kb = sdk.get_managed_singleton("chainsaw.OptionManager"):call("get_KeyBindManager")
+        local list = kb:call("getCurrentBindingKeys(chainsaw.KeyBindCommandType)", id)
+        local n, seen = list:call("get_Count"), {}
+        for i = 0, n - 1 do
+            local k = list:call("get_Item", i)
+            if type(k) == "userdata" then k = k:get_field("value__") end
+            k = tonumber(k)
+            if k and k ~= 0 then seen[#seen + 1] = k if k == vk then res = true end end
+        end
+        if #seen > 0 and not res then res = false end
+        log.info("[RE4Access] game keys for " .. command .. ": " .. table.concat(seen, " "))
+    end)
+    if not ok then log.info("[RE4Access] game keys for " .. command .. " not read: " .. tostring(e)) end
+    return res
+end
+-- Speaks only when the key visibly did nothing. Working L / K switches each check off.
+G.keychk = {}
+function G.check_aim_keys(pc, aiming, l_down, k_down, now)
+    local c = G.keychk
+    if G.state_text ~= "In control" or G.on_cannon or G.in_boat or RE4Access.is_ashley() then c.l_at, c.k_at = nil, nil return end
+    if not c.l_ok then
+        if not l_down then c.l_at = nil
+        elseif aiming then
+            if not reframework:is_key_down(0x02) then c.l_ok = true end
+        else
+            c.l_at = c.l_at or now
+            if now - c.l_at > 1.5 and now - (c.l_said or -100) > 30 then
+                c.l_said = now
+                local bound = G.game_key_is("Hold", 0x4C)
+                if bound then c.l_ok = true
+                -- bindings unreadable: only speak when no enemy could be holding Leon
+                elseif bound == false or #G.enemies(G.player_pos(), 4) == 0 then
+                    say("L does not aim yet. Aim is probably still on the right mouse button. In the game's Options, Controls, Key Bindings, set Ready Weapon, Aim to L, and Attack, Fire to K.", true)
+                end
+            end
+        end
+    end
+    if not c.k_ok then
+        if not (aiming and k_down) then c.k_at = nil
+        elseif pc:call("get_IsShooting") then
+            if not reframework:is_key_down(0x01) then c.k_ok = true end
+        elseif pc:call("get_IsShootEnable") then
+            c.k_at = c.k_at or now
+            if now - c.k_at > 0.8 and now - (c.k_said or -100) > 30 then
+                c.k_said = now
+                local bound = G.game_key_is("Shot", 0x4B)
+                if bound then c.k_ok = true
+                elseif bound == false then
+                    say("K does not fire yet. In the game's Options, Controls, Key Bindings, set Attack, Fire to K.", true)
+                end
+            end
+        end
+    end
+end
 
 local function aim_lock_frame(now)
     local cm = sdk.get_managed_singleton("chainsaw.CharacterManager")
@@ -3944,6 +4156,10 @@ local function aim_lock_frame(now)
     -- Diagnostics + help: K presses, aim ending, empty gun.
     local l_down = reframework:is_key_down(0x4C)
     local k_down = reframework:is_key_down(0x4B)
+    if not (G.keychk.l_ok and G.keychk.k_ok) and pc then
+        local okc, ec = pcall(G.check_aim_keys, pc, aiming, l_down, k_down, now)
+        if not okc and not G.keychk.err then G.keychk.err = true log.info("[RE4Access] aim key check: " .. tostring(ec)) end
+    end
     if l_down and not aim.l_was then aim.l_since = now; aim.gren_ready = nil end
     aim.l_was = l_down
     -- 11/28: grenade throws did nothing for weeks: the user held L ~0.6 s, pressed K and let
@@ -4007,6 +4223,7 @@ local function aim_lock_frame(now)
         end
         aim.target, aim.said, aim.started = nil, nil, nil
         aim.settled, aim.frozen, aim.fire_said = nil, nil, nil
+        aim.part_said_key, aim.part_on = nil, nil
         return
     end
     aim.started = aim.started or now
@@ -4033,7 +4250,7 @@ local function aim_lock_frame(now)
             aim.said = key
             if aim.target then
                 if aim.target.fixed then
-                    local what = aim.target.name == "Oil drum" and ("the oil drum" .. (aim.target.why or "")) or aim.target.name == "Tripwire bomb" and "the tripwire bomb" or aim.target.name == "Bird's nest" and "the bird's nest" or aim.target.name == "Stick" and "the stick holding the well lid open" or aim.target.name == "Counterweight" and "the counterweight" or aim.target.name == "Lantern" and "the lantern over the well" or aim.target.name == "Bear trap" and "the bear trap" or tostring(aim.target.name):find(" gong$") and ("the " .. aim.target.name) or "the padlock"
+                    local what = aim.target.name == "Oil drum" and ("the oil drum" .. (aim.target.why or "")) or aim.target.name == "Tripwire bomb" and "the tripwire bomb" or aim.target.name == "Bird's nest" and "the bird's nest" or aim.target.name == "Stick" and "the stick holding the well lid open" or aim.target.name == "Counterweight" and "the counterweight" or aim.target.name == "Lantern" and "the lantern over the well" or aim.target.name == "Bear trap" and "the bear trap" or tostring(aim.target.name):find(" gong$") and ("the " .. aim.target.name) or aim.target.name == "Breakable crate" and "the crate" or "the padlock"
                     local tip = aim.target.dist < 3 and " Step back a few steps first, it aims better from 3 to 6 meters." or ""
                     if aim.target.name == "Tripwire bomb" and aim.target.dist < 4 then tip = " Too close: back off first, the blast hurts." end
                     if aim.target.name == "Tripwire bomb" and not G.clear_shot({ x = pos.x, y = pos.y + 1.5, z = pos.z }, aim.target.pos) then
@@ -4078,7 +4295,8 @@ local function aim_lock_frame(now)
                         if aim.target.leader then RE4Access.sound("leader") say("On the leader! K, K, K.", true)
                         elseif aim.target.carrier then say("Locked on her carrier. Keep holding L. Press K when I say ready.", true)
                         elseif aim.target.leader then say(string.format("Locked on the cult leader, %d meters. Keep holding L, press K again and again.", math.floor(aim.target.dist + 0.5)), true)
-                        else say(string.format("Locked, %d meters. Keep holding L, press K.", math.floor(aim.target.dist + 0.5)), true) end
+                        else say(string.format("Locked, %d meters%s. Keep holding L, press K.", math.floor(aim.target.dist + 0.5),
+                            (G.aim_part and G.aim_part ~= "body") and (", aiming at the " .. G.aim_part) or ""), true) end
                     end
                 end
             else
@@ -4099,10 +4317,23 @@ local function aim_lock_frame(now)
             if ctx:get_address() == e.key then
                 local q = ctx:call("get_Position")
                 tx, ty, tz = q.x, q.y + AIM_HEIGHT, q.z
+                e.live_ctx = ctx
                 break
             end
         end
     end)
+    -- 12/20: the body part chosen with T (not for objects, dynamite or Ashley's carrier)
+    e.part = nil
+    if G.aim_part and G.aim_part ~= "body" and e.live_ctx and not e.fixed and not e.dyn and not e.carrier then
+        local pp = G.part_pos(e.live_ctx, G.aim_part, cam)
+        if pp then
+            tx, ty, tz = pp.x, pp.y, pp.z
+            e.part = G.aim_part
+        elseif not aim.nopart_said or aim.nopart_said ~= e.key then
+            aim.nopart_said = e.key
+            say("Can't find the " .. G.aim_part .. " on this one, aiming at the body.", false)
+        end
+    end
     -- Dynamite: aim at the CHEST of the villager holding it, not the stick (10/12 PM:
     -- every shot at the small moving stick 13-15 m away missed). A hit on him while
     -- he holds lit dynamite kills him and the dynamite goes off in his hands.
@@ -4124,7 +4355,8 @@ local function aim_lock_frame(now)
     -- tripwire bombs are hit too (10/12: still missing after the camera fix).
     -- The camera looks along its local -Z or +Z; the one near the wanted heading
     -- is taken. Correction builds up while the same target is held.
-    if aim.corr_key ~= e.key then aim.corr_key, aim.cy, aim.cp = e.key, 0, 0 end
+    local ckey = tostring(e.key) .. (e.part or "")
+    if aim.corr_key ~= ckey then aim.corr_key, aim.cy, aim.cp, aim.part_on = ckey, 0, 0, nil end
     local err_y, err_p
     pcall(function()
         local tr = sdk.get_primary_camera():call("get_GameObject"):call("get_Transform")
@@ -4175,6 +4407,19 @@ local function aim_lock_frame(now)
             if now - aim.dyn_on > 0.3 then aim.dyn_fire = true say("Fire!", true) end
         else
             aim.dyn_on = nil
+        end
+    end
+    -- 12/20: "On the head." once the crosshair has been on the chosen part for 0.2 s
+    if e.part and aim.part_said_key ~= ckey then
+        local on = err_y and math.abs(err_y) < math.rad(1.2) and math.abs(err_p) < math.rad(1.2)
+        if on then
+            aim.part_on = aim.part_on or now
+            if now - aim.part_on > 0.2 then
+                aim.part_said_key = ckey
+                if not G.combat_quiet then say("On the " .. (e.part == "legs" and "legs" or e.part == "arms" and "arm" or "head") .. ".", true) end
+            end
+        else
+            aim.part_on = nil
         end
     end
     if e.carrier then
@@ -5212,8 +5457,8 @@ local function next_step()
         local hint = G.objective_hint()
         -- 11/28: chapters after 11 (id 24200) are not mapped yet: say so plainly.
         local chn = G.chapter and G.chapter()
-        if not hint and chn and chn > 24300 then
-            say("This chapter is past chapter 12 and is not mapped yet, so I cannot guide you step by step here. Press O for the objective.")
+        if not hint and chn and chn > 25100 then
+            say("This chapter is past chapter 13 and is not mapped yet, so I cannot guide you step by step here. Press O for the objective.")
             return
         end
         say(hint and ("I'm not sure of the exact next spot here. What the walkthrough says: " .. hint)
@@ -5502,7 +5747,11 @@ function G.clear_shot(eye, tgt)
         local tries = 0
         while ok and hit and d and R.last_hit_name and tries < 4 do
             local nm = R.last_hit_name()
-            if not (nm and (nm:find("Area", 1, true) or nm:find("エリア", 1, true))) then break end
+            -- 12/22 Ch13: a tripwire bomb has an invisible ball around it ("Sender",
+            -- "SystemColliders" on layer 8); it counted as a wall and L said "No enemy in sight"
+            local zone = nm and (nm:find("Area", 1, true) or nm:find("エリア", 1, true)
+                or (cfg.layer == 8 and (nm == "Sender" or nm == "SystemColliders")))
+            if not zone then break end
             tries = tries + 1
             local k = math.min(1, (d + 0.05) / math.max(full, 0.01))
             local sx, sy, sz = eye.x + (tgt.x - eye.x) * k, eye.y + (tgt.y - eye.y) * k, eye.z + (tgt.z - eye.z) * k
@@ -5621,9 +5870,20 @@ function G.laser_bombs(pos, range)
     return out
 end
 
+-- 12/21 (forum, Spanish player): Shift is also the run key, so Backslash while running
+-- counted as Shift+Backslash and turned the route off. While W is held a route is never
+-- stopped; let go of W first.
+function G.keep_route()
+    if not reframework:is_key_down(0x57) then return false end
+    say(G.keep_route_said and "Route still on." or "Route still on. To stop it, let go of W first.", true)
+    G.keep_route_said = true
+    return true
+end
+
 local function toggle_route()
     local R = RE4Access.route
     if not R then say("Route finder not loaded") return end
+    if R.active() and G.keep_route() then return end
     if R.active() then follow.on = false G.chase = nil R.stop() return end
     if not selected then say("Nothing selected. Use brackets to pick something.") return end
     back = nil
@@ -5649,6 +5909,7 @@ end
 -- before and remembered, within 150 m). Shift+F2 again stops the walk.
 function G.walk_to_known(name)
     local R = RE4Access.route
+    if R and R.active() and G.keep_route() then return end
     if R and R.active() then follow.on = false G.chase = nil R.stop() return end
     local pos = G.player_pos()
     if not pos then return end
@@ -6303,7 +6564,7 @@ end
 
 local was_down = {}
 local function pressed(vk)
-    local down = reframework:is_key_down(vk)
+    local down = RE4Access.key_down(vk)   -- 12/21: real key, or a press from the controller / mod menu (controls.lua)
     local edge = down and not was_down[vk]
     was_down[vk] = down
     return edge
@@ -6314,6 +6575,10 @@ end
 -- "Arrived" for the selected thing.
 local function update_walk(now)
     if G.is_paused and G.is_paused() then return end   -- no "Blocked" while the pause menu is open
+    if RE4Access.menu and RE4Access.menu.item_picture then
+        if reframework:is_key_down(0x57) then RE4Access.menu.picture_block() end
+        return
+    end
     local pos = G.player_pos()
     if not pos then return end
     local moving_key = reframework:is_key_down(0x57) or reframework:is_key_down(0x41)
@@ -6641,7 +6906,7 @@ local function update_want(now, on)
         local q = ogo:call("get_Transform"):call("get_Position")
         near_same = w.pos and ((q.x - w.pos.x) ^ 2 + (q.z - w.pos.z) ^ 2) < 1.5 ^ 2 and math.abs(q.y - w.pos.y) < 2
     end)
-    if near_same or same_thing(ogo, w) or (oname and (oname == w.name or (oname == "Lookout point" and w.name:find("^Binoculars")) or (oname:lower():find("cannon") and w.name:lower():find("cannon")))) then
+    if near_same or same_thing(ogo, w) or (oname and (oname == w.name or (#oname > 5 and w.name:lower():find(oname:lower(), 1, true)) or (oname == "Lookout point" and w.name:find("^Binoculars")) or (oname:lower():find("cannon") and w.name:lower():find("cannon")))) then
         want = nil
         prompt.said_at = now
         log.info("[RE4Access] F check: on " .. w.name)
@@ -8544,7 +8809,9 @@ function G.on_frame()
         was_down = {}
         return
     end
-    local shift = reframework:is_key_down(VK.SHIFT)
+    local shift = RE4Access.key_down(VK.SHIFT)
+    -- running (Shift+W): J and Period must not flip their settings (12/21)
+    local running = shift and reframework:is_key_down(0x57)
     local ok, err = pcall(function()
         -- 0.23.0 (tester 11/1): keys are silent in cutscenes and the shop, so an
         -- accidental press never talks over a subtitle.
@@ -8552,7 +8819,7 @@ function G.on_frame()
             was_down = {}
             return
         end
-        if pressed(VK.F1) then if shift and RE4Access.update then RE4Access.update.key() else G.settings_help() end end
+        if pressed(VK.F1) then if shift and RE4Access.update then RE4Access.update.key() elseif RE4Access.controls then RE4Access.controls.open_menu() else G.settings_help() end end   -- 12/21: F1 = mod menu
         if pressed(VK.F2) then if shift then G.walk_to_known("Merchant") else G.toggle_combat_quiet() end end
         if pressed(VK.F3) then if shift then G.walk_to_known("Typewriter, save game") else G.toggle_walk_reports() end end
         if pressed(VK.F4) then toggle_short() end
@@ -8578,7 +8845,7 @@ function G.on_frame()
         if pressed(VK.QUOTE) then enemy_report() end
         if pressed(VK.SEMICOLON) then switch_category(shift and -1 or 1) end
         if pressed(VK.B) then toggle_back() end
-        if pressed(VK.J) then if shift then G.toggle_walk_reports() else route_status() end end
+        if pressed(VK.J) then if shift and not running then G.toggle_walk_reports() else route_status() end end
         if pressed(VK.O) then
             -- Shift+O: the map summary (mapread.lua, 10/18)
             if shift and RE4Access.mapread then RE4Access.mapread.summary(false) else say_objective() end
@@ -8588,19 +8855,15 @@ function G.on_frame()
             if shift and RE4Access.route and RE4Access.route.active() then route_status() else RE4Access.n_story_now = true local okn, en = pcall(G.next_step) RE4Access.n_story_now = nil if not okn then log.info("[RE4Access] N error: " .. tostring(en)) end end
         end   -- via G so a hot-loaded next_step is used (10/22)
         if pressed(VK.U) then
-            if shift and RE4Access.owner then
-                -- Shift+U: can't die on/off (11/14: user asked after Ashley died 6 times to the
-                -- armor knights on the way back with the insignia). Owner builds only, saved.
-                G.cant_die = not G.cant_die
-                save_settings()
-                say(G.cant_die and "Can't die on. Shift U turns it off." or "Can't die off.", true)
+            if shift and G.private_u then
+                G.private_u(save_settings)
             else
                 say_health()
             end
         end
         if pressed(VK.X) then
             if shift and RE4Access.owner then
-                -- Shift+X: unlimited ammo on/off (10/14: user asked for it after ~100 deaths in the Valley)
+                -- Shift+X: unlimited ammo on/off
                 G.unlimited_ammo = not G.unlimited_ammo
                 save_settings()
                 say(G.unlimited_ammo and "Unlimited ammo on. Shift X turns it off." or "Unlimited ammo off.", true)
@@ -8609,8 +8872,9 @@ function G.on_frame()
             end
         end   -- X: free in the game (I opens the case)
         if pressed(VK.EQUALS) then say(RE4Access.menu.money_text(), true) end   -- Equals: your money (10/14)
+        if pressed(VK.AIM_PART) then G.next_aim_part(shift) end   -- T: where L aims on an enemy (12/20)
         if pressed(VK.COMMA) then loot_next(shift) end
-        if pressed(VK.PERIOD) then if shift then toggle_directions() else next_turn() end end
+        if pressed(VK.PERIOD) then if shift and not running then toggle_directions() else next_turn() end end
         if pressed(VK.SLASH) then if shift then what_now() else toggle_short() end end
         if pressed(VK.SPACE) and G.state_text == "In control" then knife_face() end
     end)
@@ -11421,70 +11685,6 @@ re.on_frame(function()
             GS.said = true
             RE4Access.speak("In the low gap. Hold W, I keep you pointed " .. (out and "east, out to the gong hall." or "west, to the mausoleum."), true)
         end
-    end)
-end)
-end
-
--- 11/14 Can't die (Shift+U, owner builds only): while on, the player character (Leon, or
--- Ashley in her part) gets the game's own HitPoint flags Invincible / NoDeath / Immortal every
--- frame; off = the flags are cleared once.
-do
-local CD = { at = 0, was = false }
-RE4Access.cantdie = CD
-re.on_frame(function()
-    if RE4Access.cantdie ~= CD then return end
-    local now = os.clock()
-    -- 11/26 evening Krauser log: the game clears Invincible on every hit Leon takes; at
-    -- 0.2 s the flag stayed off long enough for a follow-up blow (Leon died once in this
-    -- fight with can't die on). Re-apply about every frame now; the blast-wall list below
-    -- is still only rebuilt every 3 s.
-    if now - CD.at < 0.015 then return end
-    CD.at = now
-    pcall(function()
-        local G = RE4Access.game
-        local on = G and G.cant_die and true or false
-        -- 11/26 Ch11 blast wall: with these flags on, Leon died every time the dynamite
-        -- went off, even 15 m away (5 tries); with them off he lived at full health.
-        -- While any dynamite fuse burns (GmBlastWall _IsIgnition, not yet done), keep
-        -- the flags off. The list of blast walls is looked up every 3 s.
-        if on then
-            if not CD.walls_at or now - CD.walls_at > 3 then
-                CD.walls_at = now
-                CD.walls = {}
-                pcall(function()
-                    local gm = sdk.get_managed_singleton("chainsaw.GimmickManager")
-                    for _, e in ipairs(gm:get_field("_Core"):get_field("_entries"):get_elements()) do
-                        local core = e:get_field("value")
-                        if core then pcall(function()
-                            local bw = core:call("get_GameObject"):call("getComponent(System.Type)", sdk.typeof("chainsaw.GmBlastWall"))
-                            if bw then CD.walls[#CD.walls + 1] = { bw = bw, core = core } end
-                        end) end
-                    end
-                end)
-            end
-            for _, w in ipairs(CD.walls or {}) do
-                local okb, lit = pcall(function()
-                    return w.bw:get_field("_IsIgnition") and (tonumber(w.bw:get_field("_Rno")) or 0) < 5
-                end)
-                if okb and lit then
-                    on = false
-                    CD.blast_hold = now + 10
-                    if not CD.blast_said then CD.blast_said = true log.info("[RE4Access] can't die paused: dynamite fuse burning") end
-                end
-            end
-            -- 11/28: the user still died at the blast (once at 74% health): the routine
-            -- reaches 5 just before the blast damage lands, so the flags came back on in
-            -- time to cause the death. Stay paused 10 s after the fuse was last seen burning.
-            if on and CD.blast_hold and now < CD.blast_hold then on = false end
-            if on and CD.blast_said then CD.blast_said = nil log.info("[RE4Access] can't die back on after the blast") end
-        end
-        if not on and not CD.was then return end
-        local hp = sdk.get_managed_singleton("chainsaw.CharacterManager"):call("getPlayerContextRef"):call("get_HitPoint")
-        if not hp then return end
-        hp:call("set_Invincible", on)
-        hp:call("set_NoDeath", on)
-        hp:call("set_Immortal", on)
-        CD.was = on
     end)
 end)
 end

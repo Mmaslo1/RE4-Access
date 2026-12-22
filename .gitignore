@@ -1,4 +1,4 @@
-﻿# Backups and logs (stay on this PC only)
+# Backups and logs (stay on this PC only)
 *.bak*
 _lua_backup*/
 chase_logs/
@@ -14,6 +14,10 @@ plugin/*.dll
 FRIEND_FEEDBACK*
 SESSION_NOTES*
 CHANGELOG.txt
+lua/RE4Access/owner.lua
 build_tester_package.ps1
 # Text pulled from the game (Capcom's, not ours)
 REAccess_lang_English.json
+# Not used: another mod's walking maps
+data/
+lua/RE4Access/navfile.lua

@@ -184,3 +184,33 @@
 5180 | Ada is gone up the cliff. Leon is alone at the wheel.
 5420 | Leon sighs and drives toward the island fortress, lit up on the cliff.
 5680 | The island rises out of the dark. End of Chapter 12.
+
+[1_10117] Chapter 13: through the binoculars, Krauser takes Ashley
+30 | Seen through binoculars, at night: men behind barbed wire on the island. One carries a burning torch.
+290 | Krauser, in a red beret, walks past with Ashley over his shoulder.
+430 | They go out of sight behind a big machine on a mount: a laser turret. A guard with a torch stays behind.
+
+[1_10056] Chapter 13: Leon finds Ashley's cell
+30 | Leon walks through a ruined room with broken walls.
+150 | He comes to a wide window with rusty bars.
+270 | Below, in a dim room, Ashley lies still on a low bed.
+395 | Seen from below: Leon grips the bars, high above her.
+515 | Ashley does not move.
+640 | Leon lets go of the bars and turns away.
+
+[1_10060] Chapter 13 ending: Leon reaches Ashley
+10 | The cell door slides open. Leon hurries in.
+148 | Ashley lies on a low metal bed. Leon kneels beside her.
+390 | Her eyes are closed. Dark veins show on her face.
+760 | The dark veins run all down her bare arm, into her hand.
+1130 | Leon takes out a small injector pen.
+1380 | He holds it against her neck and injects her.
+1740 | He lets the empty pen drop. Slowly the dark veins fade from her arm.
+2200 | Leon watches her face.
+2330 | He gently moves the hair off her face.
+2730 | Leon looks at his own arm. The same dark veins are spreading there.
+2850 | He holds his arm up and stares at it, then lowers his head.
+3220 | From outside the open cell: Leon bends over her, dark against the light.
+3345 | He sits down with his back against the bed, tired.
+3590 | He draws his handgun and keeps watch while she sleeps.
+4000 | The picture fades to black. End of Chapter 13.

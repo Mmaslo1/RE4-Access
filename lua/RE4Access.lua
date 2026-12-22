@@ -1,7 +1,7 @@
 -- RE4 Access - blind accessibility mod for Resident Evil 4 (2023)
 -- Speech goes through the REAccessSpeech plugin (reframework\plugins\REAccessSpeech.dll).
 
-local VERSION = "0.30.1"
+local VERSION = "0.34.0"
 local SPEECH_FILE = "REAccess_speech.txt"   -- inside reframework\data
 local KEEP = 30                              -- recent messages kept in the file
 
@@ -57,6 +57,10 @@ end
 RE4Access = { speak = speak_tracked, version = VERSION, owner = (fs.read("REAccess_owner.txt") or "") ~= "" }
 -- Warning sound: the plugin plays reframework\data\REAccess_<name>.wav (plugin 0.2.0+).
 function RE4Access.sound(name) speak("#sound " .. name, false) end
+-- 12/21: every mod key is read through key_down. controls.lua replaces it so the
+-- controller and the mod menu can press mod keys, and so the mod menu keeps the
+-- keys it uses for itself.
+function RE4Access.key_down(vk) return reframework:is_key_down(vk) end
 function RE4Access.repeat_last()
     if last_spoken ~= "" then speak(last_spoken, true) else speak("Nothing to repeat", true) end
 end
@@ -96,10 +100,11 @@ do
     if ok then RE4Access.lang = lang else log.info("[RE4Access] language files off: " .. tostring(lang)) end
 end
 
-for _, mod in ipairs({ "RE4Access.menu", "RE4Access.game", "RE4Access.route", "RE4Access.places", "RE4Access.hex", "RE4Access.dial", "RE4Access.crystal", "RE4Access.money", "RE4Access.guide", "RE4Access.endscreen", "RE4Access.mapread", "RE4Access.stained", "RE4Access.ashley", "RE4Access.siege", "RE4Access.flee", "RE4Access.files", "RE4Access.explore", "RE4Access.describe", "RE4Access.ch10", "RE4Access.ch11", "RE4Access.ch12", "RE4Access.minecart", "RE4Access.update" }) do
+for _, mod in ipairs({ "RE4Access.menu", "RE4Access.game", "RE4Access.lasers", "RE4Access.route", "RE4Access.places", "RE4Access.hex", "RE4Access.dial", "RE4Access.crystal", "RE4Access.money", "RE4Access.guide", "RE4Access.endscreen", "RE4Access.mapread", "RE4Access.stained", "RE4Access.ashley", "RE4Access.siege", "RE4Access.flee", "RE4Access.files", "RE4Access.explore", "RE4Access.describe", "RE4Access.ch10", "RE4Access.ch11", "RE4Access.ch12", "RE4Access.ch13", "RE4Access.minecart", "RE4Access.controls", "RE4Access.update" }) do
     local ok, err = pcall(require, mod)
     if not ok then log.info("[RE4Access] " .. mod .. " failed: " .. tostring(err)) end
 end
 
+if RE4Access.owner then pcall(require, "RE4Access.owner") end
 log.info("[RE4Access] " .. VERSION .. " loaded, owner options " .. (RE4Access.owner and "on" or "off"))
 speak("RE4 Access loaded", true)

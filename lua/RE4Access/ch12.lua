@@ -153,7 +153,7 @@ function C.step(pos)
         end
         if pos.y < 41.5 then
             return walk("the lift lever, up the tower", C.LEVER_STAND, pos,
-                "A long climb with ladders. A big statue in the middle breathes fire: keep moving past it. Cultists attack on the way; can't die helps.",
+                "A long climb with ladders. A big statue in the middle breathes fire: keep moving past it. Cultists attack on the way.",
                 "ch12_climb")
         end
         -- 11/28 validation: coming from the east the route walked into the lever's post
@@ -173,7 +173,7 @@ function C.step(pos)
     -- ---------- boss ----------
     if obj:find("defeat ram", 1, true) then
         return { name = "Ramon", pos = pos, dist = 0, no_route = true, key = "ch12_boss",
-            tip = "Boss fight with Ramon Salazar. Hold L: I aim at him. Press K again and again; the shotgun works well. When he comes close, back away with S. When he falls, I may say F: press it to stab him. Can't die keeps you alive. Press U for his health." }
+            tip = "Boss fight with Ramon Salazar. Hold L: I aim at him. Press K again and again; the shotgun works well. When he comes close, back away with S. When he falls, I may say F: press it to stab him. Press U for his health." .. (RE4Access.private_boss_note or "") }
     end
 
     -- ---------- Go after Ashley: before and after the boss ----------

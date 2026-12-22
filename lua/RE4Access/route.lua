@@ -238,6 +238,12 @@ local function start_search(from, goal, name)
     s.limit = math.sqrt((goal.x - ox) ^ 2 + (goal.z - oz) ^ 2) + 40   -- don't wander further than this
     s.doors = {}
     pcall(function() s.doors = RE4Access.game.door_positions(from, s.limit) end)
+    -- 12/22: sliding doors that open by themselves are walls to the rays while shut
+    pcall(function()
+        for _, t in ipairs(RE4Access.game.scan_things(from, s.limit)) do
+            if t.name == "Auto Door" and R.auto_door_locked(t.go) == false then s.doors[#s.doors + 1] = t.pos end
+        end
+    end)
     search = s
     R.last_search = s   -- for debugging
 end
@@ -254,11 +260,15 @@ local function finish(s, last)
     for i = 2, #pts do total = total + math.sqrt((pts[i].x - pts[i - 1].x) ^ 2 + (pts[i].z - pts[i - 1].z) ^ 2) end
     -- Center points in narrow places (doorways, corridors): measure the free space
     -- to the left and right at knee height and move the point to the middle.
+    local LZ = RE4Access.lasers
     for i = 2, #pts - 1 do
         local a, b = pts[i - 1], pts[i + 1]
         local dx, dz = b.x - a.x, b.z - a.z
         local len = math.sqrt(dx * dx + dz * dz)
-        if len > 0.01 then
+        -- 12/22: beside a laser beam the checked cells stay where they are, and are walked exactly
+        if LZ and LZ.near(pts[i], 2.0) then
+            pts[i].trap = true
+        elseif len > 0.01 then
             local nx, nz = -dz / len, dx / len
             local q = pts[i]
             local y = q.y + KNEE
@@ -273,6 +283,18 @@ local function finish(s, last)
                 q.x, q.z = q.x + nx * (0.45 - dr), q.z + nz * (0.45 - dr)
             end
         end
+    end
+    -- 12/22 Pearl Bangle: it lies 0.8 m from a laser beam. Stop short of it, never walk "through" it.
+    if LZ and LZ.near(s.goal, 2.5) then
+        local e = pts[#pts]
+        local dx, dz = s.goal.x - e.x, s.goal.z - e.z
+        local l = math.sqrt(dx * dx + dz * dz)
+        if l > 0.9 then
+            local q = { x = e.x + dx / l * (l - 0.8), y = e.y, z = e.z + dz / l * (l - 0.8), trap = true }
+            if not LZ.crosses(e, q, 0.5) then pts[#pts + 1] = q end
+        end
+        s.laser_goal = true
+        return pts, total
     end
     pts[#pts + 1] = { x = s.goal.x, y = s.goal.y, z = s.goal.z }
     return pts, total
@@ -307,7 +329,10 @@ local function step_search(s)
             if s.expanded > MAX_NODES then return "fail" end
             local dg = math.sqrt((gx - cur.x) ^ 2 + (gz - cur.z) ^ 2) + math.max(0, math.abs(gy - cur.y) - 2)
             if not s.best or dg < s.best_d then s.best, s.best_d = cur, dg end
-            if dg < GOAL_RADIUS and math.abs(gy - cur.y) < 2.5 then
+            -- not across a laser beam from it (12/22)
+            local LZ = RE4Access.lasers
+            if dg < GOAL_RADIUS and math.abs(gy - cur.y) < 2.5
+                and not (LZ and LZ.crosses(cur, { x = gx, y = cur.y, z = gz }, 0.1)) then
                 s.result = cur
                 return "done"
             end
@@ -327,6 +352,12 @@ local function step_search(s)
                     if not y then why = "noground"
                     elseif not diag_ok then why = "corner"
                     elseif math.abs(y - cur.y) > MAX_STEP_UP * d[3] then why = "steep" end
+                    -- 12/22: a step through (or within 0.7 m of) a laser beam kills; the first
+                    -- steps may start closer to one
+                    if y and not why and LZ then
+                        local lt = LZ.crosses(cur, { x = x, y = y, z = z }, cur.g < 1.5 and 0.35 or 0.7)
+                        if lt then why, s.laser_hit = "laser", lt end
+                    end
                     local k = y and nkey(ix, iz, y)
                     local nb = k and s.nodes[k]
                     if y and not (nb and nb.closed) and not why then
@@ -384,9 +415,57 @@ end
 
 local last_face, replans = 0, 0
 
+-- 12/22 Ch13 monitor building: "Ladder. Hold F" was said 0.8 m beside the ladder top, outside
+-- the game's own F box, and the straight line there ran into the ladder's side. Near a ladder:
+-- walk by the walking map to the F box itself, and say F only inside it.
+local function ladder_spot(pos, a)
+    if a.spots_done then return end
+    a.spots_done = true
+    pcall(function()
+        local best, bd
+        for _, c in ipairs(R.connectors(a.entry)) do
+            if c.kind == "ladder" then
+                for _, b in ipairs(c.boxes or {}) do
+                    local d = dist2d(b, a.entry)
+                    if math.abs(b.y - a.entry.y) < 0.8 and d < 2 and (not bd or d < bd) then best, bd = c, d end
+                end
+            end
+        end
+        if not best then return end
+        local spots = {}
+        for _, b in ipairs(best.boxes) do
+            if math.abs(b.y - a.entry.y) < 0.8 then spots[#spots + 1] = b end
+        end
+        -- the outer box first: that is where Leon can stand (the inner one is on the rungs)
+        table.sort(spots, function(p, q) return dist2d(p, best.b) + dist2d(p, best.a) > dist2d(q, best.b) + dist2d(q, best.a) end)
+        local stand = { x = spots[1].x, y = a.entry.y, z = spots[1].z }
+        a.spots, a.face = spots, best.face
+        local np = R.nav_points({ x = pos.x, y = pos.y, z = pos.z }, stand)
+        if np then
+            local _, link = R.split_at_link(np)
+            if link then np = nil end
+        end
+        route.points = np or { { x = pos.x, y = pos.y, z = pos.z }, stand }
+        route.idx = 1
+        log.info(string.format("[RE4Access] ladder F box at (%.2f,%.2f,%.2f), %d walk points", stand.x, stand.y, stand.z, #route.points))
+    end)
+end
+
+-- true when Leon stands where the game takes F for this ladder
+local function ladder_ready(pos, a, now)
+    if not a.spots then return true end
+    for _, b in ipairs(a.spots) do
+        if dist2d(b, pos) < 0.32 then return true end
+    end
+    -- cannot get closer: after 6 s say it anyway
+    a.close_at = a.close_at or now
+    return now - a.close_at > 6
+end
+
 local function follow(pos, now)
-    local pts = route.points
     local a = route.action
+    if a and a.kind == "ladder" and not route.waiting and dist2d(a.entry, pos) < 5 and math.abs(a.entry.y - pos.y) < 1.5 then ladder_spot(pos, a) end
+    local pts = route.points
     if route.waiting then
         -- At a window or ladder: wait until Leon comes out on the other side.
         -- A window's two sides are only ~1.2 m apart, so "near the exit" is true
@@ -495,7 +574,8 @@ local function follow(pos, now)
     local arrive_r = (a and a.kind == "drop") and 0.4 or GOAL_RADIUS
     -- 11/28 Ch12 clock tower: Leon stood right under a ladder top 10 m above and the route
     -- "arrived" (flat distance only) and said "Ladder, hold F" over and over. Height counts too.
-    if a and dist2d(pts[#pts], pos) < arrive_r and math.abs((pts[#pts].y or pos.y) - pos.y) < 2.5 then
+    if a and dist2d(pts[#pts], pos) < arrive_r and math.abs((pts[#pts].y or pos.y) - pos.y) < 2.5
+        and (a.kind ~= "ladder" or ladder_ready(pos, a, now)) then
         route.waiting, route.prompt_at = true, now
         route.wait_since = route.wait_since or now
         RE4Access.game.face_point(a.face, true)
@@ -1154,6 +1234,7 @@ local function connectors(near)
                     -- one nearest the ladder (10/18 barn ladder: from beside the
                     -- hole no F at all; inside the top box F came at once).
                     local btop
+                    local boxes = {}
                     pcall(function()
                         local cols = go:call("getComponent(System.Type)", sdk.typeof("via.physics.Colliders"))
                         local bfoot
@@ -1161,6 +1242,7 @@ local function connectors(near)
                             local box = cols:call("getColliders", ci):call("get_TransformedShape"):call("get_Box")
                             local m = box.coord[3]
                             local q = { x = m.x, y = m.y, z = m.z }
+                            boxes[#boxes + 1] = { x = q.x, y = q.y - 0.5, z = q.z }
                             if math.abs(q.y - (top.y + 0.5)) < 0.8 then
                                 if not btop or dist2d(q, top) < dist2d(btop, top) then btop = q end
                             elseif math.abs(q.y - (gp.y + 0.5)) < 0.8 then
@@ -1171,6 +1253,7 @@ local function connectors(near)
                     end)
                     local c = { kind = "ladder", face = { x = gp.x, y = gp.y, z = gp.z },
                         a = foot, b = btop and { x = btop.x, y = top.y, z = btop.z } or { x = top.x, y = top.y, z = top.z } }
+                    c.boxes = boxes
                     c.d = dist2d(c.face, near)
                     out[#out + 1] = c
                 end
@@ -1550,24 +1633,45 @@ function R.cabinet_of(item)
     return best
 end
 
+-- 12/22 Ch13: automatic sliding doors (GmAutoDoor). true = locked, false = opens
+-- when Leon walks up to it, nil = not an automatic door.
+function R.auto_door_locked(go)
+    local ok, v = pcall(function()
+        local c = go:call("getComponent(System.Type)", sdk.typeof("chainsaw.GmAutoDoor"))
+        if c then return c:call("get_IsLocked") == true end
+    end)
+    if ok then return v end
+end
+
 -- A locked door that really cuts Leon off from the goal: one side of it is on
 -- Leon's walking map, the other side reaches the goal (10/17: the Chief's
 -- bedroom behind the crystal-ball door; the old straight-line test missed it).
 function R.blocking_door(from, goal)
     local G = RE4Access.game
     for _, d in ipairs(G.scan_things(from, 30)) do
-        if (d.name == "Door" or d.name == "Gate") and (G.door_locked(d.go) or G.gate_asleep(d.go)) and not G.door_is_open(d.go) then
-            local c = G.door_center_of(d)
+        local auto = d.name == "Auto Door" and R.auto_door_locked(d.go) == true
+        if auto or ((d.name == "Door" or d.name == "Gate") and (G.door_locked(d.go) or G.gate_asleep(d.go)) and not G.door_is_open(d.go)) then
+            local c = auto and d.pos or G.door_center_of(d)
             local near, far = false, false
             for ang = 0, 315, 45 do
                 local s = { x = c.x + math.sin(math.rad(ang)) * 1.1, y = c.y, z = c.z + math.cos(math.rad(ang)) * 1.1 }
                 local ok1, p1 = pcall(R.nav_points, from, s)
-                if ok1 and p1 and dist2d(p1[#p1 - 1] or p1[1], s) < 0.6 then near = true
+                -- 12/22: with big floor pieces the last corner is far from the door although the
+                -- floor reaches it ("Looking further" 9 times at the locked medicine room)
+                if ok1 and p1 and (dist2d(p1[#p1 - 1] or p1[1], s) < 0.6 or (auto and p1.snap and dist2d(p1.snap, s) < 0.6)) then near = true
                 else
                     for _, h in ipairs({ 0, 0.7, 1.4 }) do
                         local ok2, p2 = pcall(R.nav_points, s, { x = goal.x, y = goal.y - h, z = goal.z })
                         if ok2 and p2 and p2.snap and dist2d(p2.snap, goal) < 2.2 then far = true break end
                     end
+                end
+            end
+            -- 12/22: things in a wall cabinet lie off the walking map: ask for the floor in front of them
+            if auto and near and not far then
+                for ang = 0, 315, 45 do
+                    local s = { x = c.x + math.sin(math.rad(ang)) * 1.1, y = c.y, z = c.z + math.cos(math.rad(ang)) * 1.1 }
+                    local ok1, p1 = pcall(R.nav_points, from, s)
+                    if not (ok1 and p1) and R.reach_spot(s, goal) then far = true break end
                 end
             end
             if near and far then
@@ -1583,6 +1687,11 @@ function R.door_opener_text(d)
     local G = RE4Access.game
     local gn = ""
     pcall(function() gn = d.go:call("get_Name") end)
+    -- 12/22 Ch13: the sliding doors run on the power lever and the electric lock
+    if RE4Access.ch13 and RE4Access.ch13.door_text then
+        local okd, dt = pcall(RE4Access.ch13.door_text, d.pos)
+        if okd and dt then return dt end
+    end
     if gn:find("水晶パズル", 1, true) then
         local t = "It opens with the crystal ball puzzle next to it. The ball needs the Crystal Marble"
         local found = false
@@ -1763,7 +1872,7 @@ function nav_route(from, goal, name, quiet)
         log.info("[RE4Access] nav route: ladder right here")
         RE4Access.game.face_point(lad.c.face, true)
         local near = dist2d(from, lad.entry) < 0.4
-        say((lad.exit.y < from.y and "Ladder down right here. " or "Ladder up right here. ") .. (near and "Hold F down for 1 second." or "Hold W a step to its spot, then hold F down for 1 second."), not quiet)
+        say((lad.exit.y < from.y and "Ladder down right here. " or "Ladder up right here. ") .. (near and "Hold F down for 1 second." or "Hold W until I say Ladder, then let go of W and hold F down for 1 second."), not quiet)
         return true
     end
     local ok, pts, total = pcall(R.nav_points, from, goal)
@@ -1802,6 +1911,18 @@ function nav_route(from, goal, name, quiet)
             end
         end)
     end
+    -- 12/22: the navmesh knows no laser beams. Such a path is no path: the grid search finds
+    -- one around the beams, or the mod says which turret to turn.
+    if pts and RE4Access.lasers then
+        local lt, ld = RE4Access.lasers.path_hit(pts, 0.4)
+        if lt then
+            log.info(string.format("[RE4Access] nav path to %s crosses a laser beam after %.1f m, dropped", tostring(name), ld))
+            start_search(from, goal, name)
+            search.laser_hit, search.quiet = lt, quiet
+            say("A laser beam is on the direct way. Finding a way around it to " .. tostring(name) .. ".", not quiet)
+            return true
+        end
+    end
     local partial = false
     -- A goal close by on the same floor: no window/ladder needed, the grid
     -- search finds the way (there the navmesh may simply not be loaded yet).
@@ -1809,7 +1930,7 @@ function nav_route(from, goal, name, quiet)
     if not pts and not same_floor_near then
         local okv, vpts, vtotal, action = pcall(plan_via, from, goal)
         if not okv then log.info("[RE4Access] plan_via error: " .. tostring(vpts)) end
-        if okv and vpts then
+        if okv and vpts and not (RE4Access.lasers and RE4Access.lasers.path_hit(vpts, 0.4)) then
             local head, link = split_at_link(vpts)
             if link then vpts, action = head, link end
             vpts = R.detour_head(from, vpts)
@@ -1826,7 +1947,7 @@ function nav_route(from, goal, name, quiet)
         for _, f in ipairs({ 0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3, 0.2 }) do
             local mid = { x = from.x + (goal.x - from.x) * f, y = from.y + (goal.y - from.y) * f, z = from.z + (goal.z - from.z) * f }
             local ok2, p2, t2 = pcall(R.nav_points, from, mid)
-            if ok2 and p2 and t2 > 4 then pts, total, partial = p2, t2, true break end
+            if ok2 and p2 and t2 > 4 and not (RE4Access.lasers and RE4Access.lasers.path_hit(p2, 0.4)) then pts, total, partial = p2, t2, true break end
         end
     end
     if not pts then return false end
@@ -2112,7 +2233,8 @@ function R.go_points(pts, name, face, after, quiet)
             and not wall_between(pos.x, pos.y, pos.z, q.x, q.y, q.z) then bi, bd = i, d end
     end
     if not bi then return false end
-    while bi < #pts do
+    -- 12/22 Ch13: strict paths (past laser beams) never cut a corner
+    while bi < #pts and not pts.strict do
         local q = pts[bi + 1]
         if dist2d(q, pos) < 5 and not wall_between(pos.x, pos.y, pos.z, q.x, q.y, q.z) then bi = bi + 1 else break end
     end
@@ -2149,6 +2271,14 @@ function R.go(target)
         return
     end
     R.blocked_world = {}
+    -- 12/22: a laser turret picked in the Traps list: walk to the spot behind it, where F works.
+    if target.name == "Laser Turret" and not target.latch and RE4Access.lasers then
+        local st = RE4Access.lasers.stand(target.pos)
+        if st then
+            target = { name = "Laser Turret", pos = st, face = { x = target.pos.x, y = target.pos.y + 1.2, z = target.pos.z }, go = target.go, key = target.key,
+                latch = true, fname = "Laser Turret", spoken = "laser turret", after = "Press F: it turns its laser beam somewhere else. Stay behind it while it turns." }
+        end
+    end
     -- Keep away from bear traps.
     pcall(function()
         for _, t in ipairs(RE4Access.game.trap_positions(pos)) do R.blocked_world[#R.blocked_world + 1] = t end
@@ -2241,11 +2371,12 @@ function R.go(target)
         if dist2d(goal, from) < 0.5 then
             pcall(RE4Access.game.face_item, target.face)
             say("The " .. (target.spoken or "gate latch") .. " is in front of you. " .. after, true)
-            pcall(RE4Access.game.want_f, { pos = target.face, name = fname, go = target.go })
+            if not target.shoot_spot then pcall(RE4Access.game.want_f, { pos = target.face, name = fname, go = target.go }) end
             return
         end
         if nav_route(from, goal, fname, false) then
-            if route then route.face_target, route.after_text = target.face, after end
+            if route then route.face_target, route.after_text = target.face, after
+            elseif search then search.face, search.after = target.face, after end
             return
         end
     end
@@ -2304,14 +2435,15 @@ function R.go(target)
                     return
                 end
                 if nav_route(from, { x = spot.x, y = spot.y, z = spot.z }, fname, false) then
-                    if route then route.face_target, route.after_text = face, after end
+                    if route then route.face_target, route.after_text = face, after
+                    elseif search then search.face, search.after = face, after end
                     return
                 end
             end
             -- No floor spot: what cuts it off?
             local okb, bd = pcall(R.blocking_door, from, goal)
             if okb and bd then
-                say(target.name .. " is behind a locked door, " .. RE4Access.game.describe_position(RE4Access.game.door_center_of(bd), from, RE4Access.game.facing())
+                say(target.name .. " is behind a locked door, " .. RE4Access.game.describe_position(bd.name == "Auto Door" and bd.pos or RE4Access.game.door_center_of(bd), from, RE4Access.game.facing())
                     .. ". " .. (R.door_opener_text(bd) or "It is locked, and I can't tell what opens it.") .. " Question mark: what now.", true)
                 return
             end
@@ -2524,7 +2656,8 @@ function R.go(target)
                 end
                 if nav_route(from, { x = spot.x, y = spot.y, z = spot.z }, tostring(target.name), false) then
                     -- 11/2: walking points are not F targets ('wait for F ready' on 'the room above')
-                    if route and not target.walk_point then route.face_target = goal end
+                    if route and not target.walk_point then route.face_target = goal
+                    elseif search and not target.walk_point then search.face = goal end
                     return
                 end
             end
@@ -2554,6 +2687,14 @@ function R.go(target)
             return
         end
         local ok, spot = pcall(stand_spot, goal)
+        -- 12/22 Ch13: money on a ledge looked like "on a table" from the lower ground beside it, and
+        -- the route ended under it, at a wall. Walkable ground right under the item: go there.
+        if ok and spot then
+            local okn, np = pcall(R.nav_points, from, goal)
+            local e = okn and np and np[#np]
+            local fl = R.cast(goal.x, goal.y + 0.4, goal.z, goal.x, goal.y - 0.4, goal.z)
+            if e and fl and dist2d(e, goal) < 0.4 and math.abs(e.y - goal.y) < 0.4 then spot = nil end
+        end
         if ok and spot then
             local sgoal = { x = spot.x, y = spot.y, z = spot.z }
             if nav_route(from, sgoal, target.name, false) then return end
@@ -2568,6 +2709,18 @@ function R.stop(quiet)
     local was = R.active()
     route, search = nil, nil
     if was and not quiet then say("Route off") end
+end
+
+-- 12/22: is the walked route free of laser beams for the next metres? Beams move when a turret
+-- is turned. nil = no route, "clear", "fixed" (checked path, passes close), "hit".
+function R.laser_status(pos)
+    if not route or not RE4Access.lasers then return nil end
+    local pts, i = route.points, math.max(1, route.idx or 1)
+    local ahead = { pos }
+    for k = i + 1, #pts do ahead[#ahead + 1] = pts[k] end
+    if #ahead < 2 then return nil end
+    if RE4Access.lasers.path_hit(ahead, route.fixed and 0.1 or 0.2, 1, 6) then return "hit" end
+    return route.fixed and "fixed" or "clear"
 end
 
 function R.replan(pos, why)
@@ -2626,6 +2779,7 @@ end
 -- Called by game.lua when "Blocked" is detected while a route is active:
 -- remember the cell in front of Leon as blocked and plan again.
 function R.on_blocked(pos)
+    if RE4Access.menu and RE4Access.menu.picture_block and RE4Access.menu.picture_block() then return end
     if not route then return end
     -- A closed door in the way: open it rather than looking for another way.
     local ok, door, locked, asleep = pcall(RE4Access.game.door_in_front, pos)
@@ -2739,6 +2893,25 @@ function R.on_blocked(pos)
     R.replan(pos, "Blocked, finding another way")
 end
 
+-- For tests: plan from -> goal in one go, without speech and without starting a route.
+function R.plan_test(from, goal, seconds)
+    local keep, rkeep = search, route
+    local okn, np, nt = pcall(R.nav_points, from, goal)
+    local lt, ld
+    if okn and np and RE4Access.lasers then lt, ld = RE4Access.lasers.path_hit(np, 0.4) end
+    local out = { nav = okn and np and nt or nil, nav_laser = lt and ld or nil, nav_pts = okn and np or nil }
+    if not out.nav or lt then
+        start_search(from, goal, "test")
+        local s, res, t0 = search, nil, os.clock()
+        while not res and os.clock() - t0 < (seconds or 5) do res = step_search(s) end
+        out.res, out.cells, out.time, out.laser = res or "timeout", s.expanded, os.clock() - t0, s.laser_hit
+        if res == "done" then out.pts, out.len = finish(s, s.result) end
+        out.best_d = s.best_d
+    end
+    search, route = keep, rkeep
+    return out
+end
+
 function R.on_frame(now)
     local dw = R.door_wait
     if dw and not route and not search and now >= dw.next_at then
@@ -2801,6 +2974,14 @@ function R.on_frame(now)
                 say("Can't get around the tripwire bomb. Shoot it first: hold L, press K, from at least 4 meters away. Then hold W.", true)
                 return
             end
+            -- 12/22: laser beams in the way and no way around: say which turret, do not walk "as
+            -- close as we can" (that is right in front of the beam).
+            local lb = s.laser_hit
+            if lb and RE4Access.lasers then
+                search = nil
+                say(RE4Access.lasers.explain(s.name, lb), true)
+                return
+            end
             if s.after_through and not route then
                 search = nil
                 R.through_retry = { goal = s.goal, name = s.name, at = os.clock() + 1.5 }
@@ -2811,6 +2992,28 @@ function R.on_frame(now)
                 s.result, partial = s.best, true
                 res = "done"
             else
+                -- 12/20: backup = the game's exported walking maps (navfile.lua, from gvendony's
+                -- RE4 Access, MIT). Ch13 start: our search said "not open yet", his map had a 92 m way.
+                -- 12/22: OFF. The user wants only our own checked paths (it looped
+                -- "Blocked" at Ch13 unlock puzzle 1). Set R.use_navfile = true to try it.
+                if R.use_navfile and not s.navfile_tried then
+                    local okf, fpath, flen, fbeyond = pcall(function()
+                        local nf = RE4Access.navfile
+                        if not nf then return nil end
+                        return nf.find_exported(RE4Access.game.player_pos(), s.goal)
+                    end)
+                    log.info(string.format("[RE4Access] navfile backup: ok %s, %s, len %s, beyond %s", tostring(okf), type(fpath) == "table" and (#fpath .. " points") or tostring(fpath), tostring(flen), tostring(fbeyond)))
+                    if okf and type(fpath) == "table" and #fpath >= 2 and (fbeyond or 0) < math.max(8, start_d * 0.5) then
+                        search = nil
+                        local pts = {}
+                        for _, q in ipairs(fpath) do pts[#pts + 1] = { x = q.x, y = q.y, z = q.z } end
+                        if R.go_points(pts, s.name, nil, nil, true) then
+                            say(string.format("Route %d, from the game's walking map. Hold W.", math.max(1, math.floor((flen or 0) + 0.5))))
+                            return
+                        end
+                        log.info("[RE4Access] navfile backup: go_points refused")
+                    end
+                end
                 local hint = ""
                 pcall(function() hint = RE4Access.game.no_route_hint(s.goal) end)
                 -- No ground at all under the target: that part of the map isn't
@@ -2841,8 +3044,14 @@ function R.on_frame(now)
             if partial then pts[#pts] = nil end   -- drop the unreachable goal point
             log.info(string.format("[RE4Access] route found: %.1f m, %d points, %d cells, %d rays, %.1fs",
                 total, #pts, s.expanded, R.stats.rays - s.rays0, os.clock() - s.started))
-            route = { points = pts, goal = s.goal, name = s.name, idx = 1, partial = partial }
+            route = { points = pts, goal = s.goal, name = s.name, idx = 1, partial = partial, face_target = s.face, after_text = s.after }
+            if s.laser_goal and not s.face then route.face_target, route.after_text = s.goal, RE4Access.lasers.NEXT_TO end
             R.last_route = pts
+            if s.laser_hit then
+                RE4Access.game.face_point(pts[math.min(#pts, 2)], true)
+                say(string.format("This way goes around the laser beam, %d meters. Walk, do not run. Hold W.", math.floor(total + 0.5)))
+                return
+            end
             local straight = dist2d(s.goal, pts[1])
             if s.quiet then
                 RE4Access.game.face_point(pts[math.min(#pts, 3)], true)

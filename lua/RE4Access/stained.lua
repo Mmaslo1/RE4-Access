@@ -188,7 +188,7 @@ local function update()
         end
         for i = 1, 3 do st.angles[i] = angle_of(c:get_field(FIELDS[i])) end
         if not st.active then return end
-        if reframework:is_key_down(0xDC) then
+        if RE4Access.key_down(RE4Access.game and RE4Access.game.VK and RE4Access.game.VK.BACKSLASH or 0xDC) then
             if not st.bs_held and not st.auto and not st.solved then S.start_auto() end
             st.bs_held = true
         else

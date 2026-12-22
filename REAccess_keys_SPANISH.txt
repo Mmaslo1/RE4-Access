@@ -1,0 +1,23 @@
+# RE4 ACCESS - KEYS FOR A SPANISH KEYBOARD (Spain and Latin America)
+# Puts the mod's keys in the same places as on an English keyboard.
+# To use it: rename this file to REAccess_keys.txt, put it in the game folder
+# under reframework\data, and restart the game. Delete it to go back.
+# The symbols below are Windows' English names for the keys, so they do not
+# match what is printed on a Spanish keyboard. That is normal.
+#
+keyboard = spanish
+# The key with the letter N with tilde: next category (Shift: previous category)
+list = `
+# First key to the right of P: previous thing in the list
+previous_thing = ;
+# Second key to the right of P, plus sign: next thing in the list
+next_thing = =
+# The C cedilla key in Spain, closing brace in Latin America, next to Enter:
+# face the thing you picked (Shift: walk there, or stop walking)
+walk = /
+# Second key to the right of zero, just before Backspace: money
+money = ]
+# The key to the left of 1: short messages (Shift: what now)
+short_messages = \
+# Not changed: comma, period, the key to the right of N with tilde (enemies around
+# you), and the hyphen key (next missed document).
