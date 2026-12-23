@@ -4742,10 +4742,15 @@ local function mark_story_near(pos, radius)
 end
 G.mark_story_near = mark_story_near
 G.story_number = story_number
+-- 12/23: a new game used to keep the old game's finished scenes, so N skipped the lodge
+function G.story_limit()
+    local ok, lodge = pcall(function() return RE4Access.ch1 and RE4Access.ch1.in_lodge() end)
+    return ok and lodge and 0 or story_max
+end
 function G.story_is_done(t)
     if G.story_done[t.key] then return true end
     local n = story_number(t)
-    return n ~= nil and n <= story_max
+    return n ~= nil and n <= G.story_limit()
 end
 
 -- Hidden waypoints: the game's trigger areas along the intended road
@@ -5486,7 +5491,7 @@ local function next_step()
     end
     for _, t in ipairs(scan_things(pos, FAR_RANGE)) do
         local n = story_number(t)
-        if n and n > story_max and not G.story_done[t.key] and (not best_n or n < best_n) then best, best_n = t, n end
+        if n and n > G.story_limit() and not G.story_done[t.key] and (not best_n or n < best_n) then best, best_n = t, n end
     end
     if best and G.away_from_objective(best, pos) then best = nil end
     if not best then
@@ -7052,6 +7057,7 @@ local function update_prompt(now)
     local on = G.prompt_active()
     -- looking through binoculars: no F talk (10/19: "Finding the F angle" as the view opened)
     if G.bino_active then G.fsearch = nil want = nil prompt.check_at = nil prompt.on = on return end
+    if RE4Access.fsound then pcall(RE4Access.fsound.update, on, now) end   -- 12/23: optional ding
     -- F just went away, most likely because it was pressed: wait before searching
     if prompt.on and not on then prompt.off_at = now end
     -- 11/1: no turning toward an old F target during the chase
@@ -7439,6 +7445,8 @@ function G.unlocked_gate_step(pos)
                 pcall(function() local q = gate:call("get_GameObject") local cc = G.door_center_of({ go = q, pos = c, name = "Gate" }) if cc then c = cc end end)
                 local side = (pos.x - c.x) * f.x + (pos.z - c.z) * f.z
                 local gname = gate:call("get_GameObject"):call("get_Name")
+                -- 12/23: the lodge basement door: outside again after the radio talk, N sent you back to it
+                if gname:find("小屋の鍵ドア", 1, true) then return nil end
                 if not G.gate_far[gname] then
                     G.gate_far[gname] = side >= 0 and -1 or 1
                     pcall(function()

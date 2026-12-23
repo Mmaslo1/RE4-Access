@@ -464,6 +464,8 @@ local function settings_items()
           act = function() local x = X() if x then x.set_explore(not x.explore) end end },
         { text = function() return "Where L aims on an enemy: " .. tostring(g.aim_part or "body") .. ". Head or legs stun them." end, act = function() g.next_aim_part(false) end },
         { text = function() return "Controller buttons: " .. onoff(C.pad.on) .. "." end, act = function() C.toggle_pad() end },
+        { text = function() return "F sound, a short ding when you can press F: " .. onoff(RE4Access.fsound and RE4Access.fsound.on) .. "." end,
+          act = function() if RE4Access.fsound then RE4Access.fsound.toggle() end end },
     }
     if RE4Access.owner then
         if RE4Access.private_menu then RE4Access.private_menu(items, onoff, press_action, BY_ID) end

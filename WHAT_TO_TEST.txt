@@ -1,3 +1,7 @@
+=== 0.35.2 (12/23) ===
+1. F1, Settings, last lines: "F sound". Turn it on. Pick an item, Shift+Backslash, hold W: bells before it, ding when F works?
+2. Turn it off again if you don't want it.
+
 === 0.35.1 (12/22) ===
 1. Direction sound on, walk to an item, pick it up: does the sound stop at once? Also with money from a broken box.
 

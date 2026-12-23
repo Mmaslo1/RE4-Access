@@ -43,7 +43,8 @@ end
 -- line is protected for a few seconds so the next ordinary line can't cut it
 -- off (danger lines and fights still cut in: RE4Access.lua protected_now).
 local function arrive_f(text)
-    if R.story and RE4Access.sound then RE4Access.sound("stopf") end
+    -- (with the F sound on, the bells came 3.5 m before and the ding says when F works)
+    if R.story and RE4Access.sound and not (RE4Access.fsound and RE4Access.fsound.on) then RE4Access.sound("stopf") end
     say(text, true)
     RE4Access.protect_until = os.clock() + math.min(7, 2 + #tostring(text) * 0.06)
     log.info("[RE4Access] arrive F" .. (R.story and " (story, sound)" or "") .. ": " .. tostring(text))
@@ -546,7 +547,7 @@ local function follow(pos, now)
     -- once Leon was ON the spot (0.45 m for picked things), and a running Leon
     -- that passed beside it never "arrived" at all. On N routes: warn 3.5 m before,
     -- and if he passes it, say so and that it is behind him.
-    if R.story and ci >= #pts - 1 then
+    if (R.story or RE4Access.fsound and RE4Access.fsound.on) and ci >= #pts - 1 then
         local nm = tostring(route.name)
         local needs_f = (a and tostring(a.text):find("F")) or (not a and (route.face_target or route.crate
             or nm == "the crank" or nm:find("to kick it", 1, true) or nm:find("shutter", 1, true) or nm == "the other door"))

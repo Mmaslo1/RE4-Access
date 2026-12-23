@@ -227,6 +227,8 @@ Fight sound, a low thud: an enemy is close or in your way. It is not an attack.
 Buzz: you were grabbed, are burning, or are caught in a bear trap.
 Two bell notes, high then low: you reached a spot where F is needed. Let go of W and listen.
 Click: you lost health. Off until you turn it on with F7.
+Short rising ding: you can press F now. Off until you turn it on: mod menu, Settings, "F sound".
+  While it is on, the two bell notes come before every F spot on a route, not only in the story.
 
 
 PART 9: FIGHTING
@@ -282,6 +284,8 @@ THE CONTROLLER DOES NOTHING: press both sticks in for 2 seconds. If that is sile
   choose Controller, then the button test. If the test is silent too, turn Steam Input off for
   the game in Steam.
 NO DIRECTION SOUND: check that it is on, and that you have a route or have picked something.
+NVDA STOPS SPEAKING WHILE YOU WALK OR RUN: NVDA goes silent when W or Shift is pressed. Open the
+  NVDA menu, Preferences, Settings, Keyboard. Uncheck "Speech interrupt for typed characters".
 REPORTING A PROBLEM: tell us where you were and what you did. Send the file
   REAccess_speech_log.txt from the game folder. It shows what the mod said.
 
