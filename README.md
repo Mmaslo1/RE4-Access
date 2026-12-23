@@ -28,7 +28,7 @@ All downloads: the [Releases page](https://github.com/Mmaslo1/RE4-Access/release
 - **Following an enemy** no longer stops at about 7 meters.
 - **Sneaking**: the mod leads you behind an enemy that has not seen you, warns before you step into its view, and says when to press K for the stealth kill.
 - **Crows**: L aims at them.
-- **Controller**: right stick for the lists, and the mod menu works without a keyboard. Tested with a simulated Xbox controller, not yet with a real one.
+- **Controller**: right stick for the lists, and the mod menu works without a keyboard. The lists were tried on a real Xbox controller, the rest with a simulated one.
 - **Direction sound**: optional 3D knocks from the side where your route or target is. Off by default (F1, Settings).
 
 ## New in 0.34.0

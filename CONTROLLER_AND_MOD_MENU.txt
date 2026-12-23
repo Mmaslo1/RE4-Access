@@ -1,6 +1,6 @@
 RE4 ACCESS 0.35.0: CONTROLLER BUTTONS AND THE MOD MENU
-The controller part was tested in the game with a simulated Xbox controller. A real
-controller has not been tried by us yet. Please tell us how it works for you.
+Turning the buttons on and the right stick lists were tried on a real Xbox controller. The
+rest was tested in the game with a simulated one. Please tell us how it works for you.
 
 
 PART 1: CONTROLLER
