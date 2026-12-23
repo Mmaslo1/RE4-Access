@@ -661,7 +661,16 @@ function C.toggle_pad()
     C.pad.on = not C.pad.on
     save_pad()
     if C.pad.on then
-        say("Controller buttons on. Hold " .. modifier_def().name .. ", then press D-pad up for the next step, move the right stick for the lists, or press Menu for the mod menu."
+        -- 12/22: the first real-controller test stopped at "how do I go to the thing I picked?".
+        -- Buttons come from the player's own layout. No "press A" here: pad_words would read
+        -- that A as the keyboard key and turn it into the left stick.
+        local tips = ""
+        for _, t in ipairs({ { "walk_there", "walk to the thing you picked" }, { "next_step", "next step" }, { "mod_menu", "mod menu" } }) do
+            for b, cid in pairs(C.pad.map) do
+                if cid == t[1] and not is_modifier_button(b) then tips = tips .. " " .. pad_spoken(b) .. ": " .. t[2] .. "." break end
+            end
+        end
+        say("Controller buttons on. Hold " .. modifier_def().name .. ", then: Right stick: the lists." .. tips
             .. (C.pad_found() and "" or " No controller read yet: plug it in, or use the button test in the menu."), true)
     else
         say("Controller buttons off.", true)
