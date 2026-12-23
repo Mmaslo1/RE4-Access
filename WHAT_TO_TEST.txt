@@ -1,3 +1,10 @@
+=== 0.35.0 (12/22) - big release ===
+1. Load a save, don't touch anything: "You have control". Hold W too early: "still loading"?
+2. Pick an enemy (Semicolon, brackets), Shift+Backslash, hold W: does it follow him also far away?
+3. An enemy that has not seen you: do the sneak words help? K when the mod says "Stealth kill, press K now"?
+4. Crow: pick it in Animals, hold L, K on "Fire": "Got the crow"? (this last line is not tested live)
+5. F1, Settings, Direction sound: is it helpful? Too loud, too often?
+
 === 0.33.9 (12/22) - dropped items ===
 1. N in the lab after the kill: "the Wrench", route to it, F picks it up?
 2. After a restart: moving in the item case, is every slot read?

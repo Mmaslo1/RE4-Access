@@ -218,7 +218,7 @@ re.on_frame(function()
         if prev_q then
             local down
             for k, vk in pairs(KEYS) do
-                if reframework:is_key_down(vk) then down = down and "many" or k end
+                if RE4Access.is_down(vk) then down = down and "many" or k end
             end
             local dq = qmul(q, qconj(prev_q))
             local ax, an = axis_angle(dq)
@@ -230,7 +230,7 @@ re.on_frame(function()
         end
         prev_q = q
         local turning = false
-        for _, vk in pairs(KEYS) do if reframework:is_key_down(vk) then turning = true end end
+        for _, vk in pairs(KEYS) do if RE4Access.is_down(vk) then turning = true end end
         if angle < 6 then
             if not guide.lined then guide.lined = true say("Lined up! Let go of the keys.", true) end
             return

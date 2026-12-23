@@ -185,7 +185,7 @@ function M.update(now)
             else
                 say("Chainsaw " .. (pct and (pct .. " percent") or "") .. ". Keep shooting!", true)
             end
-        elseif not saw and near > 0 and now - (M.near_at or -10) > 4 and not reframework:is_key_down(0x4C) then
+        elseif not saw and near > 0 and now - (M.near_at or -10) > 4 and not RE4Access.is_down(0x4C) then
             M.near_at = now
             say(near == 1 and "Enemy close. Hold L." or (near .. " enemies close. Hold L."), false)
         end
@@ -194,7 +194,7 @@ function M.update(now)
     -- hit. Say when a switch or barricade is cleared; while a switch still needs shots
     -- and is close, remind every 2 s. Log L/K presses for checking.
     do
-        local l_down, k_down = reframework:is_key_down(0x4C), reframework:is_key_down(0x4B)
+        local l_down, k_down = RE4Access.is_down(0x4C), RE4Access.is_down(0x4B)
         if k_down and not M.k_was then log.info(string.format("[RE4Access] cartkey K pressed, L %s", l_down and "held" or "NOT held")) end
         if l_down ~= M.l_was then log.info("[RE4Access] cartkey L " .. (l_down and "down" or "up")) end
         M.k_was, M.l_was = k_down, l_down
@@ -217,7 +217,7 @@ function M.update(now)
         if hz1 and hz1.kind == "switch" and hz1.dist < 45 and now - (M.sw_nag_at or -10) > 2 then
             M.sw_nag_at = now
             if M.said[hz1.key] then
-                say(reframework:is_key_down(0x4C) and "Switch not hit yet. Keep tapping K." or "Switch not hit yet. Hold L, and tap K again and again.", false)
+                say(RE4Access.is_down(0x4C) and "Switch not hit yet. Keep tapping K." or "Switch not hit yet. Hold L, and tap K again and again.", false)
             end
         end
     end
@@ -234,7 +234,7 @@ end
 
 -- L held in the cart: turn the cart's camera to the target every frame.
 function M.aim_frame()
-    if not reframework:is_key_down(0x4C) then M.fire_at = nil return end
+    if not RE4Access.is_down(0x4C) then M.fire_at = nil return end
     local car = M.riding()
     if not car then return end
     local pos = G.player_pos()

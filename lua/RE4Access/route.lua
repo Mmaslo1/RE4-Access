@@ -664,6 +664,8 @@ local function follow(pos, now)
             R.door_wait = { target = t, until_t = os.clock() + 30, next_at = os.clock() + 1 }
             R.pending_target, R.pending_door = nil, nil
             return
+        elseif name == "the enemy" and RE4Access.stalk and RE4Access.stalk.active() then
+            return   -- stalk.lua says what to do
         elseif not RE4Access.game.sneak_on then   -- 11/9 sneak: silent waypoints
             local ex = ""
             pcall(function() ex = RE4Access.game.arrive_extra(name) or "" end)
@@ -895,6 +897,33 @@ end
 -- ---------------- public ----------------
 
 function R.active() return route ~= nil or search ~= nil end
+function R.name() return route and route.name or search and search.name or nil end
+-- the spot on the route that lies "far" metres ahead of Leon (stalk.lua: is it in an enemy's view?)
+function R.spot_ahead(far)
+    if not route then return nil end
+    local pos = RE4Access.game.player_pos()
+    if not pos then return nil end
+    local pts, a, left = route.points, pos, far
+    for i = (route.idx or 1) + 1, #pts do
+        local b = pts[i]
+        local l = dist2d(a, b)
+        if l >= left and l > 0.01 then
+            local t = left / l
+            return { x = a.x + (b.x - a.x) * t, y = (a.y or pos.y) + ((b.y or pos.y) - (a.y or pos.y)) * t, z = a.z + (b.z - a.z) * t }
+        end
+        left, a = left - l, b
+    end
+    return nil
+end
+-- the point W leads to now: the first route point at least 2.5 m away (direction sound)
+function R.steer_point()
+    if not route then return nil end
+    local pos = RE4Access.game.player_pos()
+    local pts = route.points
+    if not pos then return nil end
+    for i = math.min(#pts, (route.idx or 1) + 1), #pts do if dist2d(pts[i], pos) > 2.5 then return pts[i] end end
+    return pts[#pts]
+end
 function R.current_action() return route and route.action end
 
 -- Metres left along the route (nil when no route).
@@ -2842,6 +2871,40 @@ function R.on_blocked(pos)
     if R.trap_block(pos) then return end
     -- First bump: probably a cut corner. Steer exactly along the route for 4 s.
     local now = os.clock()
+    -- 12/22 Ch2 typewriter: the first route point was 0.7 m away on the other side of a desk the
+    -- rays can't see. "Blocked, finding another way" gave the same way for ever and Leon never
+    -- left the spot. Second block on one spot: go for a later point in another open direction.
+    local pin = R.pin
+    if pin and dist2d(pin.pos, pos) < 0.35 and now - pin.at < 20 then pin.n, pin.at = pin.n + 1, now
+    else pin = { pos = { x = pos.x, y = pos.y, z = pos.z }, n = 1, at = now } R.pin = pin end
+    if pin.n >= 2 and not route.lasers and not route.action then
+        local pts = route.points
+        local bad = pts[math.min(#pts, route.idx + 1)]
+        local bh = bad and math.atan(bad.x - pos.x, bad.z - pos.z)
+        for k = route.idx + 2, #pts do
+            local q = pts[k]
+            local d = dist2d(q, pos)
+            if d > 5 then break end
+            local h = math.atan(q.x - pos.x, q.z - pos.z)
+            local dh = bh and math.abs((h - bh + math.pi) % (2 * math.pi) - math.pi) or 9
+            if d > 0.8 and dh > math.rad(25) and math.abs((q.y or pos.y) - pos.y) < 1 then
+                local open = true
+                for _, side in ipairs({ -0.25, 0, 0.25 }) do
+                    local ox, oz = math.cos(h) * side, -math.sin(h) * side
+                    if R.cast(pos.x + ox, pos.y + 0.6, pos.z + oz, q.x + ox, (q.y or pos.y) + 0.6, q.z + oz) then open = false break end
+                end
+                if open then
+                    local rest = { { x = pos.x, y = pos.y, z = pos.z } }
+                    for j = k, #pts do rest[#rest + 1] = pts[j] end
+                    route.points, route.idx = rest, 1
+                    route.nudged_at, route.precise_until = now, now + 4
+                    RE4Access.game.face_point(q, true)
+                    log.info(string.format("[RE4Access] blocked twice at (%.1f,%.1f,%.1f): skipping to route point %d, %.1f m", pos.x, pos.y, pos.z, k, d))
+                    return
+                end
+            end
+        end
+    end
     if not route.nudged_at or now - route.nudged_at > 8 then
         -- Fresh path from exactly here (10/17, Chief's bedroom: Leon walked into
         -- furniture by the Ruby route 6 times; our rays can't see furniture, but the

@@ -1,4 +1,5 @@
 // REAccessSpeech - REFramework plugin that speaks text through the player's screen reader.
+// 0.6.0 (2026-12-22): direction sound (see "beacon" below), asked for on the forum.
 // 0.5.0 (2026-11-25): update check - asks GitHub for a newer RE4 Access, downloads it
 // on Shift+F1 and installs it after the game closes (see "updater" below).
 // 0.4.0 (2026-11-17): speech goes through Prism 0.18.2 (prism.dll next to the game exe,
@@ -25,6 +26,7 @@
 #include <sstream>
 #include <atomic>
 #include <winhttp.h>
+#include <cmath>
 #include "prism.h"
 
 static std::wstring g_gameDir;
@@ -405,6 +407,117 @@ static DWORD WINAPI UpdateWorker(LPVOID) {
     }
 }
 
+// ---------------- beacon: a soft stereo knock from where the target is (0.6.0) ----------------
+// Off by default. While it is on, the Lua side (RE4Access\beacon.lua) rewrites
+//   reframework\data\REAccess_beacon.txt:  <angle> <distance> <volume 0-1>
+// about 10 times a second. angle: degrees, 0 = straight ahead, right is positive.
+// The knock comes from that side (louder and earlier in the near ear, duller from
+// behind), faster when closer, with a second higher knock while you face the target.
+// No new file for 0.6 s = silence, and the sound device is closed after 5 s.
+static bool ReadBeacon(const std::wstring& path, double& ang, double& dist, double& vol) {
+    WIN32_FILE_ATTRIBUTE_DATA d;
+    if (!GetFileAttributesExW(path.c_str(), GetFileExInfoStandard, &d)) return false;
+    FILETIME n; GetSystemTimeAsFileTime(&n);
+    ULARGE_INTEGER a, b;
+    a.LowPart = d.ftLastWriteTime.dwLowDateTime; a.HighPart = d.ftLastWriteTime.dwHighDateTime;
+    b.LowPart = n.dwLowDateTime; b.HighPart = n.dwHighDateTime;
+    if (b.QuadPart > a.QuadPart + 6000000ULL) return false;
+    std::ifstream f(path);
+    std::string end;
+    return (f >> ang >> dist >> vol >> end) && end == "END" && vol > 0.0;
+}
+
+static DWORD WINAPI BeaconWorker(LPVOID) {
+    const int RATE = 44100, N = 882, BUFS = 4;   // 20 ms blocks
+    const double PI = 3.14159265358979;
+    std::wstring path = g_gameDir + L"\\reframework\\data\\REAccess_beacon.txt";
+    HWAVEOUT dev = nullptr;
+    WAVEHDR hdr[BUFS] = {};
+    std::vector<short> mem(BUFS * N * 2);
+    DWORD lastOn = 0;
+    bool logged = false;
+    double ang = 0, dist = 10, vol = 0, wait = 0;
+    // one knock being played: position in samples, two ears
+    struct Knock { double t = -1, f = 0, l = 0, r = 0, dl = 0, dr = 0, dull = 0; } k[2];
+    double lpL = 0, lpR = 0;
+    for (;;) {
+        double a, d, v;
+        bool on = ReadBeacon(path, a, d, v);
+        if (on) { ang = a; dist = d; vol = v < 1.0 ? v : 1.0; lastOn = GetTickCount(); }
+        if (!dev) {
+            if (!on) { Sleep(100); continue; }
+            WAVEFORMATEX wf = {}; wf.wFormatTag = WAVE_FORMAT_PCM; wf.nChannels = 2; wf.nSamplesPerSec = RATE;
+            wf.wBitsPerSample = 16; wf.nBlockAlign = 4; wf.nAvgBytesPerSec = RATE * 4;
+            if (waveOutOpen(&dev, WAVE_MAPPER, &wf, 0, 0, CALLBACK_NULL) != MMSYSERR_NOERROR) {
+                dev = nullptr;
+                if (!logged) { logged = true; Log("Beacon: no sound device"); }
+                Sleep(3000); continue;
+            }
+            Log("Beacon on");
+            for (int i = 0; i < BUFS; i++) {
+                hdr[i] = WAVEHDR{}; hdr[i].lpData = (LPSTR)&mem[i * N * 2]; hdr[i].dwBufferLength = N * 4;
+                waveOutPrepareHeader(dev, &hdr[i], sizeof(WAVEHDR));
+                hdr[i].dwFlags |= WHDR_DONE;
+            }
+            wait = 0;
+        }
+        if (!on && GetTickCount() - lastOn > 5000) {
+            waveOutReset(dev);
+            for (auto& h : hdr) waveOutUnprepareHeader(dev, &h, sizeof(WAVEHDR));
+            waveOutClose(dev); dev = nullptr;
+            Log("Beacon off");
+            continue;
+        }
+        bool wrote = false;
+        for (auto& h : hdr) {
+            if (!(h.dwFlags & WHDR_DONE)) continue;
+            short* o = (short*)h.lpData;
+            for (int i = 0; i < N; i++) {
+                if (on && wait <= 0) {
+                    double rad = ang * PI / 180.0, side = std::sin(rad);
+                    double p = (side + 1.0) * PI / 4.0;
+                    double behind = std::cos(rad) < 0 ? -std::cos(rad) : 0.0;
+                    bool facing = std::fabs(ang) < 10.0;
+                    for (int q = 0; q < (facing ? 2 : 1); q++) {
+                        k[q].t = q ? -0.085 * RATE : 0.0;
+                        k[q].f = q ? 780.0 : 520.0 - 130.0 * behind;
+                        k[q].l = std::cos(p) * vol; k[q].r = std::sin(p) * vol;
+                        k[q].dl = side > 0 ? side * 0.0006 * RATE : 0; k[q].dr = side < 0 ? -side * 0.0006 * RATE : 0;
+                        k[q].dull = behind;
+                    }
+                    if (!facing) k[1].f = 0;
+                    double gap = 0.28 + (dist < 25.0 ? dist : 25.0) * 0.036;   // 0.3 s close, 1.2 s far
+                    wait = gap * RATE;
+                }
+                wait -= 1;
+                double l = 0, r = 0, dull = 0;
+                for (auto& n : k) {
+                    if (n.f <= 0) continue;
+                    auto s = [&](double t) {
+                        if (t < 0 || t > 0.09 * RATE) return 0.0;
+                        double x = t / RATE;
+                        double env = (t < 60 ? t / 60.0 : 1.0) * std::exp(-x * 55.0);
+                        return env * (std::sin(2 * PI * n.f * x) + 0.35 * std::sin(2 * PI * n.f * 2.4 * x) * std::exp(-x * 60.0));
+                    };
+                    l += s(n.t - n.dl) * n.l; r += s(n.t - n.dr) * n.r;
+                    if (n.dull > dull) dull = n.dull;
+                    n.t += 1;
+                    if (n.t > 0.12 * RATE) n.f = 0;
+                }
+                double c = 1.0 - 0.8 * dull;     // from behind: less treble
+                lpL += (l - lpL) * c; lpR += (r - lpR) * c;
+                double wl = lpL * 11000.0, wr = lpR * 11000.0;
+                o[i * 2] = (short)(wl > 32000 ? 32000 : wl < -32000 ? -32000 : wl);
+                o[i * 2 + 1] = (short)(wr > 32000 ? 32000 : wr < -32000 ? -32000 : wr);
+            }
+            h.dwFlags &= ~WHDR_DONE;
+            waveOutWrite(dev, &h, sizeof(WAVEHDR));
+            wrote = true;
+        }
+        if (!wrote) Sleep(5);
+    }
+}
+
 // ---------------- file channel ----------------
 
 struct Message { long long id; bool interrupt; std::string text; };
@@ -525,11 +638,13 @@ static void Start() {
     // keep the previous run's log (10/12: an earlier fight's log was lost on restart)
     MoveFileExW(g_logFile.c_str(), (g_gameDir + L"\\REAccess_speech_log_prev.txt").c_str(), MOVEFILE_REPLACE_EXISTING);
     { std::ofstream f(g_logFile, std::ios::trunc); }
-    Log("REAccessSpeech 0.5.0 loaded");
+    Log("REAccessSpeech 0.6.0 loaded");
     g_dataDir = g_gameDir + L"\\reframework\\data";
     HANDLE h = CreateThread(nullptr, 0, Worker, nullptr, 0, nullptr);
     if (h) CloseHandle(h);
     h = CreateThread(nullptr, 0, UpdateWorker, nullptr, 0, nullptr);
+    if (h) CloseHandle(h);
+    h = CreateThread(nullptr, 0, BeaconWorker, nullptr, 0, nullptr);
     if (h) CloseHandle(h);
 }
 

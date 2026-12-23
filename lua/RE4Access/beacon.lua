@@ -1,0 +1,64 @@
+-- RE4 Access: direction sound (0.35.0, 12/22/2026; asked for by three players on the
+-- forum, the idea is known from the Resident Access mod for RE1). OFF by default.
+--
+-- A soft knock from the side where the target is: the next point of your route, else the
+-- enemy you follow, else the thing you picked in a list. In the middle with a second,
+-- higher knock = you face it. Faster = closer. Duller = behind you.
+-- The plugin plays it (REAccess_beacon.txt, rewritten 10 times a second).
+
+local B = {}
+local FILE, SET = "REAccess_beacon.txt", "REAccess_beacon_set.txt"
+B.LEVELS = { "off", "quiet", "medium", "loud" }
+local VOL = { quiet = 0.25, medium = 0.5, loud = 1.0 }
+B.level = (fs.read(SET) or ""):match("%a+") or "off"
+if not VOL[B.level] then B.level = "off" end
+
+local function say(t) RE4Access.speak(t, true) end
+function B.next_level()
+    local i = 1
+    for k, v in ipairs(B.LEVELS) do if v == B.level then i = k end end
+    B.level = B.LEVELS[i % #B.LEVELS + 1]
+    pcall(fs.write, SET, B.level)
+    if B.level == "off" then say("Direction sound off.")
+    else say("Direction sound " .. B.level .. ". It knocks from the side where your route or the picked thing is. Two knocks in the middle: you face it. Faster: you are closer.") end
+end
+
+-- where the sound comes from now, or nil for silence
+function B.target(pos)
+    local G, R = RE4Access.game, RE4Access.route
+    if R and R.active() then
+        local p = R.steer_point and R.steer_point() or R.next_point()
+        if p then return p, R.left(pos) end
+        return nil
+    end
+    local K = RE4Access.stalk
+    local t = K and K.position and K.position() or G.selected_pos and G.selected_pos()
+    if not t then return nil end
+    local d = math.sqrt((t.x - pos.x) ^ 2 + (t.z - pos.z) ^ 2)
+    if d < 1.2 or d > 80 then return nil end
+    return t, d
+end
+
+local at = 0
+re.on_frame(function()
+    if RE4Access.beacon ~= B or B.level == "off" then return end
+    local now = os.clock()
+    if now - at < 0.1 then return end
+    at = now
+    local G = RE4Access.game
+    if not G or G.state_text ~= "In control" or G.is_dead or RE4Access.controls and RE4Access.controls.menu_open then return end
+    local okp, paused = pcall(G.is_paused)
+    if okp and paused or G.aim_held() or RE4Access.menu and RE4Access.menu.item_picture then return end
+    if not G.has_focus() then return end
+    local pos, f = G.player_pos(), G.facing()
+    if not pos or not f then return end
+    local ok, t, d = pcall(B.target, pos)
+    if not ok or not t then return end
+    local h = math.deg(math.atan(t.x - pos.x, t.z - pos.z))
+    -- compass headings here grow to the LEFT (see relative() in game.lua), the sound wants right = plus
+    local a = -((h - f + 540) % 360 - 180)
+    fs.write(FILE, string.format("%.0f %.1f %.2f END\n", a, d or 10, VOL[B.level]))
+end)
+
+RE4Access.beacon = B
+return B

@@ -974,7 +974,7 @@ local function update()
                 local c = os.clock()
                 if c - (st.fire_warn or 0) > 6 then
                     st.fire_warn = c
-                    if not reframework:is_key_down(0x4C) then pcall(G.face_point, { x = 289, y = 9.9, z = -219 }, true) end
+                    if not RE4Access.is_down(0x4C) then pcall(G.face_point, { x = 289, y = 9.9, z = -219 }, true) end
                     say("Fire behind you! Hold W.", true)
                     log.info(string.format("[RE4Access] fire spot warning at (%.1f,%.1f,%.1f)", p0.x, p0.y, p0.z))
                 end
@@ -1040,7 +1040,7 @@ local function update()
     -- 11/1 user: "it said I stopped but I never released the keys": W held but no
     -- movement = Leon is against something (3 runs stuck at 205.2,-208.1). Say
     -- that and plan again, don't blame the player.
-    local held = reframework:is_key_down(0x57)
+    local held = RE4Access.is_down(0x57)
     if st.still_since and now - st.still_since > (held and 2 or 3) and now - (st.nag_at or 0) > 4 then
         st.nag_at = now
         if held then
@@ -1331,7 +1331,7 @@ local function gap_watch()
         log.info(string.format("[RE4Access] gap prompt %s at %.2f,%.2f facing %.0f", tostring(on), pos.x, pos.z, G.facing() or -1))
         gap.on = on
     end
-    if not reframework:is_key_down(0x57) and now - gap.turned > 2 then
+    if not RE4Access.is_down(0x57) and now - gap.turned > 2 then
         gap.turned = now
         pcall(G.face_point, { x = -240, y = 9, z = 44.45 }, true)
     end

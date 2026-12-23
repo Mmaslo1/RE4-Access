@@ -9,10 +9,10 @@
 --
 -- CONTROLLER: off by default. Turn it on in the menu, or hold both sticks pressed
 -- in for 2 seconds. Then hold the mod button (both bumpers by default) and press
--- another button: the mod does what that button is set to. The mod does not take
--- buttons away from the game, which is why a held mod button is needed.
--- How buttons are read (via.hid.GamePad) is untested live: the first time a pad is
--- found the log gets "[RE4Access] pad:" lines, and the menu has a button test.
+-- another button: the mod does what that button is set to.
+-- 12/22 (0.35.0, forum): the right stick walks the lists while the mod button is held, the
+-- menu works with the controller alone, and what is pressed for the mod no longer reaches
+-- the game (checked live with a virtual Xbox pad).
 
 local C = {}
 local function say(t, i) if RE4Access.speak then RE4Access.speak(t, i == nil and true or i) end end
@@ -156,12 +156,19 @@ C.block = {}   -- keys still held when the menu closed: hidden until let go
 function RE4Access.key_down(vk)
     if C.virt[vk] then return true end
     if C.menu_open then return false end
-    local d = reframework:is_key_down(vk)
+    local d = RE4Access.is_down(vk)
     if C.block[vk] then
         if d then return false end
         C.block[vk] = nil
     end
     return d
+end
+-- 12/22: a game key that is really down, or its button on the controller (left stick
+-- = W A S D, left trigger = L, right trigger = K ...). The aim help, "Blocked", the
+-- crank and so on work with a controller this way. Never while the mod button is held.
+C.pad_key = {}
+function RE4Access.is_down(vk)
+    return reframework:is_key_down(vk) or C.pad_key[vk] == true
 end
 local function press_action(a, shift)
     if not a then return end
@@ -190,6 +197,7 @@ local PAD_SPOKEN = {
 local PAD_FALLBACK = { LUp = 0x1, LDown = 0x2, LLeft = 0x4, LRight = 0x8, RUp = 0x10, RDown = 0x20, RLeft = 0x40, RRight = 0x80,
     LTrigTop = 0x100, RTrigTop = 0x200, LTrigBottom = 0x400, RTrigBottom = 0x800, LStickPush = 0x1000, RStickPush = 0x2000, CLeft = 0x4000, CRight = 0x8000 }
 local PAD_BIT = {}   -- our id -> bit
+PAD_SPOKEN.RSUp, PAD_SPOKEN.RSDown, PAD_SPOKEN.RSLeft, PAD_SPOKEN.RSRight = "right stick up", "right stick down", "right stick left", "right stick right"
 local function pad_spoken(id) return PAD_SPOKEN[id] or tostring(id) end
 C.pad_spoken = pad_spoken
 
@@ -203,41 +211,43 @@ C.MODIFIERS = {
 
 -- Commands a button can do: an action, with or without Shift.
 C.COMMANDS = {
-    { id = "next_step", act = "next_step", name = "Next step (N)" },
-    { id = "repeat", act = "repeat", name = "Repeat (Y)" },
-    { id = "next_thing", act = "next_thing", name = "Next thing in the list (])" },
-    { id = "previous_thing", act = "previous_thing", name = "Previous thing in the list ([)" },
-    { id = "face", act = "walk", name = "Face the thing you picked (Backslash)" },
-    { id = "walk_there", act = "walk", shift = true, name = "Walk there (Shift Backslash)" },
-    { id = "next_category", act = "list", name = "Next list category (Semicolon)" },
-    { id = "previous_category", act = "list", shift = true, name = "Previous list category (Shift Semicolon)" },
-    { id = "where_am_i", act = "facing", name = "Where am I (H)" },
-    { id = "objective", act = "objective", name = "Objective (O)" },
-    { id = "map_summary", act = "objective", shift = true, name = "Map summary (Shift O)" },
-    { id = "health", act = "health", name = "Health (U)" },
-    { id = "gun", act = "gun", name = "Gun and ammo (X)" },
-    { id = "fight_advice", act = "fight_advice", name = "Enemies around you (Apostrophe)" },
-    { id = "route_status", act = "route_status", name = "How far the route still is (J)" },
-    { id = "trail_back", act = "trail_back", name = "Walk back the way you came (B)" },
-    { id = "next_turn", act = "next_turn", name = "Next turn (Period)" },
-    { id = "what_now", act = "short_messages", shift = true, name = "What now (Shift Slash)" },
-    { id = "items", act = "items", name = "Next loot nearby (Comma)" },
-    { id = "money", act = "money", name = "Money (Equals)" },
-    { id = "aim_part", act = "aim_part", name = "Where L aims on an enemy (T)" },
-    { id = "merchant", act = "combat_speech", shift = true, name = "Walk to the Merchant (Shift F2)" },
-    { id = "typewriter", act = "walk_reports", shift = true, name = "Walk to a typewriter (Shift F3)" },
-    { id = "look_around", act = "look_around", name = "Look around (F10)" },
-    { id = "next_exit", act = "next_exit", name = "Next exit (F11)" },
-    { id = "missed_document", act = "missed_document", name = "Next missed document (Minus)" },
-    { id = "mod_menu", act = "mod_menu", name = "Mod menu (F1)" },
+    { id = "next_step", act = "next_step", name = "Next step" },
+    { id = "repeat", act = "repeat", name = "Repeat" },
+    { id = "next_thing", act = "next_thing", name = "Next thing in the list" },
+    { id = "previous_thing", act = "previous_thing", name = "Previous thing in the list" },
+    { id = "face", act = "walk", name = "Face the thing you picked" },
+    { id = "walk_there", act = "walk", shift = true, name = "Walk there" },
+    { id = "next_category", act = "list", name = "Next list category" },
+    { id = "previous_category", act = "list", shift = true, name = "Previous list category" },
+    { id = "where_am_i", act = "facing", name = "Where am I" },
+    { id = "objective", act = "objective", name = "Objective" },
+    { id = "map_summary", act = "objective", shift = true, name = "Map summary" },
+    { id = "health", act = "health", name = "Health" },
+    { id = "gun", act = "gun", name = "Gun and ammo" },
+    { id = "fight_advice", act = "fight_advice", name = "Enemies around you" },
+    { id = "route_status", act = "route_status", name = "How far the route still is" },
+    { id = "trail_back", act = "trail_back", name = "Walk back the way you came" },
+    { id = "next_turn", act = "next_turn", name = "Next turn" },
+    { id = "what_now", act = "short_messages", shift = true, name = "What now" },
+    { id = "items", act = "items", name = "Next loot nearby" },
+    { id = "money", act = "money", name = "Money" },
+    { id = "aim_part", act = "aim_part", name = "Where L aims on an enemy" },
+    { id = "merchant", act = "combat_speech", shift = true, name = "Walk to the Merchant" },
+    { id = "typewriter", act = "walk_reports", shift = true, name = "Walk to a typewriter" },
+    { id = "look_around", act = "look_around", name = "Look around" },
+    { id = "next_exit", act = "next_exit", name = "Next exit" },
+    { id = "missed_document", act = "missed_document", name = "Next missed document" },
+    { id = "mod_menu", act = "mod_menu", name = "Mod menu" },
 }
 local CMD_BY_ID = {}
 for _, c in ipairs(C.COMMANDS) do CMD_BY_ID[c.id] = c end
 C.PAD_DEFAULT = {
-    DPadUp = "next_step", DPadDown = "repeat", DPadRight = "next_thing", DPadLeft = "previous_thing",
-    A = "walk_there", X = "face", Y = "next_category", B = "where_am_i",
+    DPadUp = "next_step", DPadDown = "repeat", DPadRight = "items", DPadLeft = "gun",
+    A = "walk_there", X = "face", Y = "what_now", B = "where_am_i",
     L3 = "objective", R3 = "health", View = "fight_advice", Menu = "mod_menu",
-    LT = "previous_category", RT = "route_status",
+    LT = "trail_back", RT = "route_status",
+    -- 12/22 (forum): the right stick is free while the mod button is held
+    RSLeft = "previous_category", RSRight = "next_category", RSUp = "previous_thing", RSDown = "next_thing",
 }
 C.pad = { on = false, modifier = "bumpers", map = {} }
 local function reset_pad_map() C.pad.map = {} for b, c in pairs(C.PAD_DEFAULT) do C.pad.map[b] = c end end
@@ -246,7 +256,8 @@ reset_pad_map()
 local function save_pad()
     local lines = { "# RE 4 ACCESS - CONTROLLER. Written by the mod menu (F1, Controller).",
         "# controller = on or off. modifier = bumpers, LB, RB, View or triggers.",
-        "# Then: button = command. Buttons: DPadUp DPadDown DPadLeft DPadRight A B X Y LB RB LT RT L3 R3 View Menu.",
+        "# Then: button = command. Buttons: DPadUp DPadDown DPadLeft DPadRight A B X Y LB RB LT RT L3 R3 View Menu, right stick RSUp RSDown RSLeft RSRight.",
+        "layout = 2",
         "# Delete this file to get the normal controller layout back.",
         "controller = " .. (C.pad.on and "on" or "off"), "modifier = " .. C.pad.modifier }
     local ids = {}
@@ -258,6 +269,15 @@ end
 local function load_pad()
     local text = fs.read(PAD_FILE) or ""
     if text == "" then return end
+    C.pad.known = true
+    -- a file from 0.34 has no right stick; an untouched old layout gets the new one
+    local old = not text:find("layout = 2", 1, true)
+    if old then
+        local OLD = { DPadRight = "next_thing", DPadLeft = "previous_thing", Y = "next_category", LT = "previous_category" }
+        local same = true
+        for b, c in pairs(OLD) do if not text:find(b .. " = " .. c, 1, true) then same = false end end
+        if same then text = text:gsub("(\n)(%a+) = [%a_]+", function(nl, b) return OLD[b] and nl or nil end) end
+    end
     for line in text:gmatch("[^\r\n]+") do
         local k, v = line:match("^%s*([%w_]+)%s*=%s*(%S+)%s*$")
         if k == "controller" then C.pad.on = v:lower() == "on"
@@ -324,36 +344,101 @@ local function get_device()
     end
     return nil
 end
-local function read_buttons()
-    local now = os.clock()
-    if not pad.how and now < pad.next_try then return nil end
-    local ok, mask = pcall(function()
-        local dev = get_device()
-        if not dev then return nil end
-        for _, m in ipairs({ pad.bmethod or "get_Button", "get_Buttons", "get_On" }) do
-            local okb, v = pcall(function() return dev:call(m) end)
-            if not okb or v == nil then
-                -- a plain native pointer has no :call; ask the device type instead
-                okb, v = pcall(function() return sdk.call_native_func(dev, sdk.find_type_definition("via.hid.GamePadDevice"), m) end)
-            end
-            if okb and v ~= nil then
-                v = tonumber(v)
-                if v then
-                    if not pad.bmethod then pad.bmethod = m log.info("[RE4Access] pad: buttons read with " .. m) end
-                    return math.tointeger(v) or 0
-                end
-            end
-        end
-        return nil
-    end)
-    if not ok or mask == nil then pad.next_try = now + 1 return nil end
-    read_enum()
-    return mask
+-- 12/22: read right after the game reads the controller (UpdateHID), then take away from
+-- the game what belongs to the mod: everything while the mod menu is open, and all buttons
+-- plus the right stick while the mod button is held. Tested with a virtual Xbox pad: the
+-- game's menus and Leon do not react to what was taken away.
+local FACE_BITS
+local hid = { mask = nil, raw = 0, rx = 0, ry = 0, lx = 0, ly = 0, l2 = 0, r2 = 0, kept = {}, last_game = 0 }
+C.hid = hid
+local function vec(v) return v and v.x or 0, v and v.y or 0 end
+local STICK_ON, STICK_OFF = 0.6, 0.35
+-- The game reads several copies of the same pad (one per user, the merged one, each real
+-- device): all of them must lose the button (12/22: clearing one let D-pad down through).
+local function all_devices(first)
+    local td, single = sdk.find_type_definition("via.hid.GamePad"), sdk.get_native_singleton("via.hid.GamePad")
+    local out, seen = { first }, { [first:get_address()] = true }
+    local function add(m, ...)
+        local ok, d = pcall(sdk.call_native_func, single, td, m, ...)
+        if ok and type(d) == "userdata" and not seen[d:get_address()] then seen[d:get_address()] = true out[#out + 1] = d end
+    end
+    add("getMergedDevice", 0) add("get_MergedDevice") add("get_Device") add("get_LastInputDevice")
+    local okn, n = pcall(sdk.call_native_func, single, td, "getConnectingDevicesCount")
+    for i = 0, math.min(okn and tonumber(n) or 0, 8) - 1 do add("getConnectingDevices", i) end
+    return out
 end
+local function hide_from_game(dev, all, take)
+    if all then dev:call("clear") return end
+    for _, m in ipairs({ "Button", "ButtonDown", "ButtonRepeat", "ButtonUp" }) do
+        local o = math.tointeger(tonumber(dev:call("get_" .. m)) or 0) or 0
+        if (o & take) ~= 0 then dev:call("set_" .. m, o & ~take) end
+    end
+    if hid.kept.LT then dev:call("set_AnalogL", 0.0) end
+    if hid.kept.RT then dev:call("set_AnalogR", 0.0) end
+    if hid.stick_kept then
+        dev:call("set_AxisR", Vector2f.new(0, 0))
+        dev:call("set_RawAxisR", Vector2f.new(0, 0))
+    end
+end
+local function hid_frame()
+    local now = os.clock()
+    if not pad.how and now < pad.next_try then hid.mask = nil return end
+    local dev = get_device()
+    if not dev then pad.next_try = now + 1 hid.mask = nil return end
+    local v = tonumber(dev:call("get_Button"))
+    if not v then pad.next_try = now + 1 hid.mask = nil return end
+    if not pad.bmethod then pad.bmethod = "get_Button" log.info("[RE4Access] pad: buttons read with get_Button") end
+    read_enum()
+    if not FACE_BITS then FACE_BITS = 0 for _, bit in pairs(PAD_BIT) do FACE_BITS = FACE_BITS | bit end end
+    v = math.tointeger(v) or 0
+    hid.raw = v
+    hid.rx, hid.ry = vec(dev:call("get_AxisR"))
+    hid.lx, hid.ly = vec(dev:call("get_AxisL"))
+    hid.l2, hid.r2 = dev:call("get_AnalogL") or 0, dev:call("get_AnalogR") or 0
+    hid.mask = v & FACE_BITS
+    if v ~= 0 or math.abs(hid.lx) + math.abs(hid.ly) > 0.4 then hid.used_at = now end
+    local all = C.menu_open
+    local held = false
+    if C.pad.on and not all then
+        held = true
+        for _, b in ipairs(modifier_def().bits) do if (v & (PAD_BIT[b] or 0)) == 0 then held = false end end
+    end
+    hid.mod_held = held
+    -- a button pressed for the mod stays hidden from the game until it is let go
+    for id, bit in pairs(PAD_BIT) do
+        if (v & bit) == 0 then hid.kept[id] = nil elseif all or held then hid.kept[id] = true end
+    end
+    if held or all then hid.stick_kept = true elseif math.abs(hid.rx) + math.abs(hid.ry) < 0.2 then hid.stick_kept = nil end
+    if not all and next(hid.kept) == nil and not hid.stick_kept then return end
+    local take = 0
+    for id in pairs(hid.kept) do take = take | PAD_BIT[id] end
+    -- Decide and Cancel follow the face buttons, the Emu bits follow the sticks
+    if hid.kept.A or hid.kept.B then take = take | 131072 | 262144 end
+    if hid.stick_kept then take = take | 16777216 | 33554432 | 67108864 | 134217728 end
+    for _, x in ipairs(all_devices(dev)) do pcall(hide_from_game, x, all, take) end
+end
+C.hid_frame = hid_frame
+if not RE4Access.pad_hid_hooked then
+    RE4Access.pad_hid_hooked = true
+    re.on_application_entry("UpdateHID", function()
+        local c = RE4Access.controls
+        if not c or not c.hid_frame then return end
+        local ok, e = pcall(c.hid_frame)
+        if not ok and not c.hid_err then c.hid_err = true log.info("[RE4Access] pad hid: " .. tostring(e)) end
+    end)
+end
+local function read_buttons() return hid.mask end
 local function down_set(mask)
     local s = {}
     if not mask then return s end
     for id, bit in pairs(PAD_BIT) do if (mask & bit) ~= 0 then s[id] = true end end
+    -- the right stick as four buttons, one push at a time
+    local x, y = hid.rx, hid.ry
+    local ax, ay = math.abs(x), math.abs(y)
+    local lim = hid.rs and STICK_OFF or STICK_ON
+    if math.max(ax, ay) < lim then hid.rs = nil
+    elseif not hid.rs then hid.rs = ax > ay and (x > 0 and "RSRight" or "RSLeft") or (y > 0 and "RSUp" or "RSDown") end
+    if hid.rs then s[hid.rs] = true end
     return s
 end
 C.pad_found = function() return pad.how ~= nil and pad.bmethod ~= nil end
@@ -372,6 +457,8 @@ local function settings_items()
         { text = function() return "Turning: " .. (g.spoken and "spoken, the mod tells you which way" or "automatic, the mod turns Leon") .. "." end, act = function() press_action(BY_ID.turning) end },
         { text = function() return "Fight sound, a thud when an enemy is close or in your way: " .. onoff(g.fight_sound) .. "." end, act = function() g.toggle_fight_sound() end },
         { text = function() return "Hit sound, a click when you lose health: " .. onoff(g.hit_sound) .. "." end, act = function() g.toggle_hit_sound() end },
+        { text = function() return "Direction sound, knocks from the side where your route or picked thing is: " .. (RE4Access.beacon and RE4Access.beacon.level or "off") .. "." end,
+          act = function() if RE4Access.beacon then RE4Access.beacon.next_level() end end },
         { text = function() return "List range for single categories: " .. tostring(g.list_range) .. " meters." end, act = function() g.next_list_range() end },
         { text = function() local x = X() return "Explore mode, find the way yourself: " .. onoff(x and x.explore) .. "." end,
           act = function() local x = X() if x then x.set_explore(not x.explore) end end },
@@ -416,10 +503,16 @@ local function key_items()
     return items
 end
 
+-- by: how the menu is being used now, so only that way is explained
+local function by_pad() return menu.by == "pad" end
+local function cancel_text() return by_pad() and "To cancel, press nothing for 8 seconds." or "Backspace cancels." end
+local function button_of(c)
+    for b, cid in pairs(C.pad.map) do if cid == c.id and not is_modifier_button(b) then return b end end
+end
 local function pad_items()
     local items = {
         { text = function() return "Controller buttons: " .. onoff(C.pad.on) .. (C.pad_found() and "" or ". No controller read yet") .. "." end, act = function() C.toggle_pad() end },
-        { text = function() return "Mod button: " .. modifier_def().name .. ". Hold it, then press a button below." end, act = function()
+        { text = function() return "Mod button: " .. modifier_def().name .. ". Hold it together with the buttons below." end, act = function()
             local i = 1
             for k, m in ipairs(C.MODIFIERS) do if m.id == C.pad.modifier then i = k end end
             local m = C.MODIFIERS[i % #C.MODIFIERS + 1]
@@ -428,22 +521,23 @@ local function pad_items()
             save_pad()
             say("Mod button: " .. m.name .. ".", true)
         end },
-        { text = function() return "Button test: press buttons and hear their names." end, act = function()
+        { text = function() return "Button test." end, act = function()
             menu.capture = { kind = "test", t = os.clock() }
-            say("Button test. Press any button on the controller. Backspace, or no button for 15 seconds, ends the test.", true)
+            say("Button test. Press any button and hear its name. It ends when you press nothing for " .. (by_pad() and "5" or "15") .. " seconds.", true)
         end },
         { text = function() return "Say the whole controller layout." end, act = function() say(C.layout_text(), true) end },
     }
+    -- 12/22 (forum): only the action and its controller button, no keyboard keys
     for _, c in ipairs(C.COMMANDS) do
         items[#items + 1] = {
             text = function()
-                local btn
-                for b, cid in pairs(C.pad.map) do if cid == c.id then btn = b end end
-                return c.name .. ": " .. (btn and ("mod button plus " .. pad_spoken(btn)) or "no button") .. "."
+                local btn = button_of(c)
+                return c.name .. ": " .. (btn and pad_spoken(btn) or "no button") .. "."
             end,
+            command = c,
             act = function()
                 menu.capture = { kind = "pad", command = c, t = os.clock() }
-                say("Press the controller button for " .. c.name .. ". You don't need to hold the mod button now. Backspace cancels, Delete removes its button.", true)
+                say("Press the new button for " .. c.name .. ". You don't need to hold the mod button now. " .. cancel_text(), true)
             end,
         }
     end
@@ -454,13 +548,14 @@ local function pad_items()
 end
 
 local function top_items()
-    return {
-        { text = function() return "Settings." end, sub = settings_items, title = "Settings" },
-        { text = function() return "Keyboard keys: change which key does what." end, sub = key_items, title = "Keyboard keys" },
-        { text = function() return "Controller." end, sub = pad_items, title = "Controller" },
+    local settings = { text = function() return "Settings." end, sub = settings_items, title = "Settings" }
+    local keys = { text = function() return "Keyboard keys: change which key does what." end, sub = key_items, title = "Keyboard keys" }
+    local padi = { text = function() return "Controller." end, sub = pad_items, title = "Controller" }
+    local close = { text = function() return "Close the menu." end, act = function() C.close_menu() end }
+    if menu.by == "pad" then return { settings, padi, close } end
+    return { settings, keys, padi,
         { text = function() return "Say all settings." end, act = function() local g = G() if g then g.settings_help() end end },
-        { text = function() return "Close the menu. Press Enter." end, act = function() C.close_menu() end },
-    }
+        close }
 end
 
 local function say_item(prefix)
@@ -474,13 +569,16 @@ local function enter(title, items)
     menu.stack[#menu.stack + 1] = { title = title, items = items, pos = 1 }
 end
 
-function C.open_menu()
+local CONTROLS_PAD = "D-pad or left stick moves, A chooses, B goes back, Menu closes. "
+function C.open_menu(by)
     if C.menu_open then C.close_menu() return end
+    menu.by = by or "keys"
     C.menu_open = true
     menu.stack, menu.capture = {}, nil
     menu.was = { [0x70] = true }
     for vk = 0x08, 0xFE do if reframework:is_key_down(vk) then menu.was[vk] = true end end
     enter("Mod menu", top_items())
+    if by == "pad" then say_item("Mod menu. " .. CONTROLS_PAD) return end
     say_item("Mod menu. Right and left bracket move, Enter or Backslash chooses, Backspace goes back, " .. key_spoken(current_key(BY_ID.mod_menu)) .. " closes. ")
 end
 function C.close_menu()
@@ -533,6 +631,7 @@ end
 local function capture_pad(btn)
     local cap = menu.capture
     local c = cap.command
+    cap.t = os.clock()
     if is_modifier_button(btn) then say(pad_spoken(btn) .. " is the mod button. Pick another button, or change the mod button first.", true) return end
     local had
     for b, cid in pairs(C.pad.map) do if cid == c.id then had = b end end
@@ -541,7 +640,7 @@ local function capture_pad(btn)
     if had and had ~= btn then C.pad.map[had] = old end
     save_pad()
     menu.capture = nil
-    local msg = c.name .. " is now mod button plus " .. pad_spoken(btn) .. "."
+    local msg = c.name .. " is now " .. pad_spoken(btn) .. "."
     if old and old ~= c.id and CMD_BY_ID[old] then
         msg = msg .. " " .. CMD_BY_ID[old].name .. (had and had ~= btn and (" moved to " .. pad_spoken(had)) or " has no button now") .. "."
     end
@@ -550,7 +649,7 @@ end
 
 function C.layout_text()
     local parts = { "Controller buttons " .. onoff(C.pad.on) .. ". Hold " .. modifier_def().name .. ", then:" }
-    for _, b in ipairs({ "DPadUp", "DPadDown", "DPadLeft", "DPadRight", "A", "B", "X", "Y", "LB", "RB", "LT", "RT", "L3", "R3", "View", "Menu" }) do
+    for _, b in ipairs({ "DPadUp", "DPadDown", "DPadLeft", "DPadRight", "A", "B", "X", "Y", "LB", "RB", "LT", "RT", "L3", "R3", "View", "Menu", "RSLeft", "RSRight", "RSUp", "RSDown" }) do
         local cid = C.pad.map[b]
         if cid and CMD_BY_ID[cid] and not is_modifier_button(b) then parts[#parts + 1] = pad_spoken(b) .. ", " .. CMD_BY_ID[cid].name .. "." end
     end
@@ -562,7 +661,7 @@ function C.toggle_pad()
     C.pad.on = not C.pad.on
     save_pad()
     if C.pad.on then
-        say("Controller buttons on. Hold " .. modifier_def().name .. " and press a button. Mod button plus D-pad up is the next step, plus Menu opens the mod menu."
+        say("Controller buttons on. Hold " .. modifier_def().name .. ", then press D-pad up for the next step, move the right stick for the lists, or press Menu for the mod menu."
             .. (C.pad_found() and "" or " No controller read yet: plug it in, or use the button test in the menu."), true)
     else
         say("Controller buttons off.", true)
@@ -614,13 +713,33 @@ local function menu_keys()
     if edge(VK_Y) then RE4Access.repeat_last() end
 end
 
+-- What the pad does in the game (Xbox names), as the keys the mod watches.
+local GAME_KEYS = { { "LT", 0x4C }, { "RT", 0x4B }, { "A", 0x46 }, { "B", 0x45 }, { "X", 0x52 }, { "LB", 0x20 } }
+local function pad_game_keys(d)
+    local k = {}
+    if not hid.mod_held and not C.menu_open then
+        for _, g in ipairs(GAME_KEYS) do if d[g[1]] and not hid.kept[g[1]] then k[g[2]] = true end end
+    end
+    if not C.menu_open then
+        if hid.ly > 0.5 then k[0x57] = true elseif hid.ly < -0.5 then k[0x53] = true end
+        if hid.lx > 0.5 then k[0x44] = true elseif hid.lx < -0.5 then k[0x41] = true end
+    end
+    C.pad_key = k
+end
+local rep = { b = nil, at = 0 }   -- a held direction repeats
+local function menu_dir(d)
+    if d.DPadDown or d.RSDown or hid.ly < -0.6 then return "down" end
+    if d.DPadUp or d.RSUp or hid.ly > 0.6 then return "up" end
+end
 local function pad_frame(now)
     local mask = read_buttons()
     local d = down_set(mask)
     local news = {}
     for b in pairs(d) do if not pw[b] then news[#news + 1] = b end end
     pw = d
-    if not mask then return end
+    if not mask then C.pad_key = {} return end
+    pad_game_keys(d)
+    if #news > 0 or math.abs(hid.lx) + math.abs(hid.ly) > 0.6 then C.last_input = "pad" end
     -- both sticks held 2 s: controller buttons on/off (works even when off)
     if d.L3 and d.R3 then
         sticks_since = sticks_since or now
@@ -628,31 +747,65 @@ local function pad_frame(now)
     else
         sticks_since, sticks_done = nil, false
     end
-    if #news == 0 then return end
-    local cap = menu.capture
-    if C.menu_open and cap and cap.kind == "test" then
-        for _, b in ipairs(news) do say(pad_spoken(b), true) end
-        cap.t = now
-        return
+    -- a controller in use, the mod's buttons never set up: say how, once
+    if #news > 0 and not C.pad.on and not C.pad.known and not C.pad_hint then
+        C.pad_hint = true
+        say("Controller found. To use the mod with it, press both sticks in and hold them for 2 seconds.", false)
     end
-    if C.menu_open and cap and cap.kind == "pad" then capture_pad(news[1]) return end
-    if not C.pad.on then return end
-    local mod_held = true
-    for _, b in ipairs(modifier_def().bits) do if not d[b] then mod_held = false end end
-    if not mod_held then return end
-    for _, b in ipairs(news) do
-        if not is_modifier_button(b) then
-            if C.menu_open then
-                -- the menu with the controller: D-pad up/down move, A chooses, B goes back, Menu closes
-                if b == "DPadDown" then move(1) elseif b == "DPadUp" then move(-1)
-                elseif b == "A" then choose() elseif b == "B" then back() elseif b == "Menu" then C.close_menu() end
-            else
-                local c = CMD_BY_ID[C.pad.map[b] or ""]
-                if c then
-                    if c.id == "mod_menu" then C.open_menu() else press_action(BY_ID[c.act], c.shift) end
+    local cap = menu.capture
+    if C.menu_open then
+        -- the open menu owns the whole controller, nothing needs to be held (12/22, forum)
+        if #news > 0 then menu.by = "pad" end
+        if cap and cap.kind == "test" then
+            for _, b in ipairs(news) do say(pad_spoken(b), true) cap.t = now end
+            return
+        end
+        if cap then rep.wait = true end
+        if cap and cap.kind == "pad" then if news[1] then capture_pad(news[1]) end return end
+        if cap then return end
+        local dir = menu_dir(d)
+        -- the direction just chosen for a command must not also move the menu
+        if rep.wait then if dir then dir = nil else rep.wait = nil end end
+        if dir ~= rep.b then
+            rep.b, rep.at = dir, now + 0.5
+            if dir then move(dir == "down" and 1 or -1) end
+        elseif dir and now >= rep.at then
+            rep.at = now + 0.25
+            move(dir == "down" and 1 or -1)
+        end
+        for _, b in ipairs(news) do
+            if not C.menu_open or menu.capture then break end
+            if b == "A" or b == "DPadRight" then choose()
+            elseif b == "B" or b == "DPadLeft" then back()
+            elseif b == "Menu" then C.close_menu()
+            elseif b == "Y" then RE4Access.repeat_last()
+            elseif b == "X" then
+                local it = current() and current().items[current().pos]
+                if it and it.command then
+                    for k, cid in pairs(C.pad.map) do if cid == it.command.id then C.pad.map[k] = nil end end
+                    save_pad() say(it.command.name .. " has no button now.", true)
                 end
             end
         end
+        return
+    end
+    rep.b = "wait"
+    if not C.pad.on or not hid.mod_held then hid.rs_at = nil return end
+    for _, b in ipairs(news) do
+        if not is_modifier_button(b) then
+            local c = CMD_BY_ID[C.pad.map[b] or ""]
+            if c then
+                if c.id == "mod_menu" then C.open_menu("pad") return end
+                press_action(BY_ID[c.act], c.shift)
+            end
+            hid.rs_at = b:sub(1, 2) == "RS" and now + 0.6 or nil
+        end
+    end
+    -- right stick held: keeps stepping through the list
+    if hid.rs and hid.rs_at and now >= hid.rs_at then
+        hid.rs_at = now + 0.45
+        local c = CMD_BY_ID[C.pad.map[hid.rs] or ""]
+        if c then press_action(BY_ID[c.act], c.shift) end
     end
 end
 
@@ -664,7 +817,7 @@ end
 re.on_frame(function()
     if RE4Access.controls ~= C then return end
     if not has_focus() then
-        C.virt, pw = {}, {}
+        C.virt, pw, C.pad_key = {}, {}, {}
         -- 12/22: after Alt+Tab the game is paused and Enter belongs to its own menu
         if C.menu_open then C.menu_open, menu.capture, menu.stack = false, nil, {} log.info("[RE4Access] mod menu closed, game not in front") end
         return
@@ -673,12 +826,76 @@ re.on_frame(function()
     local now = os.clock()
     local okp, ep = pcall(pad_frame, now)
     if not okp and not pad.err_logged then pad.err_logged = true log.info("[RE4Access] pad error: " .. tostring(ep)) end
+    pcall(C.watch_keyboard)
     if C.menu_open then
-        if menu.capture and menu.capture.kind == "test" and now - menu.capture.t > 15 then menu.capture = nil say("Button test ended.", true) end
+        local cap = menu.capture
+        if cap and cap.kind == "test" and now - cap.t > (menu.by == "pad" and 5 or 15) then menu.capture = nil say("Button test ended.", true) end
+        if cap and cap.kind == "pad" and menu.by == "pad" and now - cap.t > 8 then menu.capture = nil say("Cancelled.", true) end
         local ok, e = pcall(menu_keys)
         if not ok then log.info("[RE4Access] menu keys: " .. tostring(e)) end
     end
 end)
+
+-- ---------------- controller words in spoken hints ----------------
+-- 12/22 (forum): a player with a controller heard "Hold W", "Press F", "Hold L and press K".
+-- While the controller is what was used last, those keys are said as controller buttons
+-- (the game's own layout, each button checked live). The mod's keys (N, Backslash ...) become
+-- "the mod button and D-pad up", from the player's own layout.
+local GAME_WORDS = {
+    W = "the left stick forward", S = "the left stick back", A = "the left stick left", D = "the left stick right",
+    F = "A", E = "B", R = "X", K = "RT", L = "LT", Space = "LB", Tab = "Y", Enter = "A", Escape = "B", M = "View",
+}
+local SPOKEN_KEYS = { Backslash = 0xDC, Comma = 0xBC, Semicolon = 0xBA, Quote = 0xDE, Period = 0xBE, Slash = 0xBF, Equals = 0xBB, Minus = 0xBD }
+local function mod_words(token)
+    local shift, name = token:match("^(Shift%+)(.+)$")
+    name = name or token
+    local code = SPOKEN_KEYS[name] or KEYCODE[name:upper()]
+    if not code then return nil end
+    for _, a in ipairs(C.ACTIONS) do
+        if current_key(a) == code then
+            for b, cid in pairs(C.pad.map) do
+                local c = CMD_BY_ID[cid]
+                if c and c.act == a.id and (c.shift and true or false) == (shift ~= nil) then
+                    return "the mod button and " .. pad_spoken(b)
+                end
+            end
+            return nil
+        end
+    end
+end
+local VERBS = { "[Pp]ress", "[Hh]old", "[Tt]ap", "[Ll]et go of", "with", "[Uu]se" }
+function C.pad_words(text)
+    if C.last_input ~= "pad" or C.menu_open or type(text) ~= "string" then return text end
+    if RE4Access.lang and RE4Access.lang.current ~= "English" then return text end
+    local function word(tok)
+        if GAME_WORDS[tok] then return GAME_WORDS[tok] end
+        if tok == "brackets" and C.pad.on then return "the mod button and the right stick" end
+        return C.pad.on and mod_words(tok) or nil
+    end
+    text = " " .. text
+    for _, v in ipairs(VERBS) do
+        text = text:gsub("(%A" .. v .. ") ([%a%+]+)%f[^%a%+%-]", function(verb, tok)
+            local w = word(tok)
+            return w and (verb .. " \1" .. w .. "\2") or nil
+        end)
+    end
+    -- "tap A or D", "W and A": the second key of a pair
+    for _ = 1, 3 do
+        text = text:gsub("\2 (%l+) ([%a%+]+)%f[^%a%+%-]", function(j, tok)
+            if j ~= "or" and j ~= "and" and j ~= "then" then return nil end
+            local w = word(tok)
+            return w and ("\2 " .. j .. " \1" .. w .. "\2") or nil
+        end)
+    end
+    text = text:gsub("[\1\2]", ""):sub(2)
+    return (text:gsub("([Ll]et go of the left stick) %l+", "%1"))
+end
+local KEYBOARD_WATCH = { 0x57, 0x41, 0x53, 0x44, 0x46, 0x45, 0x4B, 0x4C, 0x20, 0x09, 0x0D, 0x1B, 0x70 }
+function C.watch_keyboard()
+    if C.last_input ~= "pad" then return end
+    for _, vk in ipairs(KEYBOARD_WATCH) do if reframework:is_key_down(vk) then C.last_input = "keyboard" return end end
+    for _, a in ipairs(C.ACTIONS) do if reframework:is_key_down(current_key(a)) then C.last_input = "keyboard" return end end
+end
 
 -- start: the other modules are loaded before this one
 pcall(load_keys)

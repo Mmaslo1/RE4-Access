@@ -34,7 +34,8 @@ local function rel_word(pos, q)
     local f = G().facing() or 0
     local rel = (bearing(q.x - pos.x, q.z - pos.z) - f + 540) % 360 - 180
     local a = math.abs(rel)
-    local side = rel < 0 and "left" or "right"
+    -- 12/22: was mirrored. A higher heading is to the LEFT (walked live: D lowers it).
+    local side = rel > 0 and "left" or "right"
     if a < 25 then return "ahead"
     elseif a < 70 then return "ahead " .. side
     elseif a < 115 then return side
@@ -79,7 +80,7 @@ function X.look()
     local dist = {}
     local parts = {}
     for i = 0, 7 do
-        local a = math.rad(f + i * 45)
+        local a = math.rad(f - i * 45)   -- right = lower heading (12/22)
         local far = 30
         local hit, dd = r.cast(pos.x, pos.y + 1.2, pos.z, pos.x + math.sin(a) * far, pos.y + 1.2, pos.z + math.cos(a) * far)
         dist[i] = hit and dd or far
@@ -442,7 +443,7 @@ re.on_frame(function()
         pcall(follow_target, pos, now)
     end
     for vk, sd in pairs(NUM) do
-        local down = reframework:is_key_down(vk)
+        local down = RE4Access.is_down(vk)
         if down and not numwas[vk] and not quiet() then pcall(X.say_slot, sd[1], sd[2]) end
         numwas[vk] = down
     end

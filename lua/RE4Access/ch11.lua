@@ -341,9 +341,8 @@ if not RE4Access.ch11_blast_watch then
             pcall(function()
                 local p = G.player_pos()
                 local hp = sdk.get_managed_singleton("chainsaw.CharacterManager"):call("getPlayerContextRef"):call("get_HitPoint")
-                log.info(string.format("[RE4Access] blastdiag lit=%s pos (%.1f,%.1f,%.1f) hp %s/%s inv=%s nodeath=%s", tostring(ok and lit),
-                    p.x, p.y, p.z, tostring(hp:call("get_CurrentHitPoint")), tostring(hp:call("get_DefaultHitPoint")),
-                    tostring(select(2, pcall(hp.call, hp, "get_Invincible"))), tostring(select(2, pcall(hp.call, hp, "get_NoDeath")))))
+                log.info(string.format("[RE4Access] blastdiag lit=%s pos (%.1f,%.1f,%.1f) hp %s/%s", tostring(ok and lit),
+                    p.x, p.y, p.z, tostring(hp:call("get_CurrentHitPoint")), tostring(hp:call("get_DefaultHitPoint"))))
             end)
         end
         if not (ok and lit) then lit_at, started = nil, false return end
@@ -390,7 +389,7 @@ if not RE4Access.ch11_krauser_watch then
         local q = kr:call("get_Position")
         if not (pos and q) then return end
         local d = math.sqrt((q.x - pos.x) ^ 2 + (q.z - pos.z) ^ 2)
-        if reframework:is_key_down(0x20) and d < 8 then
+        if RE4Access.is_down(0x20) and d < 8 then
             pcall(G.face_point, { x = q.x, y = q.y + 1.2, z = q.z }, true, true)
         end
         pcall(function()

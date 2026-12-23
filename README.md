@@ -4,7 +4,7 @@ A blind accessibility mod for **Resident Evil 4 (2023 remake)**, Steam PC versio
 Made by a totally blind player, built with Claude Code.
 
 ## How to install (the easy way)
-1. Download the installer: [RE4Access_Setup_0.34.0.exe](https://github.com/Mmaslo1/RE4-Access/releases/latest/download/RE4Access_Setup_0.34.0.exe).
+1. Download the installer: [RE4Access_Setup_0.35.0.exe](https://github.com/Mmaslo1/RE4-Access/releases/latest/download/RE4Access_Setup_0.35.0.exe).
    If your browser asks whether to keep the file, choose Keep.
 2. Close the game if it is running. Press Enter on the downloaded file.
 3. If Windows says "Windows protected your PC": press Tab to "More info", Enter, then Tab to "Run anyway", Enter.
@@ -20,14 +20,21 @@ If there is one it says so; press **Shift+F1** to download it. It installs by it
 
 To remove the mod: Windows Settings, Apps, Installed apps, "RE4 Access", Uninstall.
 
-Prefer copying files by hand? Download [RE4Access_Share_0.34.0.zip](https://github.com/Mmaslo1/RE4-Access/releases/latest/download/RE4Access_Share_0.34.0.zip)
+Prefer copying files by hand? Download [RE4Access_Share_0.35.0.zip](https://github.com/Mmaslo1/RE4-Access/releases/latest/download/RE4Access_Share_0.35.0.zip)
 and follow the file "01 START HERE - HOW TO INSTALL.txt" inside it.
 All downloads: the [Releases page](https://github.com/Mmaslo1/RE4-Access/releases).
+
+## New in 0.35.0
+- **Following an enemy** no longer stops at about 7 meters.
+- **Sneaking**: the mod leads you behind an enemy that has not seen you, warns before you step into its view, and says when to press K for the stealth kill.
+- **Crows**: L aims at them.
+- **Controller**: right stick for the lists, and the mod menu works without a keyboard. Tested with a simulated Xbox controller, not yet with a real one.
+- **Direction sound**: optional 3D knocks from the side where your route or target is. Off by default (F1, Settings).
 
 ## New in 0.34.0
 - **Chapter 13 is guided from start to finish.** Press N for the next step. It covers the laser turrets, both electric locks, the three keycards and the wrench.
 - Routes go around laser beams, with a spoken warning 8 meters before a beam.
-- F1 opens a **mod menu**: settings, your own keys, and controller buttons (controller support is new and has not been tried on a real controller yet).
+- F1 opens a **mod menu**: settings, your own keys, and controller buttons.
 - Merchant, Tune Up: every upgrade is read with its level, price and what it changes.
 - T chooses where L aims: body, head, legs or arms.
 - A Spanish keyboard layout, and many route and speech fixes.

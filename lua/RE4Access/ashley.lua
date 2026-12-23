@@ -102,7 +102,7 @@ local function update_kidnap()
             st.kid_at, st.kid_pos = now, { x = pos.x, z = pos.z }
             -- walk after her; new route when she moved 3 m or the route ended (10/22)
             -- not while aiming: a new route turned Leon away in the middle of the shot
-            if not up_high and not in_sight and not reframework:is_key_down(0x4C) and RE4Access.route and (not route_on or not st.kid_goal or math.sqrt((a.x - st.kid_goal.x) ^ 2 + (a.z - st.kid_goal.z) ^ 2) > 3) then
+            if not up_high and not in_sight and not RE4Access.is_down(0x4C) and RE4Access.route and (not route_on or not st.kid_goal or math.sqrt((a.x - st.kid_goal.x) ^ 2 + (a.z - st.kid_goal.z) ^ 2) > 3) then
                 st.kid_goal = a
                 G.select({ name = "Ashley", pos = a, dist = d, key = "ashley_kidnap", walk_point = true })
                 RE4Access.speak_hold = true

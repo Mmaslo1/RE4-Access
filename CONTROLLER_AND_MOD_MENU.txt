@@ -1,118 +1,84 @@
-RE4 ACCESS 0.34.0: CONTROLLER BUTTONS AND THE NEW MOD MENU
-The mod menu works with the keyboard. The controller part has NOT been tried with a real
-controller yet. Please try it and tell us what happens.
+RE4 ACCESS 0.35.0: CONTROLLER BUTTONS AND THE MOD MENU
+The controller part was tested in the game with a simulated Xbox controller. A real
+controller has not been tried by us yet. Please tell us how it works for you.
 
 
-PART 1: THE MOD MENU (keyboard)
---------------------------------
-F1 now opens the mod menu. (Shift+F1 is still the update check.)
+PART 1: CONTROLLER
+------------------
+Turn the mod's buttons on or off: hold BOTH STICKS pressed in for 2 seconds. No keyboard needed.
 
-In the menu:
-  Right bracket ]      next item
-  Left bracket [       previous item
-  Enter or Backslash   choose: open a section, switch a setting, or change a key
-  Backspace            go back one level (on the top level it closes the menu)
-  F1 or Escape         close the menu (Escape also opens the game's pause menu)
-  Y                    repeat
+THE GAME'S OWN BUTTONS (nothing changes here, this is the game's normal layout):
+  Left stick           walk
+  Right stick          turn
+  LT (L2)              aim. The mod aims at the enemy for you, like L on the keyboard
+  RT (R2)              fire, or slash. Also the stealth kill
+  A (cross)            pick up, open, use (F on the keyboard)
+  B (circle)           crouch
+  X (square)           reload
+  Y (triangle)         item case
+  LB (L1)              knife ready, parry
+  View (Back, Share)   map
 
-Each item is read with its place in the list, for example "Fight sound: on. 5 of 10".
-While the menu is open, the mod's other keys are quiet. The game still runs; it is
-not paused. Opening the menu from the game's pause menu (Escape) is safe, because the
-game is paused then.
+THE MOD'S BUTTONS: hold the MOD BUTTON, which is BOTH BUMPERS (LB and RB) together, then:
+  Right stick right    next category
+  Right stick left     previous category
+  Right stick down     next thing in the category
+  Right stick up       previous thing (hold the stick to keep going)
+  A (cross)            walk there
+  X (square)           face the thing you picked
+  B (circle)           where am I
+  Y (triangle)         what now
+  D-pad up             next step
+  D-pad down           repeat
+  D-pad right          next loot nearby
+  D-pad left           your gun and ammo
+  LT (L2)              walk back the way you came
+  RT (R2)              how far the route still is
+  Left stick click     objective
+  Right stick click    health
+  View                 enemies around you
+  Menu (Start)         the mod menu
+While you hold the mod button, the game does not get the right stick or these buttons.
 
-The menu has five items:
-1. Settings: combat speech, walking reports, short messages, turning, fight sound,
-   hit sound, list range, explore mode, where L aims, and controller buttons on or off.
-   Backslash switches the setting, and the mod says the new value.
-2. Keyboard keys: every mod feature with its key, for example "Next step: N".
-   Press Backslash, then press the new key. If another feature had that key, the two
-   swap, and the mod tells you. Backspace cancels.
-   Keys that are refused, with a spoken reason: W A S D F K L R I Q E C V M P,
-   the number keys, Space, Tab, Escape, Enter, the arrows, Insert, Caps Lock and Backspace.
-   Allowed: other letters, F1 to F12, the punctuation keys, the numpad keys,
-   Home, End, Page Up, Page Down and Delete.
-   Shift works with the new key, the same way it did with the old one
-   (for example, if Backslash moves to G, Shift+G walks there).
-   Spoken hints in the game still name the normal keys.
-   The last item puts all keys back to normal.
-   Your keys are saved in reframework\data\REAccess_keys.txt.
-3. Controller: see part 2.
-4. Say all settings.
-5. Close the menu.
-
-
-PART 2: CONTROLLER BUTTONS
----------------------------
-Controller buttons are OFF until you turn them on:
-  - in the mod menu (F1, Settings or Controller, "Controller buttons"), or
-  - by holding BOTH STICKS pressed in for 2 seconds. That turns them on or off,
-    without a keyboard.
-
-The game keeps all its own buttons, and the mod can't take them away. So every mod
-button works while you HOLD THE MOD BUTTON. The mod button is BOTH BUMPERS (LB and RB,
-L1 and R1 on a PlayStation pad) held together.
-
-Hold both bumpers, then press:
-  D-pad up             Next step (N)
-  D-pad down           Repeat (Y)
-  D-pad right          Next thing in the list (])
-  D-pad left           Previous thing in the list ([)
-  A (cross)            Walk there (Shift+Backslash)
-  X (square)           Face the thing you picked (Backslash)
-  Y (triangle)         Next list category (Semicolon)
-  B (circle)           Where am I (H)
-  LT (L2)              Previous list category (Shift+Semicolon)
-  RT (R2)              How far the route still is (J)
-  Left stick click     Objective (O)
-  Right stick click    Health (U)
-  View (Back, Share)   Enemies around you (Apostrophe)
-  Menu (Start)         Mod menu (F1). Note: Start probably also opens the game's pause
-                       menu, which is fine: the game waits while you change settings.
-
-The mod menu with the controller (still holding both bumpers):
-  D-pad down / up      next / previous item
+THE MOD MENU WITH THE CONTROLLER (you don't need to hold the mod button inside it):
+  D-pad or left stick  move
   A                    choose
   B                    back
+  Y                    repeat
+  X                    take the button away from a command (in the Controller list)
   Menu                 close
+The game's own menus don't move while the mod menu is open.
 
-These features have no button yet, but you can give them one in the menu:
-  map summary, gun and ammo, walk back, next turn, what now, next loot, money,
-  where L aims, walk to the Merchant, walk to a typewriter, look around, next exit,
-  next missed document.
+CHANGING BUTTONS: mod menu, Controller. The list says only the action and its button.
+Press A on an action, then the new button. If another action had it, the two swap.
+To cancel, press nothing for 8 seconds. The last item puts the normal layout back.
+You can also change the mod button there, and test your buttons.
+If you had changed your layout in 0.34.0, your layout stays. The new right stick
+commands come with "normal layout back".
 
-CHANGING BUTTONS (mod menu, Controller):
-  - "Mod button": switches between both bumpers, LB only, RB only, View only,
-    and both triggers.
-  - "Button test": press any button and the mod says its name. This is the first
-    thing to try. If you hear nothing, the mod can't read the controller yet.
-    Please report it and send REAccess_speech_log.txt from the game folder.
-  - "Say the whole controller layout".
-  - One item per feature: press Backslash, then press the controller button
-    (you don't need to hold the mod button for this). If another feature had that
-    button, they swap. Delete removes the feature's button. Backspace cancels.
-  - The last item puts the controller layout back to normal.
-  Saved in reframework\data\REAccess_pad.txt.
+SPOKEN HINTS: when you use the controller, the mod says controller buttons, for example
+"Press A" instead of "Press F". Press any key and it says keyboard keys again. (English only.)
+
+If the button test is silent: turn Steam Input off for Resident Evil 4 in Steam and try
+again. If it stays silent, send us REAccess_speech_log.txt from the game folder.
 
 
-WHY BOTH BUMPERS?
-In this game every button already does something. Guides say LB/RB are knife and run
-on an Xbox-style layout, and L2/R2 are aim and fire. Holding both bumpers while
-standing still should do the least harm. If it causes trouble (knife swings, Leon
-running), change the mod button in the menu, and tell us what happened.
+PART 2: THE MOD MENU WITH THE KEYBOARD
+--------------------------------------
+F1 opens it. (Shift+F1 is the update check.)
+  Right bracket ]      next item
+  Left bracket [       previous item
+  Enter or Backslash   choose
+  Backspace            go back
+  F1 or Escape         close (Escape also opens the game's pause menu)
+  Y                    repeat
+The game is not paused while the menu is open, unless you open it from the pause menu.
 
-
-WHAT IS NOT TESTED
-- Reading the controller at all. The mod tries the game's own controller reader
-  (via.hid.GamePad). If the button test is silent, that is the part to fix.
-- Whether the bumpers or Start cause trouble in the game.
-- If Steam Input is on for the game, the controller should still work. If not, try
-  turning Steam Input off for Resident Evil 4 in Steam.
-
-WHAT TO TRY FIRST
-1. Start the game. Press F1: the mod menu should speak. Move with the brackets.
-2. Settings: switch the fight sound off and on again with Backslash.
-3. Keyboard keys: try moving one feature to another key, then put it back
-   (or use "Put all keys back to normal").
-4. With the controller: Controller, Button test, press some buttons.
-5. Turn Controller buttons on, close the menu, hold both bumpers and press D-pad up.
-   You should hear the next step.
+1. Settings: speech, walking reports, turning, sounds, the direction sound, list range,
+   where L aims, controller buttons.
+2. Keyboard keys: choose an action, then press the new key. If another action had it, the
+   two swap. Backspace cancels. Keys the game or your screen reader needs are refused.
+   The first item is for a Spanish keyboard. The last item puts the normal keys back.
+3. Controller.
+4. Say all settings.
+5. Close the menu.

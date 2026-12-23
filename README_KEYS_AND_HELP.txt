@@ -4,7 +4,14 @@ In the game: Options, Controls, Key Bindings (the mod reads this screen aloud).
 Set "Ready Weapon / Aim" to L and "Attack / Fire" to K.
 Then hold L to aim, keep holding it, and press K to fire.
 
-MOD MENU AND CONTROLLER (new in 0.34.0)
+NEW IN 0.35.0
+Follow or sneak: pick an enemy in the Enemies list, press Shift+Backslash, hold W.
+            If it has not seen you, crouch with E. The mod leads you behind it, says when to
+            stop and go, and "Stealth kill, press K now!". Shift+Backslash again stops.
+Crows       Pick a crow in the Animals list, crouch, get within 25 meters, hold L, press K on "Fire".
+Direction sound   F1, Settings. Knocks from the side where your route or target is. Off by default.
+
+MOD MENU AND CONTROLLER
 F1          The mod menu: settings, your own keys, controller. ] and [ move,
             Backslash or Enter chooses, Backspace goes back, F1 or Escape closes.
 Controller  Off until you turn it on (menu, or hold both sticks in for 2 seconds).

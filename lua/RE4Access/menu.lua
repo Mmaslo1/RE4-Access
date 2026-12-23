@@ -68,6 +68,16 @@ function M.text_en(guid)
     return M.clean(s)
 end
 
+-- 12/22: some screens hold leftover design text that nobody sees on the screen:
+-- "x{0} | {0} ptas. | Wtiwtiwti...", or Japanese lines while the game runs in another language.
+function M.is_junk(s)
+    s = tostring(s)
+    if s:find("[Ww]tiwti") or s:find("^%s*x?{%d}[%s%.ptas]*$") then return true end
+    if s:find("\227[\129-\131]") then   -- Japanese kana
+        return not (RE4Access.lang and RE4Access.lang.current == "Japanese")
+    end
+    return false
+end
 -- get_Message often holds only the layout's placeholder text; the real
 -- (translated) text comes from the message id.
 local function text_of(ctrl)
@@ -79,7 +89,8 @@ local function text_of(ctrl)
     if msg == nil or msg == "" then
         pcall(function() msg = ctrl:call("get_Message") end)
     end
-    return M.clean(msg)
+    msg = M.clean(msg)
+    return M.is_junk(msg) and "" or msg
 end
 
 local function type_name(ctrl)
@@ -992,7 +1003,7 @@ function M.tune_update(nav)
     -- F on a row that can't be bought: say why (the game only shows it)
     local focus = false
     pcall(function() focus = sdk.call_native_func(sdk.get_native_singleton("via.Application"), sdk.find_type_definition("via.Application"), "get_HasFocus") end)
-    local f = focus and reframework:is_key_down(0x46)
+    local f = focus and RE4Access.is_down(0x46)
     if f and not nav.f_down and r.no then RE4Access.speak(r.name .. ". " .. r.no, true) end
     nav.f_down = f
 end
@@ -1031,7 +1042,7 @@ function M.shop_nav_update()
     end
     local function keys_down()
         local d = {}
-        for vk = 0x08, 0xDE do if reframework:is_key_down(vk) then d[#d + 1] = string.format("%02X", vk) end end
+        for vk = 0x08, 0xDE do if RE4Access.is_down(vk) then d[#d + 1] = string.format("%02X", vk) end end
         return table.concat(d, " ")
     end
     -- 11/15: "Tab BUY" was cut off at once by the row text ("RECIPES", "Item not unlocked
@@ -1271,6 +1282,21 @@ local function scan()
         end)
     end
     local control = RE4Access.game and RE4Access.game.state_text == "In control" and not RE4Access.game.is_paused()
+    -- 12/22: in scenes, and where the pause menu is not allowed yet, Escape shows only the word
+    -- "Paused". Nothing was said and every key seemed dead.
+    local plain = false
+    pcall(function()
+        plain = sdk.get_managed_singleton("share.PauseManager"):get_field("_CurrentTargetPauseUpdate") == 14693343
+            and not RE4Access.game.is_paused()
+    end)
+    -- loading a save passes through the same state for about a second
+    for _, go in pairs(guis) do pcall(function() if go:call("get_Name") == "Gui_ui0610" then M.load_list_at = os.clock() end end) end
+    if plain and os.clock() - (M.load_list_at or -100) < 8 then plain = false end
+    if plain then M.plain_n = (M.plain_n or 0) + 1 else
+        if M.plain_said then RE4Access.speak("Going on.", true) end
+        M.plain_n, M.plain_said = 0, nil
+    end
+    if M.plain_n == 6 then M.plain_said = true RE4Access.speak("Paused. Press Escape to go on.", true) end
     if pic and control then
         if not M.item_picture then
             M.item_picture = pic
@@ -1304,7 +1330,8 @@ local function scan()
                 local i = b:get_field("<CurrSelectedIndex>k__BackingField")
                 local d = b:get_field("_CurrSaveSlotDetails")
                 local empty = d and i < d:call("get_Count") and d:call("get_Item", i):get_field("<IsEmpty>k__BackingField")
-                slot_now = { i = i, empty = empty, max = b:get_field("<CurrItemMax>k__BackingField") or 20 }
+                local mode = b:get_field("<CurrMode>k__BackingField")
+                slot_now = { i = i, empty = empty, load = mode == 0 or mode == 2 or mode == 4 or mode == 7, max = b:get_field("<CurrItemMax>k__BackingField") or 20 }
             end)
         end
     end
@@ -1313,9 +1340,11 @@ local function scan()
         RE4Access.speak((TW[tw_now] or tostring(tw_now)) .. ", " .. (tw_now + 1) .. " of 3", true)
     end
     M.tw_idx = tw_now
+    if slot_now and slot_now.i < 0 then slot_now = nil end   -- 12/22: "Slot 0 of 21" while the list closes
     if slot_now and (not M.slot_idx or slot_now.i ~= M.slot_idx) then
         RE4Access.speak("Slot " .. (slot_now.i + 1) .. " of " .. slot_now.max .. ", "
-            .. (slot_now.empty and "empty. Enter saves here." or "has a save. Saving here replaces it."), true)
+            .. (slot_now.load and (slot_now.empty and "empty." or "has a save.")
+                or slot_now.empty and "empty. Enter saves here." or "has a save. Saving here replaces it."), true)
     end
     M.slot_idx = slot_now and slot_now.i or nil
     -- Title screen (Gui_ui1001, "START GAME"): no list, so it was silent (10/31).
@@ -1365,7 +1394,7 @@ local function scan()
             log.info("[RE4Access] game prompt: " .. gn .. " " .. s)
         end
         for name, vk in pairs({ E = 0x45, F = 0x46, Space = 0x20, Shift = 0x10, W = 0x57, A = 0x41, S = 0x53, D = 0x44, L = 0x4C, K = 0x4B }) do
-            if reframework:is_key_down(vk) and not M.qte_keys[gn .. name] then
+            if RE4Access.is_down(vk) and not M.qte_keys[gn .. name] then
                 M.qte_keys[gn .. name] = true
                 log.info("[RE4Access] game prompt " .. s .. ": key down " .. name)
             end
@@ -1490,6 +1519,15 @@ local function scan()
             if #lists == 0 then return end
 
             local header
+            -- 12/22: the "New Objective" pop-up has a hidden list with an old entry ("Obtained
+            -- Level 1 Keycard", said at every pickup and objective). game.lua says the objective.
+            if RE4Access.game and RE4Access.game.state_text == "In control" and not RE4Access.game.is_paused() then
+                header = header_of(view)
+                if header and header:find("Objective") then
+                    if not M.obj_popup_logged then M.obj_popup_logged = true log.info("[RE4Access] objective pop-up list skipped: " .. gname) end
+                    return
+                end
+            end
             for _, list in ipairs(lists) do
                 local item = list:call("get_SelectedItem")
                 if item then

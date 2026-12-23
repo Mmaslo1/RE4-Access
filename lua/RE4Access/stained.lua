@@ -124,7 +124,7 @@ local function log_keys(now)
     keys_log_at = now
     local down = {}
     for vk = 0x08, 0xDE do
-        if reframework:is_key_down(vk) then down[#down + 1] = string.format("%02X", vk) end
+        if RE4Access.is_down(vk) then down[#down + 1] = string.format("%02X", vk) end
     end
     local s = table.concat(down, " ")
     if s ~= st.keys_down_s and s ~= "" then
@@ -223,7 +223,7 @@ local function update()
         -- learn: which held key turned this glass which way
         for name, vk in pairs({ D = 0x44, A = 0x41, W = 0x57, S = 0x53, Q = 0x51, E = 0x45,
                 Left = 0x25, Right = 0x27, Up = 0x26, Down = 0x28 }) do
-            if reframework:is_key_down(vk) then
+            if RE4Access.is_down(vk) then
                 st.key_sign[sel] = st.key_sign[sel] or {}
                 local s = (a - old) > 0 and 1 or -1
                 if st.key_sign[sel][name] ~= s then

@@ -852,6 +852,7 @@ local function cycle(step)
         if okd and dd and dd ~= "" then extra = ", " .. dd end
     end
     if selected.note then extra = extra .. ", " .. selected.note end
+    if selected.ctx and RE4Access.stalk then extra = extra .. RE4Access.stalk.note(selected.ctx, pos) end
     -- opened lockers are empty (10/20: user walked to one and F never came)
     if selected.name == "Locker" and selected.go and G.gimmick_done(selected.go) then extra = extra .. ", already opened, empty"
     elseif selected.go and G.container_empty_text then
@@ -2512,7 +2513,7 @@ local function update_reach(pos, now)
         if fwd and not G.aim_held() then return end   -- forward walking: the steering guard below handles it
         -- W held (or a route walking you) = forward: the guard below steers.
         -- 10/27 live: both steered in turns beside a trap, Leon stood 20 s.
-        if reframework:is_key_down(0x57) or (RE4Access.route and RE4Access.route.active()) then return end
+        if RE4Access.is_down(0x57) or (RE4Access.route and RE4Access.route.active()) then return end
         for _, t in ipairs(scan_things(pos, 3)) do
             if t.name == "Bear trap" and G.trap_live(t.go) and math.abs(t.pos.y - pos.y) < 1.5 then
                 local dx, dz = t.pos.x - pos.x, t.pos.z - pos.z
@@ -2932,6 +2933,9 @@ local function update_enemy_warning(pos, now)
     local f = G.facing()
     local dir = f and relative(heading_of(e.pos.x - pos.x, e.pos.z - pos.z) - f) or ""
     local pe = warn.per[e.key]
+    -- 12/22 (forum, stealth): an enemy that has not seen Leon is not "Enemy close, slash"
+    local unseen = RE4Access.stalk and RE4Access.stalk.awareness(e.ctx) == 0
+    if unseen and (RE4Access.stalk.active() or e.dist < 3) then return end
     if e.dist < 3 then
         if not (pe and pe.close) then
             warn.per[e.key] = { d = e.dist, at = now, close = true }
@@ -2946,7 +2950,7 @@ local function update_enemy_warning(pos, now)
         warn.per[e.key] = { d = e.dist, at = now }
         warn.last_at = now
         local n = #list
-        if not G.combat_quiet then say((n > 1 and (n .. " enemies. Closest ") or "Enemy, ") .. math.floor(e.dist + 0.5) .. " meters, " .. dir) end
+        if not G.combat_quiet then say((n > 1 and (n .. " enemies. Closest ") or "Enemy, ") .. math.floor(e.dist + 0.5) .. " meters, " .. dir .. (unseen and ", has not seen you" or "")) end
     end
 end
 
@@ -3057,7 +3061,8 @@ function G.update_attack(pos, now)
     local f = G.facing()
     local seen = {}
     for _, e in ipairs(enemies(pos, 6)) do
-        if math.abs(e.pos.y - pos.y) < 2.5 then
+        -- 12/22: an enemy that has not seen Leon does not lunge (he came nearer to it, not it to him)
+        if math.abs(e.pos.y - pos.y) < 2.5 and not (RE4Access.stalk and RE4Access.stalk.awareness(e.ctx) == 0) then
             seen[e.key] = true
             local was = atk.last[e.key]
             atk.last[e.key] = e.dist
@@ -3214,6 +3219,8 @@ local function update_combat(now)
             if (q.x - pos.x) ^ 2 + (q.z - pos.z) ^ 2 < 6.25 and ctx:call("get_IsConstOnGrapple") then grabbed = true break end
         end
         -- 10/27 user: "add a sound when I am grabbed, too much is going on and I don't hear it"
+        -- 12/22: a stealth kill holds the enemy too; that is not a grab
+        if grabbed and RE4Access.stalk and RE4Access.stalk.killing and RE4Access.stalk.killing() then grabbed = false end
         if grabbed and not combat.grabbed then
             if RE4Access.sound then RE4Access.sound("grab") end
             say(G.combat_quiet and "Grabbed!" or "Grabbed! Press Space to knife free, or tap F fast.", true)
@@ -3255,7 +3262,7 @@ local function update_combat(now)
                     combat.burn_log = nowb
                     local kd = {}
                     for nm, vk in pairs({ W = 0x57, A = 0x41, S = 0x53, D = 0x44, L = 0x4C, K = 0x4B, Shift = 0x10 }) do
-                        if reframework:is_key_down(vk) then kd[#kd + 1] = nm end
+                        if RE4Access.is_down(vk) then kd[#kd + 1] = nm end
                     end
                     log.info("[RE4Access] burning, keys down: " .. table.concat(kd, " "))
                 end
@@ -3292,7 +3299,7 @@ local function update_combat(now)
     local target = aiming and pc:call("get_AimTargetEnemy") or nil
     -- Log every change of the game's own aim state; speak it once it is steady.
     if aiming ~= combat.aiming then
-        log.info(string.format("[RE4Access] game aim %s (L held %s)", aiming and "ON" or "OFF", tostring(reframework:is_key_down(0x4C))))
+        log.info(string.format("[RE4Access] game aim %s (L held %s)", aiming and "ON" or "OFF", tostring(RE4Access.is_down(0x4C))))
         combat.aim_changed = now
     end
     if combat.aim_changed and now - combat.aim_changed > 0.3 and combat.aim_said ~= aiming then
@@ -3380,7 +3387,7 @@ local AIM_HEIGHT = 1.4      -- metres above an enemy's feet: upper chest
 local AIM_RANGE = 30
 local aim = { target = nil, picked_at = 0, said = nil }
 -- True while L (aim) is held: the route must not turn the camera then.
-function G.aim_held() return reframework:is_key_down(0x4C) end
+function G.aim_held() return RE4Access.is_down(0x4C) end
 
 -- Line of sight from Leon's chest (not the camera: behind his shoulder it is
 -- often inside a wall in small rooms). The enemy's own body may stop the ray
@@ -3854,6 +3861,45 @@ function G.update_sneak(pos, now)
     end
 end
 
+-- 12/22 (forum: "I try to shoot a crow, but I can't hit it"): crows are left out of the
+-- enemy list on purpose (they are no danger), so L said "No enemy in sight". L aims at a
+-- crow you picked in the Animals list; without any enemy near, at the nearest one in view.
+G.CROW_RANGE = 25
+function G.crow_alive(go)
+    local ok, dead = pcall(function() return G.gimmick_done(go) or not go:call("get_DrawSelf") end)
+    return ok and not dead
+end
+function G.crow_target(pos, only)
+    local eye = { x = pos.x, y = pos.y + 1.5, z = pos.z }
+    local best
+    for _, t in ipairs(scan_things(pos, G.CROW_RANGE)) do
+        if t.name == "Crow" and (not only or t.key == only) and G.crow_alive(t.go) then
+            local c = G.crow_point(t.go) or { x = t.pos.x, y = t.pos.y + 0.12, z = t.pos.z }
+            local _, d = G.clear_shot(eye, c)
+            local full = math.sqrt((c.x - eye.x) ^ 2 + (c.y - eye.y) ^ 2 + (c.z - eye.z) ^ 2)
+            if not d or d > full - 0.6 then
+                if not best or t.dist < best.dist then best = { name = "Crow", pos = c, dist = t.dist, key = t.key, fixed = true, crow = true, go = t.go } end
+            end
+        end
+    end
+    return best
+end
+-- GmCrow Rno0: 1 sitting, 2 flying away, 3 shot (seen live 12/22)
+function G.crow_state(go)
+    local ok, v = pcall(function() return go:call("getComponent(System.Type)", sdk.typeof("chainsaw.GmCrow")):get_field("<Rno0>k__BackingField") end)
+    return ok and tonumber(v) or nil
+end
+-- the middle of its body: the chest is 0.3 m above its feet, and it pecks and turns
+function G.crow_point(go)
+    local ok, c = pcall(function()
+        local tr = go:call("get_Transform")
+        local j = tr:call("getJointByName(System.String)", "Chest") or tr:call("getJointByName(System.String)", "Hip")
+        local q = j:call("get_Position")
+        return { x = q.x, y = q.y, z = q.z }
+    end)
+    return ok and c or nil
+end
+
 local function pick_aim_target(pos)
     -- Lit dynamite comes first: shoot it before he throws it.
     local okd, dyn = pcall(G.lit_dynamite, pos, 25)
@@ -3886,6 +3932,10 @@ local function pick_aim_target(pos)
             sel = { name = "Enemy", pos = { x = q.x, y = q.y, z = q.z }, dist = d, key = selected.key, ctx = selected.ctx, picked = true }
         end)
         if sel then return sel end
+    end
+    if selected and selected.name == "Crow" and #enemies(pos, 8) == 0 then
+        local c = G.crow_target(pos, selected.key)
+        if c then return c end
     end
     -- An item you picked that hangs up high (bird's nest, shoot-down object) comes
     -- before bear traps (10/17: L kept aiming at a trap 5 m away, not the Sapphire nest).
@@ -4052,6 +4102,10 @@ local function pick_aim_target(pos)
         end)
         return not broken
     end
+    do
+        local c = G.crow_target(pos)
+        if c then return c end
+    end
     local function crate_point(t) return { x = t.pos.x, y = t.pos.y + 0.35, z = t.pos.z } end
     if selected and selected.name == "Breakable crate" and selected.go and selected.pos then
         local d = math.sqrt((selected.pos.x - pos.x) ^ 2 + (selected.pos.z - pos.z) ^ 2)
@@ -4104,7 +4158,7 @@ function G.check_aim_keys(pc, aiming, l_down, k_down, now)
     if not c.l_ok then
         if not l_down then c.l_at = nil
         elseif aiming then
-            if not reframework:is_key_down(0x02) then c.l_ok = true end
+            if not RE4Access.is_down(0x02) then c.l_ok = true end
         else
             c.l_at = c.l_at or now
             if now - c.l_at > 1.5 and now - (c.l_said or -100) > 30 then
@@ -4121,7 +4175,7 @@ function G.check_aim_keys(pc, aiming, l_down, k_down, now)
     if not c.k_ok then
         if not (aiming and k_down) then c.k_at = nil
         elseif pc:call("get_IsShooting") then
-            if not reframework:is_key_down(0x01) then c.k_ok = true end
+            if not RE4Access.is_down(0x01) then c.k_ok = true end
         elseif pc:call("get_IsShootEnable") then
             c.k_at = c.k_at or now
             if now - c.k_at > 0.8 and now - (c.k_said or -100) > 30 then
@@ -4145,7 +4199,7 @@ local function aim_lock_frame(now)
     local paused = false
     pcall(function() paused = sdk.get_managed_singleton("chainsaw.GuiManager"):call("get_hasOccupiedPauseMenuSystemLock") end)
     if paused then
-        local l_now = reframework:is_key_down(0x4C)
+        local l_now = RE4Access.is_down(0x4C)
         
         aim.l_was_paused = l_now
         aim.target, aim.said, aim.started = nil, nil, nil
@@ -4154,8 +4208,8 @@ local function aim_lock_frame(now)
     end
     aim.l_was_paused = false
     -- Diagnostics + help: K presses, aim ending, empty gun.
-    local l_down = reframework:is_key_down(0x4C)
-    local k_down = reframework:is_key_down(0x4B)
+    local l_down = RE4Access.is_down(0x4C)
+    local k_down = RE4Access.is_down(0x4B)
     if not (G.keychk.l_ok and G.keychk.k_ok) and pc then
         local okc, ec = pcall(G.check_aim_keys, pc, aiming, l_down, k_down, now)
         if not okc and not G.keychk.err then G.keychk.err = true log.info("[RE4Access] aim key check: " .. tostring(ec)) end
@@ -4190,7 +4244,7 @@ local function aim_lock_frame(now)
                 say(RE4Access.grenade_in_hand and "Not ready. Keep holding L, wait for Ready, then press K." or "Not ready. Keep holding L.", true)
             end
         -- once every 6 s at most (10/12: said 20 times in a row)
-        elseif not aiming and not reframework:is_key_down(0x20) and now - (aim.hint_at or -10) > 6 then
+        elseif not aiming and not RE4Access.is_down(0x20) and now - (aim.hint_at or -10) > 6 then
             aim.hint_at = now
             -- 10/27 Checkpoint: L and K both held, the game would not aim (Leon
             -- hit or grabbed, enemy 0.3 m away); "Hold L" only confused the user.
@@ -4246,12 +4300,21 @@ local function aim_lock_frame(now)
             aim.target = prev
         end
         local key = aim.target and aim.target.key or false
+        -- 12/22: the crow you aimed at was hit, or it flew off
+        if aim.crow_go and not (aim.target and aim.target.go == aim.crow_go) then
+            local cs = G.crow_state(aim.crow_go)
+            aim.crow_lost = aim.crow_lost or now
+            -- the state changes a moment after the shot: wait for it, up to 1 s
+            if cs ~= 3 and cs ~= 2 and now - aim.crow_lost < 1 then key = aim.said else aim.crow_go, aim.crow_lost = nil, nil end
+            if cs == 3 then say("Got the crow. Press Comma to find what it dropped.", true) aim.said = key
+            elseif cs == 2 then say("The crow flew away.", true) aim.said = key end
+        end
         if key ~= aim.said then
             aim.said = key
             if aim.target then
                 if aim.target.fixed then
-                    local what = aim.target.name == "Oil drum" and ("the oil drum" .. (aim.target.why or "")) or aim.target.name == "Tripwire bomb" and "the tripwire bomb" or aim.target.name == "Bird's nest" and "the bird's nest" or aim.target.name == "Stick" and "the stick holding the well lid open" or aim.target.name == "Counterweight" and "the counterweight" or aim.target.name == "Lantern" and "the lantern over the well" or aim.target.name == "Bear trap" and "the bear trap" or tostring(aim.target.name):find(" gong$") and ("the " .. aim.target.name) or aim.target.name == "Breakable crate" and "the crate" or "the padlock"
-                    local tip = aim.target.dist < 3 and " Step back a few steps first, it aims better from 3 to 6 meters." or ""
+                    local what = aim.target.name == "Oil drum" and ("the oil drum" .. (aim.target.why or "")) or aim.target.name == "Tripwire bomb" and "the tripwire bomb" or aim.target.name == "Bird's nest" and "the bird's nest" or aim.target.name == "Stick" and "the stick holding the well lid open" or aim.target.name == "Counterweight" and "the counterweight" or aim.target.name == "Lantern" and "the lantern over the well" or aim.target.name == "Bear trap" and "the bear trap" or tostring(aim.target.name):find(" gong$") and ("the " .. aim.target.name) or aim.target.name == "Breakable crate" and "the crate" or aim.target.crow and "the crow" or "the padlock"
+                    local tip = aim.target.crow and "" or aim.target.dist < 3 and " Step back a few steps first, it aims better from 3 to 6 meters." or ""
                     if aim.target.name == "Tripwire bomb" and aim.target.dist < 4 then tip = " Too close: back off first, the blast hurts." end
                     if aim.target.name == "Tripwire bomb" and not G.clear_shot({ x = pos.x, y = pos.y + 1.5, z = pos.z }, aim.target.pos) then
                         -- once a minute (10/12: said on nearly every L press)
@@ -4299,6 +4362,11 @@ local function aim_lock_frame(now)
                             (G.aim_part and G.aim_part ~= "body") and (", aiming at the " .. G.aim_part) or ""), true) end
                     end
                 end
+            elseif selected and selected.name == "Crow" and selected.go and selected.pos then
+                -- 12/22: say why the picked crow can't be aimed at
+                local cd = math.sqrt((selected.pos.x - pos.x) ^ 2 + (selected.pos.z - pos.z) ^ 2)
+                say(cd > G.CROW_RANGE and string.format("The crow is %d meters away. Get within %d meters, crouched.", math.floor(cd + 0.5), G.CROW_RANGE)
+                    or G.crow_alive(selected.go) and "Something is between you and the crow. Move a little and aim again." or "The crow is gone.", true)
             else
                 say("No enemy in sight", true)
             end
@@ -4307,6 +4375,7 @@ local function aim_lock_frame(now)
     end
     local e = aim.target
     if not e then return end
+    if e.crow then e.pos = G.crow_point(e.go) or e.pos aim.crow_go = e.go end
     -- Follow the enemy as it moves (positions are re-read from the live context).
     local tx, ty, tz = e.pos.x, e.pos.y + (e.fixed and 0 or AIM_HEIGHT), e.pos.z
     pcall(function()
@@ -4390,6 +4459,15 @@ local function aim_lock_frame(now)
         aim.settled = aim.settled or now
     elseif not (e.fixed and aim.frozen and err_y and math.abs(err_y) < math.rad(1.5) and math.abs(err_p) < math.rad(1.5)) then
         aim.settled, aim.frozen, aim.fire_said = nil, nil, nil
+    end
+    if e.crow then
+        -- a crow never holds still: keep following it, and say fire once the gun is on it
+        if err_y and math.abs(err_y) < math.rad(1) and math.abs(err_p) < math.rad(1) then aim.crow_on = aim.crow_on or now else aim.crow_on = nil end
+        aim.settled, aim.frozen = nil, nil
+        local can = false
+        pcall(function() can = pc:call("get_IsShootEnable") end)
+        if can and aim.crow_on and now - aim.crow_on > 0.7 and not aim.fire_said then aim.fire_said = true say("Fire.", true) end
+        if not aim.crow_on then aim.fire_said = nil end
     end
     if aim.settled and now - aim.settled > 0.25 then aim.frozen = true end
     if aim.frozen and not aim.fire_said and now - aim.settled > 1.2 then
@@ -5740,7 +5818,10 @@ function G.clear_shot(eye, tgt)
     local full = math.sqrt((tgt.x - eye.x) ^ 2 + (tgt.y - eye.y) ^ 2 + (tgt.z - eye.z) ^ 2)
     -- layer 8 = tree branches that stop bullets (10/20: Velvet Blue nest, the
     -- crosshair sat on it but 4 shots hit a branch 1.5 m under it)
-    for _, cfg in ipairs({ { layer = 2, mask = 788, group = 12 }, { layer = 4, mask = 0xFFFFFFFF, group = 0 }, { layer = 8, mask = 0xFFFFFFFF, group = 0 } }) do
+    -- 12/22: first layer is now 10, "Bullet" (the game's own name for it). It was 2, the walking
+    -- walls: those have invisible fences and stand 1 m in front of the real thing, so L said
+    -- "No enemy in sight" with an open line (forum: crow). Checked live in 144 directions.
+    for _, cfg in ipairs({ { layer = 10, mask = 788, group = 0 }, { layer = 4, mask = 0xFFFFFFFF, group = 0 }, { layer = 8, mask = 0xFFFFFFFF, group = 0 } }) do
         local ok, hit, d = pcall(R.cast, eye.x, eye.y, eye.z, tgt.x, tgt.y, tgt.z, cfg)
         -- invisible zones (enemy flight/AI areas) don't stop bullets: look past them
         -- (11/26 Ch10 Ruby nest: "a branch is in the way" from every spot)
@@ -5751,6 +5832,8 @@ function G.clear_shot(eye, tgt)
             -- "SystemColliders" on layer 8); it counted as a wall and L said "No enemy in sight"
             local zone = nm and (nm:find("Area", 1, true) or nm:find("エリア", 1, true)
                 or (cfg.layer == 8 and (nm == "Sender" or nm == "SystemColliders")))
+                -- a crow's hearing ball (6 to 8 m wide) and items lying about don't stop bullets
+                or (cfg.layer == 8 and (nm:find("カラス", 1, true) or nm:find("DropItem", 1, true) or nm:find("^NarrowZone")))
             if not zone then break end
             tries = tries + 1
             local k = math.min(1, (d + 0.05) / math.max(full, 0.01))
@@ -5874,7 +5957,7 @@ end
 -- counted as Shift+Backslash and turned the route off. While W is held a route is never
 -- stopped; let go of W first.
 function G.keep_route()
-    if not reframework:is_key_down(0x57) then return false end
+    if not RE4Access.is_down(0x57) then return false end
     say(G.keep_route_said and "Route still on." or "Route still on. To stop it, let go of W first.", true)
     G.keep_route_said = true
     return true
@@ -5883,6 +5966,7 @@ end
 local function toggle_route()
     local R = RE4Access.route
     if not R then say("Route finder not loaded") return end
+    if RE4Access.stalk and RE4Access.stalk.toggle_off() then return end
     if R.active() and G.keep_route() then return end
     if R.active() then follow.on = false G.chase = nil R.stop() return end
     if not selected then say("Nothing selected. Use brackets to pick something.") return end
@@ -5895,6 +5979,8 @@ local function toggle_route()
         -- is now; update_chase re-routes as it moves and stops 3 m short.
         local okp, q = pcall(function() return selected.ctx:call("get_Position") end)
         if okp and q then selected.pos = { x = q.x, y = q.y, z = q.z } end
+        -- 12/22: stalk.lua keeps following it until it is dead or you stop
+        if RE4Access.stalk then RE4Access.stalk.start(selected) return end
         G.chase = { ctx = selected.ctx, at = os.clock(), goal = selected.pos }
         R.go({ name = "the enemy", pos = selected.pos })
         return
@@ -5953,6 +6039,7 @@ end
 
 -- Walking to an enemy: re-route when it moved 2 m, stop 3 m short and turn to it.
 local function update_chase(pos, now)
+    if RE4Access.stalk then RE4Access.stalk.update(pos, now) return end
     local c = G.chase
     if not c or now - c.at < 0.5 then return end
     c.at = now
@@ -6370,7 +6457,7 @@ local function update_stuck_jump(now)
     -- 10/14: coming back from another window the pause menu is still open; W
     -- does nothing and the route said "Blocked" over and over.
     if G.is_paused() then
-        if reframework:is_key_down(0x57) then
+        if RE4Access.is_down(0x57) then
             stuck_jump.psince = stuck_jump.psince or now
             if now - stuck_jump.psince > 1.2 and now - stuck_jump.said > 6 then
                 stuck_jump.said = now
@@ -6384,7 +6471,7 @@ local function update_stuck_jump(now)
     stuck_jump.psince = nil
     local pc = sdk.get_managed_singleton("chainsaw.CharacterManager"):call("getPlayerContextRef")
     local hang = pc and pc:call("get_IsTerrainAction") and pc:call("get_IsJumping")
-    local w = reframework:is_key_down(0x57)
+    local w = RE4Access.is_down(0x57)
     if hang and w then
         if not stuck_jump.since then stuck_jump.since, stuck_jump.pos = now, pos end
         local moved = math.sqrt((pos.x - stuck_jump.pos.x) ^ 2 + (pos.z - stuck_jump.pos.z) ^ 2)
@@ -6460,8 +6547,14 @@ local function update_fight_cue(now)
     if paused or not has_focus() then fight_cue.was = false return end
     local pos = G.player_pos()
     if not pos then return end
-    local v = G.fight_verdict(pos)
+    local v, list = G.fight_verdict(pos)
     local fight = v == "fight_now" or v == "fight_first"
+    -- 12/22: no fight sound for enemies that have not seen Leon, that is the time to sneak
+    if fight and RE4Access.stalk then
+        local awake = false
+        for _, e in ipairs(list) do if e.dist < 20 and RE4Access.stalk.awareness(e.ctx) ~= 0 then awake = true break end end
+        if not awake then fight = false end
+    end
     if fight and (not fight_cue.was or now - fight_cue.last > 6) then
         fight_cue.last = now
         if RE4Access.sound and G.fight_sound then RE4Access.sound("fight") end
@@ -6540,6 +6633,15 @@ local function update_state(now)
     local mc = main_camera_controller()
     if not mc then return end
     local busy = tn(mc:get_field("_BusyCameraController"))
+    -- 12/22: a loaded save takes Leon away for a moment. An old route must not live on.
+    if not G.player_pos() then
+        G.gone_at = G.gone_at or now
+        if now - G.gone_at > 0.15 and not G.gone_done then
+            G.gone_done = true
+            if RE4Access.stalk and RE4Access.stalk.active() then RE4Access.stalk.stop() end
+            if RE4Access.route and RE4Access.route.active() then RE4Access.route.stop(true) log.info("[RE4Access] route dropped: Leon is gone (load)") end
+        end
+    else G.gone_at, G.gone_done = nil, nil end
     G.cam_busy = busy   -- stained.lua: puzzle view vs walking (10/22)
     if busy ~= last_cam then last_cam, cam_since = busy, now end
     -- Announce only once the camera has stayed the same for half a second.
@@ -6573,16 +6675,37 @@ end
 -- ---------------- walking feedback ----------------
 -- While W is held: "Blocked" when Leon stops moving, distance updates and
 -- "Arrived" for the selected thing.
+-- 12/22: after loading a save the game stays frozen 10 seconds or more while the camera already
+-- says "You have control". W did nothing and the mod said "Blocked" over and over.
+G.PLAIN_PAUSE = 14693343   -- PauseManager target while Escape shows only the word "Paused"
+function G.frozen()
+    local ok, v = pcall(function() return sdk.get_managed_singleton("share.PauseManager"):get_field("_CurrentTargetPauseUpdate") end)
+    return ok and tonumber(v) or 0
+end
+G.frz = {}
 local function update_walk(now)
     if G.is_paused and G.is_paused() then return end   -- no "Blocked" while the pause menu is open
+    local fz = G.frozen()
+    if fz ~= 0 then
+        walk.anchor, walk.still_since, walk.blocked_said = nil, nil, false
+        if fz ~= G.PLAIN_PAUSE and not G.frz.said and G.player_pos() and RE4Access.is_down(0x57) then
+            G.frz.w = G.frz.w or now
+            if now - G.frz.w > 0.6 then G.frz.said = true say("The game is still loading. Let go of W, and wait until I say Leon can move.", true) end
+        end
+        G.frz.on = true
+        return
+    elseif G.frz.on then
+        if G.frz.said then say("Leon can move now.", true) end
+        G.frz = {}
+    end
     if RE4Access.menu and RE4Access.menu.item_picture then
-        if reframework:is_key_down(0x57) then RE4Access.menu.picture_block() end
+        if RE4Access.is_down(0x57) then RE4Access.menu.picture_block() end
         return
     end
     local pos = G.player_pos()
     if not pos then return end
-    local moving_key = reframework:is_key_down(0x57) or reframework:is_key_down(0x41)
-        or reframework:is_key_down(0x53) or reframework:is_key_down(0x44)
+    local moving_key = RE4Access.is_down(0x57) or RE4Access.is_down(0x41)
+        or RE4Access.is_down(0x53) or RE4Access.is_down(0x44)
     local lp = walk.last_pos
     local moved = lp and math.sqrt((pos.x - lp.x) ^ 2 + (pos.z - lp.z) ^ 2) or 0
     walk.last_pos = pos
@@ -7040,8 +7163,8 @@ local function update_prompt(now)
     local fs = G.fsearch
     if fs then fs.last_t = fs.last_t or now end
     if fs then
-        local moving = reframework:is_key_down(0x57) or reframework:is_key_down(0x41) or reframework:is_key_down(0x53)
-            or reframework:is_key_down(0x44) or reframework:is_key_down(0x4C)
+        local moving = RE4Access.is_down(0x57) or RE4Access.is_down(0x41) or RE4Access.is_down(0x53)
+            or RE4Access.is_down(0x44) or RE4Access.is_down(0x4C)
         -- a kick prompt (enemy right here, no gimmick owner) is not the one we want
         local kick = false
         if on then
@@ -8038,8 +8161,8 @@ function G.boat_hook(args)
     -- learn: a stick value that is not 0 and shows up in an argument
     if math.abs(fx) > 0.2 then
         mp.lx = math.abs(a3 - fx) < 0.001 and 3 or (math.abs(a4 - fx) < 0.001 and 4 or "field")
-        if reframework:is_key_down(0x41) then mp.a_sign = fx > 0 and 1 or -1 end
-        if reframework:is_key_down(0x44) then mp.a_sign = fx > 0 and -1 or 1 end
+        if RE4Access.is_down(0x41) then mp.a_sign = fx > 0 and 1 or -1 end
+        if RE4Access.is_down(0x44) then mp.a_sign = fx > 0 and -1 or 1 end
     end
     if math.abs(fy) > 0.2 then
         mp.ly = math.abs(a3 - fy) < 0.001 and 3 or (math.abs(a4 - fy) < 0.001 and 4 or "field")
@@ -8050,7 +8173,7 @@ function G.boat_hook(args)
         pcall(function() kd = b:call("get_KeyInputDeg") kf = tostring(b:get_field("_KeyFront")) acc = b:get_field("_FreeBoatMoveAccel") end)
         log.info(string.format("[RE4Access] boat hook: getter hits %d,", RE4Access.boat_getter_hits or 0))
         log.info(string.format("[RE4Access] boat hook: keys W%s A%s D%s keydeg %.2f keyfront %s accel %.2f speed %.2f args %.3f %.3f fields %.3f %.3f map lx %s ly %s a_sign %s auto %s",
-            tostring(reframework:is_key_down(0x57)), tostring(reframework:is_key_down(0x41)), tostring(reframework:is_key_down(0x44)), kd, kf, acc, b:get_field("_Speed"),
+            tostring(RE4Access.is_down(0x57)), tostring(RE4Access.is_down(0x41)), tostring(RE4Access.is_down(0x44)), kd, kf, acc, b:get_field("_Speed"),
             a3, a4, fx, fy, tostring(mp.lx), tostring(mp.ly), tostring(mp.a_sign), G.boat_auto and string.format("%.2f %.2f", G.boat_auto.lx, G.boat_auto.ly) or "off"))
     end
     local au = G.boat_auto
@@ -8109,7 +8232,7 @@ function G.update_boat(now)
     -- Blocked: W held, the boat hardly moves for 3 s (10/19: nose against a cave wall)
     do
         local pos = G.player_pos()
-        if pos and reframework:is_key_down(0x57) then
+        if pos and RE4Access.is_down(0x57) then
             local an = boat.anchor
             if not an or math.sqrt((pos.x - an.x) ^ 2 + (pos.z - an.z) ^ 2) > 1.5 then
                 boat.anchor = { x = pos.x, z = pos.z, at = now }
@@ -8155,7 +8278,7 @@ function G.update_boat(now)
         local pos = G.player_pos()
         local pier = boat.cur_goal and boat.pier
         local pkey = pier and string.format("%.0f,%.0f", pier.x, pier.z)
-        if reframework:is_key_down(0x53) and boat.auto_on then
+        if RE4Access.is_down(0x53) and boat.auto_on then
             boat.auto_on, boat.drive_all, boat.auto_cancel = false, false, pkey
             say("Auto drive off. You steer.", true)
         end
@@ -8338,12 +8461,12 @@ function G.update_boat(now)
         if not pier then boat.auto_on, boat.drive_all, boat.auto_cancel = false, false, nil end
         if boat.auto_hold and not fon and now - boat.auto_hold > 3 then boat.auto_hold = nil end
     end
-    local l = reframework:is_key_down(0x4C)
+    local l = RE4Access.is_down(0x4C)
     -- Turning feedback (10/20: "no clue whether it is turning or how many
     -- degrees"): while A or D is held, the degrees still to turn every 0.7 s,
     -- "Straight" when on course; with nothing picked, the compass every 45 deg.
     do
-        local turning = reframework:is_key_down(0x41) or reframework:is_key_down(0x44)
+        local turning = RE4Access.is_down(0x41) or RE4Access.is_down(0x44)
         local h, spd
         if turning then h, spd = G.boat_state() h = h or G.facing() end
         -- A/D with the boat standing still: it turns only while moving
@@ -8654,7 +8777,7 @@ function G.update_hepta(now)
         G.hepta_want = nil
         return
     end
-    if reframework:is_key_down(0x57) or reframework:is_key_down(0x41) or reframework:is_key_down(0x53) or reframework:is_key_down(0x44) then
+    if RE4Access.is_down(0x57) or RE4Access.is_down(0x41) or RE4Access.is_down(0x53) or RE4Access.is_down(0x44) then
         G.hepta_want = nil
     end
     if G.hepta_want then
@@ -8811,7 +8934,7 @@ function G.on_frame()
     end
     local shift = RE4Access.key_down(VK.SHIFT)
     -- running (Shift+W): J and Period must not flip their settings (12/21)
-    local running = shift and reframework:is_key_down(0x57)
+    local running = shift and RE4Access.is_down(0x57)
     local ok, err = pcall(function()
         -- 0.23.0 (tester 11/1): keys are silent in cutscenes and the shop, so an
         -- accidental press never talks over a subtitle.
@@ -8884,6 +9007,16 @@ end
 function G.set_yaw_sign(s) YAW_SIGN = s end
 G.face_point = face_point
 G.scan_things, G.enemies, G.cycle, G.where_am_i = scan_things, enemies, cycle, where_am_i
+G.has_focus, G.relative, G.heading_of = has_focus, relative, heading_of
+function G.get_selected() return selected end
+function G.selected_pos()
+    if not selected or not selected.pos then return nil end
+    if selected.ctx then
+        local ok, q = pcall(function() return selected.ctx:call("get_Position") end)
+        if ok and q then return { x = q.x, y = q.y, z = q.z } end
+    end
+    return selected.pos
+end
 G.describe_position = describe_position
 -- 11/9 2AM Ch8 storeroom, after the cult leader: Crimson Lantern on the floor
 -- -> the lantern statue (GmUseItem gm84_616, child "Cantera") 8 m from the
@@ -9008,7 +9141,7 @@ if STEADY_HOOK and not RE4Access.hid_hooked then
     end
     local function post_down(retval)
         local key = tls.key
-        if key and STEADY_KEYS[key] and reframework:is_key_down(key) then
+        if key and STEADY_KEYS[key] and RE4Access.is_down(key) then
             if (sdk.to_int64(retval) & 1) == 0 then RE4Access.steady_stats.forced = RE4Access.steady_stats.forced + 1 end
             return sdk.to_ptr(1)
         end
@@ -9016,7 +9149,7 @@ if STEADY_HOOK and not RE4Access.hid_hooked then
     end
     local function post_release(retval)
         local key = tls.key
-        if key and STEADY_KEYS[key] and reframework:is_key_down(key) then
+        if key and STEADY_KEYS[key] and RE4Access.is_down(key) then
             if (sdk.to_int64(retval) & 1) ~= 0 then RE4Access.steady_stats.release_blocked = RE4Access.steady_stats.release_blocked + 1 end
             return sdk.to_ptr(0)
         end
@@ -9107,7 +9240,7 @@ if RE4Access.glass_hot ~= nil and not RE4Access.glass_hot_frame then
     RE4Access.glass_hot_frame = true
     local was = false
     re.on_frame(function()
-        local down = reframework:is_key_down(0x20)
+        local down = RE4Access.is_down(0x20)
         if down and not was then
             pcall(function()
                 local pos = G.player_pos()
@@ -9653,7 +9786,7 @@ if not RE4Access.bridge_f then
     RE4Access.bridge_f = true
     local was = false
     re.on_frame(function()
-        local down = reframework:is_key_down(0x46)
+        local down = RE4Access.is_down(0x46)
         if down and not was then
             pcall(function()
                 local pos = G.player_pos()
@@ -9972,7 +10105,7 @@ if not RE4Access.crate_face then
     RE4Access.crate_face = true
     local was = false
     re.on_frame(function()
-        local down = reframework:is_key_down(0x20)
+        local down = RE4Access.is_down(0x20)
         if down and not was then
             pcall(function()
                 local pos = G.player_pos()
@@ -10334,7 +10467,7 @@ if not RE4Access.ch9_ctrl then
     RE4Access.ch9_ctrl = true
     local since
     re.on_frame(function()
-        if reframework:is_key_down(0xA2) then
+        if RE4Access.is_down(0xA2) then
             since = since or os.clock()
             if os.clock() - since > 0.8 then
                 pcall(function()
@@ -10354,7 +10487,7 @@ if not RE4Access.ch9_lever_f then
     RE4Access.ch9_lever_f = true
     local was = false
     re.on_frame(function()
-        local down = reframework:is_key_down(0x46)
+        local down = RE4Access.is_down(0x46)
         if down and not was then
             pcall(function()
                 local pos = G.player_pos()
@@ -10372,7 +10505,7 @@ if not RE4Access.ch9_f then
     RE4Access.ch9_f = true
     local was = false
     re.on_frame(function()
-        local down = reframework:is_key_down(0x46)
+        local down = RE4Access.is_down(0x46)
         if down and not was then
             pcall(function()
                 local pos = G.player_pos()
