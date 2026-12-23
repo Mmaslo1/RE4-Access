@@ -18,7 +18,7 @@ In the game: Options, Controls, Key Bindings (the mod reads this screen aloud):
 set "Ready Weapon / Aim" to L and "Attack / Fire" to K.
 
 KEYS AND HELP
-Read docs\README_KEYS_AND_HELP.txt first. Guides for hard fights are in the docs folder
+Read docs\MANUAL.txt first. Guides for hard fights are in the docs folder
 (FIGHT_GUIDE, LAKE_MONSTER_GUIDE, SIEGE_GUIDE, CHAPTER6_CHASE_GUIDE). TESTER_NOTES says what is not finished.
 Most used: N = next step, hold W to walk the route. O = objective. H = where am I.
 L = aim (locks onto enemies), K = fire, F = interact or kick, Tab = case, M = map.

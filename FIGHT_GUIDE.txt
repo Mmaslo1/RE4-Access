@@ -44,7 +44,6 @@ WHAT HELPS MOST
    - Flash Grenade: blinds every enemy near you for a few seconds. Then kick them,
      or use those seconds to climb the ladder or turn the crank.
    - Hand Grenade: kills or knocks down a group. Throw it at 3 or more enemies.
-   (Ask Claude to add a key that equips and throws them, if that is hard.)
 2. Kick instead of shooting: shoot once in the face/leg, then F when it says kick.
 3. Back up while fighting (S). Enemies in a line are easier than around you.
 4. Do not stand still near enemies. Clear them first, THEN ladder/emblem/crank.

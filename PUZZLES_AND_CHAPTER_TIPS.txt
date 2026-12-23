@@ -1,0 +1,49 @@
+PUZZLES AND CHAPTER TIPS FOR RE4 ACCESS
+This file tells you solutions and story events. The keys are in MANUAL.txt.
+
+DOG IN A BEAR TRAP (Chapter 2-3, outside the Chief's house): walk up to it (Animals category), then HOLD F down for 2 seconds. Tapping F does nothing. The freed dog comes back to help you in a big fight later.
+HOLD-F THINGS: some things need F held down for 2 seconds, not tapped (the dog trap, the outhouse toilet lid). The mod says HOLD F when this is the case.
+PEARL PENDANT (well by the Chief's manor): it hangs in a lantern over a well. Shoot the stick that holds the well lid open first, then shoot the lantern. The pendant lands on the shut lid; walk up and press F. Lantern first = it falls in the well and gets dirty (sells for much less).
+
+PUZZLES (the mod explains each one when you walk up to it; Y repeats)
+- DIAL LOCKS on cabinets: the code is a row of pictures. The clue is always in a document nearby, so read documents (F); the mod reads them aloud.
+  Press F at the lock. A and D pick a ring, W and S turn it. The mod says each picture and names the right one when a ring is right. Then press F.
+  Chief's house closet: crop, pig, baby (from the Iluminados document). The Crystal Marble is inside.
+- CRYSTAL BALL (Chief's house, upstairs, by the bedroom door): press F and choose the Crystal Marble.
+  ONE KEY: press F again at the ball. When you hear "Turning the crystal ball", press Backslash: the mod turns it for you.
+  Or do it yourself: tap D once and W once: the mod learns how the keys turn the ball.
+  It then says which key to hold ("Hold D, 100 degrees"), counts down, and says "Stop. Now hold W".
+  Near the end it says "tap" instead of "hold". "Too far" means go back with the key it says.
+  Usually three turns. "Lined up" = done. The mod slows the ball down while you turn it, so you can stop in time.
+- CHIEF'S ATTIC: the lever behind the bedroom picture is for the attic, but the ladder needs Ashley (later in the story). The mod tells you when.
+- EMBLEM STAND (hexagonal crank): Q and E turn the emblem, A flips it, F pushes it in. The mod says "It fits!".
+- CRANKS: hold F until the mod says fully turned.
+- GATE LATCHES: the bar on a wooden gate. N stands you at it: HOLD F 1 second, then hold W into the gate.
+- FALLEN SHELVES: a shortcut. Some corners are a one-way jump down; a fallen shelf is the way back out.
+  N walks you to it: HOLD F 1 second to push it over.
+- DOCUMENTS: the lists say "already read" or "not read yet". Backslash on one you already read: the mod reads it to you again (the game will not reopen wall maps). Smudged notes are missing letters in the game itself; the mod says so.
+- LADDERS: hold F 1 second. After climbing, the mod says "At the top of a ladder" or "At the bottom"; H repeats it.
+- BIRD'S NESTS: an item up high can't be reached with F. Step back 3 to 6 meters, hold L (the mod aims), K when it says fire, then F where it falls.
+  Branches can block the shot: press Backslash on the item and the mod walks you to a clear spot. After each shot it says Hit (the nest fell) or Missed.
+- CHURCH (chapter 3): the church gate, the iron bars inside, the lever, Small Key and Blue Dial are for a LATER chapter.
+  In chapter 3 the way on is the TRAPDOOR in the barn by the typewriter.
+
+STORY PLACES
+- CHURCH DOOR (Chapter 4): the door opens with two head statues placed on the emblem holder: the Apostate's Head (cave in the south of the lake) and the Blasphemer's Head (small cave in the north of the lake). Both are reached by boat. Press N and the mod leads you to the one you are missing. With both, press N at the door: the mod walks you in front of each head statue beside the door; press F there and pick a head.
+- SIEGE IN LUIS'S HOUSE ('Stand your ground', Chapter 5): heal to full before you go in. Then stand and fight about 5 minutes until a cutscene ends it: hold L, press K again and again, F after a hit to kick. Number keys: 1 handgun, 2 Flash Grenade, 3 shotgun, 4 Hand Grenade (the mod says them when the siege starts). Grenade into groups of 3, shotgun when they are on you, Tab to heal (the game pauses). Windows are optional: Wooden Planks on the table, F at a window, pick the planks, Use; N helps only when no enemy is close. Full guide: SIEGE_GUIDE.txt.
+
+- AFTER THE CHURCH INSIGNIA (Chapter 4, 'Head for the church'): the landing below the cliff near the church is a dead end. Take the boat to the Merchant's dock, west of the Boat House (in the boat: N, then Backslash, and the mod drives there). Then on foot press N: the ladder at the back of the dock (hold F to climb), past the Merchant, through a door and uphill to the Quarry, where El Gigante, a giant, ambushes you (the gates close; keep moving, shoot its face; when the parasite comes out of its back press F to climb on and cut it). After the fight N leads along the cliff path to the church front gate (the big gate, not the small side gate to the graveyard): press F at its slot, pick the Church Insignia and choose Use.
+- INSIDE THE CHURCH (Chapter 4, find Ashley): 1) Blue Dial: from the entrance take the passage on the RIGHT side to its end; it is in a cupboard there. 2) The Small Key on the table is for a locked drawer elsewhere (optional treasure). 3) Pull the lever on the wall LEFT of the altar: a stand rises with two dials and an empty slot. 4) Press F at the stand and put the Blue Dial in the slot. 5) Stained glass puzzle: each dial (red, green, blue) turns one coloured glass; line them up so the coloured light covers the cult symbol on the floor: green over the centre, red over the body, blue over what is left. Then the gate opens and Ashley is beyond it. The mod helps: at the stand N says how many degrees each glass is off (all three go back to straight, 0 degrees). While you turn, it counts down, says 'wrong way' when it gets worse, then tells you which key to hold, and says 'lined up' for each glass.
+
+- BOAT: N = where to steer. Backslash = the mod drives the whole way to the landing (S or Backslash again = you steer). Near a landing (20 m) it drives in by itself and stops where F gets you off.
+- NORTH CAVE (Blasphemer's Head): a symbol button puzzle by the landing opens a shutter. Behind it a ladder goes up to an iron gate; the head is past it. Press N and the mod leads you step by step.
+- SYMBOL BUTTON PUZZLE: Right bracket jumps to the next painted symbol not pushed yet, then press Enter to push it (the cursor then moves on by one by itself). Three painted symbols open it (north cave: 4, 6, 7).
+
+CHAPTER 7 CATAPULT FIELD: the big gate only opens to the cannon. Press N: it takes you down into the cannon tower, to a spot where you can shoot the counterweight. Hold L, press K when told; the weight drops and the cannon rises. Press N for the barred door on the way back up. Press N again to reach the cannon and hold F to take it. On the cannon the mod says Right, Left, Up or Down with the degrees left: Left and Right arrows turn, TAP Up and Down arrows to raise and lower. When it says On target, press K. It reloads in about 4 seconds if you miss. Press N: the cannon broke the first gate; walk to the second gate, and when told to stop, let go of W and press F. Press N again for the Merchant and typewriter. Buy all the healing you can at the Merchant at the start of Chapter 7: the field has no herbs near the way, and rocks hit very hard. When a catapult fires the mod says Rock coming: keep moving. L aims at the counterweight only at the shooting spot, with no enemy close.
+
+ASHLEY CARRIED OFF: the mod says Ashley is grabbed and walks you after her while you hold W. When it says Her carrier, hold L: it aims at the enemy carrying her. Press K. An enemy right on top of you comes first. If he gets away with her, the game ends.
+
+ASHLEY'S PART (Chapter 9) - LANTERN GUARD
+When an armor knight comes at Ashley from the side or behind, the mod says where:
+"Knight behind left, 4 meters. Hold L." Hold L to raise the lantern: the mod turns Ashley
+to the nearest knight so the light freezes it. Let go of L and hold it again for the next knight.

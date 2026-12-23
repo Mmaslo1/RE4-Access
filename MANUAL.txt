@@ -1,0 +1,296 @@
+RE4 ACCESS MANUAL
+Version 0.35.0. A blind accessibility mod for Resident Evil 4, the 2023 remake, on Steam.
+
+Move through this file with your screen reader's find command. The parts are:
+PART 1: INSTALLING AND UPDATING
+PART 2: YOUR FIRST MINUTES
+PART 3: THE GAME'S OWN KEYS
+PART 4: ALL MOD KEYS
+PART 5: CONTROLLER
+PART 6: THE MOD MENU
+PART 7: 3D DIRECTION SOUND
+PART 8: WHAT THE OTHER SOUNDS MEAN
+PART 9: FIGHTING
+PART 10: SNEAKING, FOLLOWING AND CROWS
+PART 11: ITEMS, SHOP AND DOCUMENTS
+PART 12: IF SOMETHING GOES WRONG
+PART 13: OTHER HELP FILES
+
+
+PART 1: INSTALLING AND UPDATING
+-------------------------------
+Close the game and run the installer, RE4Access_Setup. It finds the game by itself.
+Installing by hand from the zip: follow "01 START HERE - HOW TO INSTALL.txt" in the zip.
+Start your screen reader, then start the game from Steam. You should hear "RE4 Access loaded".
+With no screen reader running, a Windows voice speaks.
+
+Updates: when the game starts, the mod checks for a newer version. If there is one, it says so.
+Press Shift+F1 to download it. It installs after you close the game. Windows asks for
+permission: press Alt+Y. Nothing is downloaded unless you press Shift+F1.
+To turn the check off, make an empty file called REAccess_update_off.txt in the folder
+reframework\data in the game folder.
+
+To remove the mod: Windows Settings, Apps, Installed apps, RE4 Access, Uninstall.
+
+
+PART 2: YOUR FIRST MINUTES
+--------------------------
+1. KEYBOARD PLAYERS, FIRST TIME ONLY: in the game open Options, Controls, Key Bindings. The mod
+   reads this screen. Set "Ready Weapon / Aim" to L and "Attack / Fire" to K.
+   Without this you can't fight with the keyboard. Controller players can skip it.
+2. Load or start a game. Wait until the mod says that you have control.
+   Don't hold W while a save loads. That keeps the game frozen.
+3. Press N. The mod says the next step and makes a route.
+4. Hold W. The mod turns Leon along the route, and you do the walking.
+5. When the mod tells you to press F, let go of W and press F.
+6. To hear what is around you: Semicolon changes the category, the brackets move through it.
+   Shift+Backslash walks to the thing you picked.
+
+You can also stop anywhere and press Y to repeat, H for where you are, or O for your objective.
+
+
+PART 3: THE GAME'S OWN KEYS
+---------------------------
+W A S D         walk
+Shift           run
+E               crouch, or stand up
+F               pick up, open, use, climb, kick
+L               aim (after you set it in Part 2)
+K               fire (after you set it in Part 2), stealth kill
+R               reload
+Space           knife, parry, and break free when you are grabbed
+Tab             item case
+M               map
+Escape          pause menu
+Number keys     change weapon
+Some things need F held down for 1 or 2 seconds. The mod says "Hold F" then.
+
+
+PART 4: ALL MOD KEYS
+--------------------
+You can change all of these in the mod menu. The mod never uses Ctrl, Insert or Caps Lock.
+Except for repeat, they stay silent in cutscenes, in the shop and in the pause menu.
+
+FINDING YOUR WAY
+N                    Next step in the story
+Shift+N              How far the route still is, while a route runs
+J                    How far the route still is
+Period               Next turn on the route
+B                    Walk back the way you came
+O                    Your objective
+Shift+O              Map summary: places, objective, nearest typewriter and Merchant
+H                    Where am I
+Y                    Repeat the last thing the mod said
+Shift+Slash          What now: ideas for what to do here
+Shift+F2             Walk to the nearest Merchant
+Shift+F3             Walk to the nearest typewriter
+
+WHAT IS AROUND YOU
+Semicolon            Next category
+Shift+Semicolon      Previous category
+Right bracket        Next thing in the category
+Left bracket         Previous thing
+Backslash            Face the thing you picked
+Shift+Backslash      Walk there. Press it again to stop
+Comma                Next loot nearby
+F10                  Look around: size of the room, walls ahead, right, behind and left, things nearby
+F11                  Next exit
+Shift+F11            All exits
+
+FIGHTING AND LEON
+Apostrophe           Enemies around you, and whether to run or fight
+U                    Your health, then the enemy's health
+X                    Your gun and ammo
+T                    Where L aims: body, head, legs or arms
+Shift+T              The same, one back
+Equals               Your money
+
+DOCUMENTS AND REQUESTS
+Minus                Read the next document you missed
+Shift+Minus          Your requests
+F12                  Side quests: choose a request, or the main story again
+Shift+F12            The chosen request and how far you are
+
+SETTINGS
+F1                   Mod menu
+Shift+F1             Download an update
+F2                   Combat speech, full or quiet
+F3 or Shift+J        Walking reports, the distance every 10 meters
+F4 or Slash          Short or full messages
+F5 or Shift+Period   Turning: automatic, or spoken so that you turn yourself
+F6                   Fight sound
+F7                   Hit sound
+F8                   How far the lists reach: 300, 100 or 60 meters
+F9                   Explore mode, for finding the way yourself. Routes are off while it is on
+
+
+PART 5: CONTROLLER
+------------------
+Buttons are named for Xbox, with PlayStation in brackets.
+Turning the buttons on and the right stick lists were tried on a real Xbox controller. The rest
+was tested with a simulated one.
+
+TURN THE MOD'S BUTTONS ON OR OFF: press both sticks in and hold them for 2 seconds.
+
+THE GAME'S OWN BUTTONS, normal layout:
+Left stick           walk
+Right stick          turn and look around. It does not speak on its own
+LT (L2)              aim. The mod aims at the enemy for you
+RT (R2)              fire, stealth kill
+A (cross)            pick up, open, use
+B (circle)           crouch
+X (square)           reload
+Y (triangle)         item case
+LB (L1)              knife, parry
+View (Share)         map
+
+THE MOD'S BUTTONS: hold both bumpers, LB and RB, and then use:
+Right stick right    Next category
+Right stick left     Previous category
+Right stick down     Next thing in the category
+Right stick up       Previous thing
+A (cross)            Walk to the thing you picked. Again to stop
+X (square)           Face the thing you picked
+B (circle)           Where am I
+Y (triangle)         What now
+D-pad up             Next step in the story
+D-pad down           Repeat
+D-pad right          Next loot nearby
+D-pad left           Your gun and ammo
+LT (L2)              Walk back the way you came
+RT (R2)              How far the route still is
+Left stick click     Objective
+Right stick click    Health
+View (Share)         Enemies around you
+Menu (Options)       Mod menu
+
+GO TO AN ITEM: hold both bumpers. Right stick right until you hear "Items". Right stick down
+until you hear the one you want. Press A. Let go of the bumpers and push the left stick forward.
+At the item, press A without the bumpers.
+
+These have no button until you give them one in the mod menu: look around, next exit, next turn,
+map summary, money, where you aim, walk to the Merchant, walk to a typewriter, missed document.
+
+The mod's spoken hints name controller buttons while you use the controller, in English only.
+
+
+PART 6: THE MOD MENU
+--------------------
+                     KEYBOARD                 CONTROLLER
+Open                 F1                       both bumpers and Menu
+Move                 brackets                 D-pad or left stick
+Choose or change     Enter or Backslash       A
+Back                 Backspace                B
+Repeat               Y                        Y
+Close                F1 or Escape             Menu
+The game is not paused while the menu is open, unless you open it from the pause menu.
+
+1. Settings: all settings, and the direction sound.
+2. Keyboard keys: choose an action, then press the new key. If another action had that key, the
+   two swap. Keys that the game or your screen reader needs are refused. The first item is for a
+   Spanish keyboard. The last item puts the normal keys back.
+3. Controller: choose an action, then press the new button. X (square) takes a button away.
+   Here you can also change the mod button and test your buttons. The last item puts the normal
+   layout back.
+4. Say all settings.
+5. Close the menu.
+
+
+PART 7: 3D DIRECTION SOUND
+--------------------------
+Knocks that come from the side where your route or the thing you picked is.
+It is off until you turn it on. Wear headphones.
+
+TURN IT ON: open the mod menu, choose Settings, go to "Direction sound" (number 7), and choose
+it. Each time you choose it, it changes: off, quiet, medium, loud. Close the menu.
+
+WHAT YOU HEAR
+Knock on the left or right    it is on that side
+Two knocks in the middle      you are facing it
+Faster knocks                 you are closer
+A duller knock                it is behind you
+
+WHAT IT POINTS TO
+- While a route runs: the next point of the route, not the end of it.
+- With no route: the enemy you follow, or the thing you picked in a list, up to 80 meters away.
+- With no route and nothing picked it is silent.
+It is also silent while you aim, in menus, in cutscenes, and when you are right at the thing.
+
+TRY IT: stand in a quiet place. Pick a thing with Semicolon and the brackets. Don't start a
+route. Turn slowly until you hear two knocks in the middle. Then walk forward: the knocks
+get faster.
+
+
+PART 8: WHAT THE OTHER SOUNDS MEAN
+----------------------------------
+Fight sound, a low thud: an enemy is close or in your way. It is not an attack.
+Buzz: you were grabbed, are burning, or are caught in a bear trap.
+Two bell notes, high then low: you reached a spot where F is needed. Let go of W and listen.
+Click: you lost health. Off until you turn it on with F7.
+
+
+PART 9: FIGHTING
+----------------
+Hold L. The mod aims at the nearest enemy and says "Locked". Keep holding L and press K.
+On a controller, hold LT and press RT.
+Head or leg shots can stun an enemy. When the mod says it is ready, press F to kick.
+Space gets you free when you are grabbed. It is also the knife.
+With no enemy near, L can aim at a crate you picked in the list.
+The words you hear in a fight are explained in FIGHT_GUIDE.txt.
+
+
+PART 10: SNEAKING, FOLLOWING AND CROWS
+--------------------------------------
+SNEAKING
+1. Go to Enemies with Semicolon. Pick an enemy with the brackets. The mod says if it has not
+   seen you.
+2. Press Shift+Backslash. Press E to crouch. Hold W.
+3. The mod leads you behind the enemy. Let go of W when it says stop, and go on when it says go.
+4. When you hear "Stealth kill, press K now!", press K. On a controller, press RT.
+Some enemies watch the only way in. The mod says so. Then you have to fight.
+
+FOLLOWING: the same keys work for an enemy that has seen you. The mod stays with it until it is
+dead or you press Shift+Backslash again.
+
+CROWS: pick one in the Animals category. Get within 25 meters, best crouched. Hold L and press
+K when you hear "Fire". Then press Comma to find what it dropped.
+
+
+PART 11: ITEMS, SHOP AND DOCUMENTS
+----------------------------------
+- When you are close to an item, the mod says when F is on it. Then press F.
+- If you can't reach an item yet, the mod tells you why.
+- Some items open a picture, and Leon can't move. Press F to close it.
+- Money goes to your wallet, not to your case.
+- Shop: Q and E change the tab. Hold F for 1 or 2 seconds to buy. A quick tap does nothing.
+- Tune Up: W and S choose the upgrade, A and D the weapon. Hold F to upgrade.
+- Documents are read in full when you open them.
+- Options: Q and E change the tab, W and S move, A and D change a value.
+- End of a chapter: Enter is next chapter, Tab is chapter results.
+- Cutscenes in Chapters 10 to 13 have audio description. It speaks by itself.
+- Chapters 1 to 13 have been finished with the mod. Chapter 14 and later have no step-by-step
+  guidance yet.
+
+
+PART 12: IF SOMETHING GOES WRONG
+--------------------------------
+NO SPEECH: start your screen reader before the game. Run the installer again if it stays silent.
+AIM OR FIRE DOES NOTHING: do step 1 of Part 2.
+LEON DOES NOT MOVE AFTER LOADING: let go of W and wait until the mod says that he can move.
+NO ROUTES: press F9. Explore mode may be on.
+THE CONTROLLER DOES NOTHING: press both sticks in for 2 seconds. If that is silent, press F1,
+  choose Controller, then the button test. If the test is silent too, turn Steam Input off for
+  the game in Steam.
+NO DIRECTION SOUND: check that it is on, and that you have a route or have picked something.
+REPORTING A PROBLEM: tell us where you were and what you did. Send the file
+  REAccess_speech_log.txt from the game folder. It shows what the mod said.
+
+
+PART 13: OTHER HELP FILES
+-------------------------
+They are in the same folder as this manual. After the installer, that is RE4Access_docs in the
+game folder. In the zip, it is docs.
+PUZZLES_AND_CHAPTER_TIPS.txt    puzzles, and tips for places in the story. It tells you solutions
+FIGHT_GUIDE.txt                 the words you hear in a fight
+The files that start with CHAPTER, and LAKE_MONSTER, SIEGE and MENDEZ, are guides for those parts.
+They tell you what happens in the story.

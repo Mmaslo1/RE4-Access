@@ -15,7 +15,7 @@ Y = repeat. L = aim, K = fire. F = interact or kick. Tab = case. M = map.
 F1 = the mod menu: settings, your own keys, controller.
 
 All keys and the game guides are in the folder RE4Access_docs inside the game
-folder. The file README_KEYS_AND_HELP.txt can open for you when you press Finish.
+folder. The file MANUAL.txt can open for you when you press Finish.
 
 TO REMOVE THE MOD: Windows Settings, Apps, Installed apps, "RE4 Access",
 Uninstall.

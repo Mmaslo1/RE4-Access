@@ -41,8 +41,13 @@ Source: "{#Src}\third-party\*"; DestDir: "{app}\third-party"; Flags: ignoreversi
 Source: "{#Src}\docs\*"; DestDir: "{app}\RE4Access_docs"; Flags: ignoreversion recursesubdirs
 Source: "{#Src}\source\*"; DestDir: "{app}\RE4Access_docs\source"; Flags: ignoreversion recursesubdirs
 
+; 12/22: these two were replaced by MANUAL.txt
+[InstallDelete]
+Type: files; Name: "{app}\RE4Access_docs\README_KEYS_AND_HELP.txt"
+Type: files; Name: "{app}\RE4Access_docs\CONTROLLER_AND_MOD_MENU.txt"
+
 [Run]
-Filename: "notepad.exe"; Parameters: """{app}\RE4Access_docs\README_KEYS_AND_HELP.txt"""; Description: "Open the keys and help file now"; Flags: postinstall nowait skipifsilent
+Filename: "notepad.exe"; Parameters: """{app}\RE4Access_docs\MANUAL.txt"""; Description: "Open the manual now"; Flags: postinstall nowait skipifsilent
 
 [Code]
 function HasGame(Dir: String): Boolean;

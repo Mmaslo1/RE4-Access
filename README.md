@@ -24,6 +24,8 @@ Prefer copying files by hand? Download [RE4Access_Share_0.35.0.zip](https://gith
 and follow the file "01 START HERE - HOW TO INSTALL.txt" inside it.
 All downloads: the [Releases page](https://github.com/Mmaslo1/RE4-Access/releases).
 
+**Read the [manual](MANUAL.txt)** for all keys and controller buttons.
+
 ## New in 0.35.0
 - **Following an enemy** no longer stops at about 7 meters.
 - **Sneaking**: the mod leads you behind an enemy that has not seen you, warns before you step into its view, and says when to press K for the stealth kill.
@@ -50,7 +52,8 @@ Runs on [REFramework](https://github.com/praydog/REFramework) (Lua scripts in `l
 ## Files
 - `lua/` - the mod scripts (copy into the game's `reframework/autorun` folder)
 - `plugin/` - speech plugin source (`REAccessSpeech.cpp`, `build.bat`) and Prism 0.18.2 (`plugin/prism/`: `prism.dll`, headers, MPL-2.0 licence)
-- `README_KEYS_AND_HELP.txt` - all keys
+- [MANUAL.txt](MANUAL.txt) - the manual: all keys, controller buttons, the mod menu, 3D direction sound, sneaking, help with problems
+- `PUZZLES_AND_CHAPTER_TIPS.txt` - puzzle help and story tips (spoilers)
 - `INSTALL_TEMPLATE.txt` - how to install by hand
 - `installer/` - Inno Setup script for the one-click installer (`RE4Access_Setup.iss`)
 - `*_GUIDE.txt` - chapter and boss guides
