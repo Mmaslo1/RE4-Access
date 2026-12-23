@@ -1276,6 +1276,8 @@ end
 
 local function say_gun()
     local g = G.gun_info()
+    -- 12/23: silent at the title screen and in its menus, there is no Leon yet
+    if not g and (not G.state_text or tostring(G.cam_busy):find("MainMenu", 1, true)) then return end
     if not g then say("No gun equipped") return end
     local s = string.format("%s: %d of %d loaded. ", g.name, g.loaded, g.max)
     if g.spare > 0 then s = s .. g.spare .. " " .. g.ammo .. " spare."

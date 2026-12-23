@@ -4,7 +4,7 @@ A blind accessibility mod for **Resident Evil 4 (2023 remake)**, Steam PC versio
 Made by a totally blind player, built with Claude Code.
 
 ## How to install (the easy way)
-1. Download the installer: [RE4Access_Setup_0.35.1.exe](https://github.com/Mmaslo1/RE4-Access/releases/latest/download/RE4Access_Setup_0.35.1.exe).
+1. Download the installer: [RE4Access_Setup_0.35.2.exe](https://github.com/Mmaslo1/RE4-Access/releases/latest/download/RE4Access_Setup_0.35.2.exe).
    If your browser asks whether to keep the file, choose Keep.
 2. Close the game if it is running. Press Enter on the downloaded file.
 3. If Windows says "Windows protected your PC": press Tab to "More info", Enter, then Tab to "Run anyway", Enter.
@@ -20,11 +20,17 @@ If there is one it says so; press **Shift+F1** to download it. It installs by it
 
 To remove the mod: Windows Settings, Apps, Installed apps, "RE4 Access", Uninstall.
 
-Prefer copying files by hand? Download [RE4Access_Share_0.35.1.zip](https://github.com/Mmaslo1/RE4-Access/releases/latest/download/RE4Access_Share_0.35.1.zip)
+Prefer copying files by hand? Download [RE4Access_Share_0.35.2.zip](https://github.com/Mmaslo1/RE4-Access/releases/latest/download/RE4Access_Share_0.35.2.zip)
 and follow the file "01 START HERE - HOW TO INSTALL.txt" inside it.
 All downloads: the [Releases page](https://github.com/Mmaslo1/RE4-Access/releases).
 
 **Read the [manual](MANUAL.txt)** for all keys and controller buttons.
+
+## New in 0.35.2
+- **Chapter 1, the hunter's lodge**: N now leads you through all of it: the key, the basement, and the escape up to the room with the radio talk.
+- **New game fixed**: N skipped the story scenes in the lodge if you had played them before.
+- **F sound**: an optional ding when you can press F. Off by default (F1, Settings).
+- NVDA users: if speech stops when you press W or Shift, uncheck "Speech interrupt for typed characters" in NVDA's Keyboard settings.
 
 ## New in 0.35.1
 - When you pick up an item, the route to it and the direction sound stop at once.
