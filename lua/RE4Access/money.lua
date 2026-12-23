@@ -16,6 +16,7 @@ re.on_frame(function()
         -- 11/1: loading a save reads 0, then the real amount: that is not a gain
         local loading = last == 0 and (now - born < 30 or RE4Access.game and RE4Access.game.state_text ~= "In control")
         if last and ptas > last and not loading and not (RE4Access.menu and RE4Access.menu.in_shop) then
+            if G and G.item_taken then pcall(G.item_taken, nil, ptas - last) end
             RE4Access.speak("Got " .. (ptas - last) .. " pesetas. You have " .. ptas .. ".", false)
         end
         last = ptas

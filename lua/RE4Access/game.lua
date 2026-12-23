@@ -2845,7 +2845,7 @@ local function update_reach(pos, now)
                     all_items = {}
                     for _, t in ipairs(items(pos, 100000)) do all_items[t.key] = true end
                 end
-                if not all_items[key] and not (st.item == "Wrench" and not G.has_item(119219200)) then say("Picked up " .. st.item, false) G.picked_at = os.clock() end
+                if not all_items[key] and not (st.item == "Wrench" and not G.has_item(119219200)) then say("Picked up " .. st.item, false) G.picked_at = os.clock() G.item_taken(key) end
             end
             reach[key] = nil
         elseif st.gone_at then
@@ -7815,6 +7815,26 @@ function G.hole_step(pos)
             end
         end
     end
+end
+
+-- 12/22 user: "picked up the item and the sound did not stop until I took 1-2 steps". The route
+-- and the picked thing stayed on after the pickup. key = the item's key; or pesetas = the amount the
+-- wallet just got (money.lua hears that up to 3 s before the item leaves the game's list).
+function G.item_taken(key, pesetas)
+    local t = selected
+    if not t or not t.item then return false end
+    if key then
+        if t.key ~= key then return false end
+    else
+        local pos = G.player_pos()
+        if tostring(t.name) ~= "Pesetas, " .. tostring(pesetas) or not pos or not t.pos then return false end
+        if math.sqrt((t.pos.x - pos.x) ^ 2 + (t.pos.z - pos.z) ^ 2) > 2.5 then return false end
+    end
+    selected = nil
+    local R = RE4Access.route
+    if R and R.active() and R.name() == t.name then R.stop(true) end
+    log.info("[RE4Access] target taken: " .. tostring(t.name))
+    return true
 end
 
 G.gone_check_at = 0

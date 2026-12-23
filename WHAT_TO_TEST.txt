@@ -1,3 +1,6 @@
+=== 0.35.1 (12/22) ===
+1. Direction sound on, walk to an item, pick it up: does the sound stop at once? Also with money from a broken box.
+
 === 0.35.0 (12/22) - big release ===
 1. Load a save, don't touch anything: "You have control". Hold W too early: "still loading"?
 2. Pick an enemy (Semicolon, brackets), Shift+Backslash, hold W: does it follow him also far away?
