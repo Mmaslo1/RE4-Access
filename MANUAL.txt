@@ -1,5 +1,5 @@
 RE4 ACCESS MANUAL
-Version 0.35.0. A blind accessibility mod for Resident Evil 4, the 2023 remake, on Steam.
+Version 0.35.1. A blind accessibility mod for Resident Evil 4, the 2023 remake, on Steam.
 
 Move through this file with your screen reader's find command. The parts are:
 PART 1: INSTALLING AND UPDATING
