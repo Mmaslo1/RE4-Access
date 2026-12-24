@@ -101,6 +101,34 @@ function C.in_lodge()
     return o:find("taking so long", 1, true) ~= nil or o:find("hunter's lodge", 1, true) ~= nil
 end
 
+-- 12/24 live (forum: "couldn't get into the house with the shotgun, ladder not found"). The village house
+-- with the shotgun is shut until Leon walks up to its front door (a stand-in object, no door the mod
+-- lists): that starts the scene and he is inside. Before it the walking map has no way in and the mod
+-- chose the ladder at the back, which can't be climbed yet. Returns the spot in front of the door.
+function C.house_door(target, pos)
+    local q = target and target.pos
+    if G.chapter() ~= 21100 or not q or not pos then return nil end
+    local function inside(v) return v.x > 0.8 and v.x < 12 and v.z > -22.5 and v.z < -9.6 and v.y > -1.5 and v.y < 9 end
+    if not inside(q) or inside(pos) then return nil end
+    local ok, pts = pcall(RE4Access.route.nav_points, pos, V(6.5, 0.1, -12))
+    if not ok or pts then return nil end
+    local ok2, way = pcall(RE4Access.route.nav_points, pos, V(9.7, 0.1, -8.5))
+    if not ok2 or not way then return nil end
+    return { name = "the front door of the house", pos = V(9.7, 0.1, -8.5), key = "ch1_house_door", walk_point = true, dist = d2(pos, V(9.7, 0.1, -8.5)) }
+end
+
+-- 12/24 live: after the jump out of the radio room no way leads back into the lodge (the walking map
+-- has none, the player on the forum tried for two minutes to reach the Green Herb chest in there).
+function C.shut_in(q)
+    if G.chapter() ~= 21100 or not q then return false end
+    if q.x < -198 or q.x > -172 or q.z < 63 or q.z > 95 or q.y < 5 then return false end
+    if not C.objective():find("head for the lake", 1, true) then return false end
+    local p = G.player_pos()
+    if not p then return false end
+    local ok, pts = pcall(RE4Access.route.nav_points, p, V(-192.7, 10, 71))
+    return ok and not pts
+end
+
 function C.step(pos)
     local o = C.objective()
     if o:find("escape from the hunter", 1, true) then

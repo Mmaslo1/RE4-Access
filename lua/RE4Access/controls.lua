@@ -459,6 +459,8 @@ local function settings_items()
         { text = function() return "Hit sound, a click when you lose health: " .. onoff(g.hit_sound) .. "." end, act = function() g.toggle_hit_sound() end },
         { text = function() return "Direction sound, knocks from the side where your route or picked thing is: " .. (RE4Access.beacon and RE4Access.beacon.level or "off") .. "." end,
           act = function() if RE4Access.beacon then RE4Access.beacon.next_level() end end },
+        { text = function() return "Attack sound, fast knocks from the side an enemy runs at you from: " .. (RE4Access.beacon and RE4Access.beacon.attack or "off") .. "." end,
+          act = function() if RE4Access.beacon then RE4Access.beacon.next_attack_level() end end },
         { text = function() return "List range for single categories: " .. tostring(g.list_range) .. " meters." end, act = function() g.next_list_range() end },
         { text = function() local x = X() return "Explore mode, find the way yourself: " .. onoff(x and x.explore) .. "." end,
           act = function() local x = X() if x then x.set_explore(not x.explore) end end },
@@ -874,11 +876,12 @@ local function mod_words(token)
         end
     end
 end
-local VERBS = { "[Pp]ress", "[Hh]old", "[Tt]ap", "[Ll]et go of", "with", "[Uu]se" }
+local VERBS = { "[Pp]ress", "PRESS", "[Hh]old", "HOLD", "[Hh]olding", "[Tt]ap", "[Ll]et go of", "with", "[Uu]se" }
 function C.pad_words(text)
     if C.last_input ~= "pad" or C.menu_open or type(text) ~= "string" then return text end
     if RE4Access.lang and RE4Access.lang.current ~= "English" then return text end
-    local function word(tok)
+    local function word(tok, verb)
+        if tok == "I" and verb and verb:find("[Pp]ress$") then return "Y" end   -- the case; elsewhere "I" is the mod speaking
         if GAME_WORDS[tok] then return GAME_WORDS[tok] end
         if tok == "brackets" and C.pad.on then return "the mod button and the right stick" end
         return C.pad.on and mod_words(tok) or nil
@@ -886,7 +889,7 @@ function C.pad_words(text)
     text = " " .. text
     for _, v in ipairs(VERBS) do
         text = text:gsub("(%A" .. v .. ") ([%a%+]+)%f[^%a%+%-]", function(verb, tok)
-            local w = word(tok)
+            local w = word(tok, verb)
             return w and (verb .. " \1" .. w .. "\2") or nil
         end)
     end
@@ -899,6 +902,23 @@ function C.pad_words(text)
         end)
     end
     text = text:gsub("[\1\2]", ""):sub(2)
+    -- 12/24 (NVDA + controller log): F and mod keys named without a verb in front
+    for _, r in ipairs({
+        { "%f[%w]F ready", "A ready" }, { "F spot (%d+ meters?) ahead", "The place to press A is %1 ahead" },
+        { "No F yet", "No A prompt yet" }, { "No F here", "Nothing to press A for here" },
+        { "%f[%w]F is on the ", "The A button is on the " }, { "%f[%w]F stays on the ", "The A button stays on the " },
+        { "%f[%w]F is for the ", "The A button is for the " },
+    }) do text = text:gsub(r[1], r[2]) end
+    if C.pad.on then
+        text = text:gsub("Shift[%+ ](%a+)", function(k) return mod_words("Shift+" .. k) end)
+        for _, k in ipairs({ "Backslash", "Semicolon", "Comma" }) do
+            text = text:gsub("%f[%a]" .. k .. "%f[%A]", function() return mod_words(k) end)
+        end
+        for b, cid in pairs(C.pad.map) do
+            if cid == "what_now" then text = text:gsub("Question mark", "the mod button and " .. pad_spoken(b)) break end
+        end
+        text = text:gsub("^the mod button", "The mod button"):gsub("%. the mod button", ". The mod button")
+    end
     return (text:gsub("([Ll]et go of the left stick) %l+", "%1"))
 end
 local KEYBOARD_WATCH = { 0x57, 0x41, 0x53, 0x44, 0x46, 0x45, 0x4B, 0x4C, 0x20, 0x09, 0x0D, 0x1B, 0x70 }

@@ -1078,7 +1078,8 @@ function G.shorten(text)
     if type(text) ~= "string" then return text end
     local now = os.clock()
     local ok, fighting = pcall(G.in_fight)
-    if ok and fighting and text:sub(1, 1) ~= "#" then
+    -- 12/24 (forum): list lines ("Enemy, 12 meters, left. 3 of 9") became "1 enemy" in a fight
+    if ok and fighting and text:sub(1, 1) ~= "#" and not text:find("%. %d+ of %d+$") then
         for _, pat in ipairs(FIGHT_DROP) do if text:find(pat) then return "" end end
         for _, r in ipairs(FIGHT_SHORT) do text = text:gsub(r[1], r[2]) end
         -- the same words again within 4 s: skip
@@ -1138,8 +1139,33 @@ end
 -- Said when a gun clicks empty, so Leon doesn't keep fighting with an empty gun.
 local AMMO_FOR = { ["Handgun Ammo"] = "handgun", ["Shotgun Shells"] = "shotgun", ["Rifle Ammo"] = "rifle",
     ["Submachine Gun Ammo"] = "submachine gun", ["Magnum Ammo"] = "magnum", ["Bolts"] = "bolt thrower" }
+-- What to say when health is low: only tell the player to heal when there is something to heal with.
+function G.heal_words()
+    local found, read_ok
+    pcall(function()
+        local im = sdk.get_managed_singleton("chainsaw.InventoryManager")
+        local mm = sdk.get_managed_singleton("chainsaw.ItemManager"):call("get_ItemMessageManager")
+        local mg = sdk.find_type_definition("via.gui.message"):get_method("get(System.Guid)")
+        for _, e in ipairs(im:get_field("_ControllerTable"):get_field("_entries"):get_elements()) do
+            local c = e:get_field("value")
+            if c and c:get_type_definition():get_full_name() == "chainsaw.CsInventoryController" then
+                local lst = c:call("getInventoryItemList()")
+                for i = 0, lst:call("get_Count") - 1 do
+                    local item = lst:call("get_Item", i):get_field("<Item>k__BackingField")
+                    local n = RE4Access.menu.clean(mg:call(nil, mm:call("getItemNameMsgId", item:get_field("_ItemId"))))
+                    if n == "First Aid Spray" then found = n
+                    elseif not found and (n:find("Green Herb", 1, true) or n:find("^Mixed Herb") or n:find("Egg$") or n:find("Bass$")) then found = n end
+                    if n:find("Knife") or n:find("Ammo") or n:find("Herb") or n:find("Spray") then read_ok = true end   -- English names
+                end
+            end
+        end
+    end)
+    if found then return "Press I, the game pauses. Use the " .. found .. "." end
+    if read_ok then return "Nothing to heal with. Run from the enemies." end
+    return "Press I, the game pauses. Heal there."
+end
 function G.ammo_advice()
-    local loaded, spare, powder = {}, {}, 0
+    local loaded, spare, powder, res = {}, {}, 0, 0
     pcall(function()
         local im = sdk.get_managed_singleton("chainsaw.InventoryManager")
         local mm = sdk.get_managed_singleton("chainsaw.ItemManager"):call("get_ItemMessageManager")
@@ -1159,7 +1185,9 @@ function G.ammo_advice()
                     elseif AMMO_FOR[name] then
                         spare[#spare + 1] = count .. " " .. name
                     elseif name == "Gunpowder" then
-                        powder = count
+                        powder = powder + count
+                    elseif name:find("^Resources") then
+                        res = res + count
                     end
                 end
             end
@@ -1170,7 +1198,9 @@ function G.ammo_advice()
     if #loaded > 0 then s = s .. " Loaded guns: " .. table.concat(loaded, ", ") .. ". Open the case with Tab and equip one." end
     if #spare == 0 and #loaded == 0 then
         s = s .. " No ammo at all. Use the knife: hold Space and press K."
-        if powder > 0 then s = s .. " You have " .. powder .. " gunpowder for crafting ammo." end
+        if powder > 0 then
+            s = s .. " You have " .. powder .. " gunpowder" .. (res > 0 and " and " .. res .. " Resources for crafting ammo." or ", but to craft ammo you also need Resources. You have none.")
+        end
     end
     return s
 end
@@ -1594,6 +1624,10 @@ local function face_selected()
         say("This locker is already opened and empty. You took what was inside.", true)
         return
     end
+    if RE4Access.ch1 and RE4Access.ch1.shut_in and RE4Access.ch1.shut_in(selected.pos) then
+        say(selected.name .. " is inside the hunter's lodge. You left it through the window and can't go back in. Leave it, press N to go on.", true)
+        return
+    end
     if selected.go and G.container_empty_text and G.container_empty_text(selected) then
         say("This " .. selected.name:lower() .. " is already opened and empty. You took what was inside.", true)
         return
@@ -1662,7 +1696,21 @@ local function face_selected()
     if selected.face then target = selected.face end
     if not pos or not face_point(target, false, true) then say("Can't turn now") return end
     local d = describe_position(selected.pos, pos, nil)
-    say("Facing " .. selected.name .. ", " .. d)
+    local far = math.sqrt((selected.pos.x - pos.x) ^ 2 + (selected.pos.z - pos.z) ^ 2)
+    -- 12/24 (forum log): facing goes straight at the thing, also through walls; two minutes of "Blocked"
+    local between = ""
+    if far > 3 and not selected.ctx and not selected.walk_point and selected.name ~= "Door" and selected.name ~= "Gate" and not selected.shoot then
+        pcall(function()
+            local k = selected.inside and (far - 1) / far or 1   -- stop short of the chest around it
+            local p = selected.pos
+            if G.wall_before({ x = pos.x, y = pos.y + 1.2, z = pos.z },
+                { x = pos.x + (p.x - pos.x) * k, y = p.y + 0.4, z = pos.z + (p.z - pos.z) * k }) then
+                between = ". Something is in between. Shift+Backslash looks for a way round it."
+            end
+        end)
+    end
+    G.faced = { key = selected.key, at = os.clock(), warned = far < 3.6 }
+    say("Facing " .. selected.name .. ", " .. d .. between)
     -- Up in a nest or on a hook: F can't reach it, shoot it down (10/18: Rifle
     -- Ammo 7 m up, Backslash went looking for an F angle).
     if selected.shoot and selected.item then
@@ -2792,8 +2840,12 @@ local function update_reach(pos, now)
                 end
             elseif t.item and not t.inside and t.dist < 2.0 and dy < 2 and G.wall_before({ x = pos.x, y = pos.y + 1.2, z = pos.z }, { x = t.pos.x, y = t.pos.y + 0.15, z = t.pos.z }) then
                 -- Close but behind a wall (10/12: shotgun shells inside a hut, Leon outside).
+                -- 12/24 (forum log): said in the same moment as F ready for it. Wait 1 s, and not while F is offered.
+                st.wall_at = st.wall_at or os.clock()
+                if os.clock() - st.wall_at < 1 or G.prompt_active() then goto wall_wait end
                 st.said, st.walled = true, true
                 say(t.name .. " is behind a wall, " .. describe_position(t.pos, pos, G.facing()) .. ". Go around to reach it: Shift+Backslash.", false)
+                ::wall_wait::
             elseif t.item and t.inside then
                 if t.dist < 1.6 and dy < 2 then
                     st.said = true
@@ -3106,6 +3158,7 @@ function G.update_attack(pos, now)
                     local dir = f and relative(heading_of(e.pos.x - pos.x, e.pos.z - pos.z) - f) or ""
                     -- which way to dodge (10/14: "I hear lunge and have no clue how to get around it")
                     local key = dir:find("left") and "D" or dir:find("right") and "A" or dir:find("behind") and "W" or "A or D"
+                    if RE4Access.beacon and RE4Access.beacon.attack_from then RE4Access.beacon.attack_from(e.pos) end
                     if not G.combat_quiet then say("Lunge, " .. dir .. "! Dodge: " .. key .. ".", true) end
                     log.info(string.format("[RE4Access] lunge warn d=%.1f speed %.1f", e.dist, speed))
                 end
@@ -3148,6 +3201,7 @@ local function update_combat(now)
         G.is_dead = true
         if not combat.dead then
             combat.dead = true
+            combat.grabbed = false
             if RE4Access.route then RE4Access.route.stop(true) end
             if G.follow then G.follow.on = false end
             say("You died. Choose Continue to try again. After that, press N.")
@@ -3228,9 +3282,17 @@ local function update_combat(now)
             combat.hurt_step = step
             if not G.combat_quiet then say("Hurt, health " .. pct .. " percent", false) end
         end
-        if pct <= 35 and not combat.low_said then
+        if pct < 1 then   -- about to be "You died"
+        elseif pct <= 35 and not combat.low_said then
             combat.low_said = true
-            say("Health low. Press I and heal with a herb.", false)
+            combat.low_step = pct <= 10 and 2 or pct <= 20 and 1 or 0
+            combat.low_at = now
+            say("Health low, " .. pct .. " percent. " .. G.heal_words(), true)
+        elseif (pct <= 10 and (combat.low_step or 0) < 2) or (pct <= 20 and (combat.low_step or 0) < 1) then
+            -- 12/24 (forum log): 33, 8, 3 percent, dead; only the first one had a word about healing
+            combat.low_step = pct <= 10 and 2 or 1
+            combat.low_at = now
+            say("Health " .. pct .. " percent. " .. G.heal_words(), true)
         end
     end
     -- Low health: remind every 60 s while under 35 percent, at most 3 times
@@ -3240,7 +3302,7 @@ local function update_combat(now)
         say("Health " .. pct .. " percent. Heal now: press I, then the herb or spray.", false)  -- 10/19: I opens the case, Tab does nothing
     end
     if pct <= 35 and not combat.low_at then combat.low_at = now end
-    if pct > 50 then combat.low_said, combat.low_at, combat.low_n = false, nil, 0 end
+    if pct > 50 then combat.low_said, combat.low_at, combat.low_n, combat.low_step = false, nil, 0, 0 end
     -- Grabbed by a villager (enemy context get_IsConstOnGrapple, live-seen 10/12):
     -- the grab drains health fast; the knife frees Leon.
     pcall(function()
@@ -4296,6 +4358,8 @@ local function aim_lock_frame(now)
         -- 11/2: L tapped with K: the gun was not up yet, no shot, no word. L must stay down.
         if G.on_cannon then
             -- 11/2: K fires the cannon; the gun hints are wrong here.
+        elseif G.is_dead then
+            -- nothing to aim at on the death screen
         elseif l_down and not shoot_ok and now - (aim.l_since or now) < (RE4Access.grenade_in_hand and 3.0 or 1.0) then
             if now - (aim.notready_at or -10) > 2 then
                 aim.notready_at = now
@@ -5576,7 +5640,8 @@ local function next_step()
                 -- objective than you are, not much of a detour, not used yet.
                 local best_d
                 for _, w in ipairs(waypoints(pos, 60)) do
-                    if w.dist > 5 and not follow.used[w.key] and math.abs(w.pos.y - pos.y) < 8 then
+                    if w.dist > 5 and not follow.used[w.key] and math.abs(w.pos.y - pos.y) < 8
+                        and not (RE4Access.ch1 and RE4Access.ch1.shut_in and RE4Access.ch1.shut_in(w.pos)) then
                         local to_obj = math.sqrt((op.x - w.pos.x) ^ 2 + (op.z - w.pos.z) ^ 2)
                         local detour = w.dist + to_obj - d_obj
                         if to_obj < d_obj - 2 and detour < 20 and (not best_d or w.dist < best_d) then
@@ -7116,6 +7181,24 @@ local function update_prompt(now)
     -- looking through binoculars: no F talk (10/19: "Finding the F angle" as the view opened)
     if G.bino_active then G.fsearch = nil want = nil prompt.check_at = nil prompt.on = on return end
     if RE4Access.fsound then pcall(RE4Access.fsound.update, on, now) end   -- 12/23: optional ding
+    -- 12/24 (forum): the 3 m warning came only on routes, never after facing a thing and walking
+    -- up to it yourself. With the F sound on it comes there too, once per facing.
+    local fc = G.faced
+    if fc and not fc.warned and RE4Access.fsound and RE4Access.fsound.on then
+        if not selected or selected.key ~= fc.key or selected.ctx or selected.walk_point or selected.shoot or now - fc.at > 60 then G.faced = nil
+        elseif RE4Access.is_down(0x57) and not (RE4Access.route and RE4Access.route.active()) and not G.in_fight() then
+            local p = G.player_pos()
+            local d = p and math.sqrt((selected.pos.x - p.x) ^ 2 + (selected.pos.z - p.z) ^ 2) or 99
+            if d < 3.5 and math.abs(selected.pos.y - p.y) < 2.2 then
+                fc.warned = true
+                if d > 1.2 and not on then
+                    RE4Access.sound("stopf")
+                    say("Slow down, let go of W. F spot " .. math.max(1, math.floor(d + 0.5)) .. " meters ahead.", true)
+                    log.info(string.format("[RE4Access] F spot near warning (facing) %.1f m: %s", d, tostring(selected.name)))
+                end
+            end
+        end
+    end
     -- F just went away, most likely because it was pressed: wait before searching
     if prompt.on and not on then prompt.off_at = now end
     -- 11/1: no turning toward an old F target during the chase
@@ -7911,12 +7994,15 @@ function G.check_selected_gone(now)
         return selected.go:call("getComponent(System.Type)", sdk.typeof("chainsaw.DropItem")):get_field("_Routine")
     end)
     if ok and (r == 7 or r == 8) then
-        local name = selected.name
+        local name, gone_pos = selected.name, selected.pos
         selected = nil
         if RE4Access.route and RE4Access.route.active() then pcall(RE4Access.route.stop, true) end
         -- just picked up by you: "Picked up" was already said (10/20: the extra
         -- "already picked up" right after made the user think it failed)
-        if os.clock() - (G.picked_at or -100) > 5 then
+        -- 12/24: right beside it = you are taking it now; "Picked up" follows by itself
+        local here = false
+        pcall(function() local p = G.player_pos() here = (p.x - gone_pos.x) ^ 2 + (p.z - gone_pos.z) ^ 2 < 9 end)
+        if not here and os.clock() - (G.picked_at or -100) > 5 then
             say(tostring(name) .. " is already picked up. You took it before.", true)
         end
     end

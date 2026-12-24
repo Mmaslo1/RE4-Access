@@ -1,7 +1,7 @@
 -- RE4 Access - blind accessibility mod for Resident Evil 4 (2023)
 -- Speech goes through the REAccessSpeech plugin (reframework\plugins\REAccessSpeech.dll).
 
-local VERSION = "0.35.3"
+local VERSION = "0.35.4"
 local SPEECH_FILE = "REAccess_speech.txt"   -- inside reframework\data
 local KEEP = 30                              -- recent messages kept in the file
 
@@ -50,6 +50,7 @@ local function speak_tracked(text, interrupt)
     if text and RE4Access and RE4Access.menu and RE4Access.menu.is_junk and RE4Access.menu.is_junk(text) then
         log.info("[RE4Access] junk text not spoken: " .. tostring(text):sub(1, 80)) return
     end
+    if text then text = tostring(text):gsub("{%d+} CP:? ?", "") end   -- 12/24: "{0} CP: Knife Basics"
     if RE4Access and RE4Access.speak_hold then interrupt = false end
     if interrupt and text and tostring(text):sub(1, 1) ~= "#" and protected_now(text) then interrupt = false end
     if RE4Access and RE4Access.controls and RE4Access.controls.pad_words then

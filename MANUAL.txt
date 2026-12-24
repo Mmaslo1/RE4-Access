@@ -1,5 +1,5 @@
 RE4 ACCESS MANUAL
-Version 0.35.3. A blind accessibility mod for Resident Evil 4, the 2023 remake, on Steam.
+Version 0.35.4. A blind accessibility mod for Resident Evil 4, the 2023 remake, on Steam.
 
 Move through this file with your screen reader's find command. The parts are:
 PART 1: INSTALLING AND UPDATING
@@ -224,6 +224,9 @@ get faster.
 PART 8: WHAT THE OTHER SOUNDS MEAN
 ----------------------------------
 Fight sound, a low thud: an enemy is close or in your way. It is not an attack.
+Attack sound, very fast knocks for a moment: an enemy runs at you from that side. A duller sound
+means behind you. It is off until you turn it on: mod menu, Settings, "Attack sound" (number 8).
+Each time you choose it, it changes: off, quiet, medium, loud. Wear headphones.
 Buzz: you were grabbed, are burning, or are caught in a bear trap.
 Two bell notes, high then low: you reached a spot where F is needed. Let go of W and listen.
 Click: you lost health. Off until you turn it on with F7.

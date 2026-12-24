@@ -39,13 +39,39 @@ function B.target(pos)
     return t, d
 end
 
+-- 12/24 attack sound (forum: words are too slow when five enemies close in). The same knocks, very
+-- fast, for 0.7 s from the side an enemy runs at you from. OFF by default, its own setting.
+local ASET = "REAccess_attacksound_set.txt"
+B.attack = (fs.read(ASET) or ""):match("%a+") or "off"
+if not VOL[B.attack] then B.attack = "off" end
+function B.next_attack_level()
+    local i = 1
+    for k, v in ipairs(B.LEVELS) do if v == B.attack then i = k end end
+    B.attack = B.LEVELS[i % #B.LEVELS + 1]
+    pcall(fs.write, ASET, B.attack)
+    if B.attack == "off" then say("Attack sound off.")
+    else say("Attack sound " .. B.attack .. ". Fast knocks from the side an enemy runs at you from. Duller means behind you.") end
+end
+local foe   -- { pos =, till = }
+function B.attack_from(p)
+    if B.attack ~= "off" then foe = { pos = { x = p.x, z = p.z }, till = os.clock() + 0.7 } end
+end
+
 local at = 0
 re.on_frame(function()
-    if RE4Access.beacon ~= B or B.level == "off" then return end
+    if RE4Access.beacon ~= B or B.level == "off" and not foe then return end
     local now = os.clock()
     if now - at < 0.1 then return end
     at = now
     local G = RE4Access.game
+    if foe then
+        if now > foe.till or not G or G.is_dead then foe = nil return end
+        local pos, f = G.player_pos(), G.facing()
+        if not pos or not f then return end
+        local h = math.deg(math.atan(foe.pos.x - pos.x, foe.pos.z - pos.z))
+        fs.write(FILE, string.format("%.0f %.1f %.2f END\n", -((h - f + 540) % 360 - 180), 1.0, VOL[B.attack]))
+        return
+    end
     if not G or G.state_text ~= "In control" or G.is_dead or RE4Access.controls and RE4Access.controls.menu_open then return end
     local okp, paused = pcall(G.is_paused)
     if okp and paused or G.aim_held() or RE4Access.menu and RE4Access.menu.item_picture then return end

@@ -505,6 +505,11 @@ local function command_update(go)
             local how = (okc and can == false) and (" You're missing an ingredient. " .. (needs or ""))
                 or (" " .. (needs and (needs .. " ") or "") .. "Hold Enter for about 2 seconds to craft.")
             text = text:gsub("%.+$", "")
+            -- 12/24: "Handgun Ammo x15: 0: 1: +: 5": the picture numbers, said in words by needs
+            if needs then
+                local n = 1
+                while n > 0 do text, n = text:gsub(":%s*[%d%+]+%s*$", "") end
+            end
             if text ~= "" then RE4Access.speak(text .. "." .. how, true) end
         end
         return true

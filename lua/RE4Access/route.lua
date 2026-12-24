@@ -463,7 +463,129 @@ local function ladder_ready(pos, a, now)
     return now - a.close_at > 6
 end
 
+-- 12/24 (forum: led straight into villagers). In a fight, every 1.5 s: does the next 14 m of the
+-- route pass within 1.8 m of an enemy? Then try going round by a side point; the way with the fewest
+-- enemies on it wins, at most 20 m longer. Same goal, same words. No way round = the route stays.
+local function foes_on(pts, from_i, pos, foes, far)
+    local n, done, prev = 0, {}, pos
+    local left = far
+    for i = from_i, #pts do
+        local b = pts[i]
+        for k, e in ipairs(foes) do
+            if not done[k] and math.abs(e.pos.y - (b.y or pos.y)) < 2 then
+                local dx, dz = b.x - prev.x, b.z - prev.z
+                local l2 = dx * dx + dz * dz
+                local t = l2 > 0 and math.max(0, math.min(1, ((e.pos.x - prev.x) * dx + (e.pos.z - prev.z) * dz) / l2)) or 0
+                -- one that stands right beside Leon now is not "on the way" unless he walks toward it
+                if (prev.x + dx * t - e.pos.x) ^ 2 + (prev.z + dz * t - e.pos.z) ^ 2 < 3.24 and not (prev == pos and t == 0) then done[k] = true n = n + 1 end
+            end
+        end
+        left = left - dist2d(prev, b)
+        if left <= 0 then break end
+        prev = b
+    end
+    return n
+end
+R.foes_on = foes_on
+-- A walking-map query takes about 20 ms in the village (live 12/24: 48 of them at once froze the game
+-- for 0.6 s), so this runs as a coroutine: at most one query per frame, 6 in all, straight legs by rays.
+local function foe_search(pos, pts, ci)
+    local G = RE4Access.game
+    local foes = G.enemies(pos, 16)
+    if #foes == 0 then return end
+    local hits = foes_on(pts, math.min(#pts, ci + 1), pos, foes, 14)
+    if hits == 0 then return end
+    local goal, old = pts[#pts], dist2d(pos, pts[math.min(#pts, ci + 1)])
+    for i = ci + 2, #pts do old = old + dist2d(pts[i], pts[i - 1]) end
+    local cands = {}
+    for _, r in ipairs({ 4, 7 }) do
+        for k = 0, 11 do
+            local an = k * math.pi / 6
+            local cx, cz = pos.x + math.cos(an) * r, pos.z + math.sin(an) * r
+            local okg, g = pcall(R.cast, cx, pos.y + 1.5, cz, cx, pos.y - 1.5, cz)
+            if okg and g and math.abs(g.y - pos.y) < 1 then
+                local q = { x = cx, y = g.y, z = cz }
+                local h = foes_on({ q }, 1, pos, foes, 14)
+                if h < hits and not wall_between(pos.x, pos.y, pos.z, q.x, q.y, q.z) then
+                    cands[#cands + 1] = { q = q, s = h * 15 + r + dist2d(q, goal) }
+                end
+            end
+        end
+        coroutine.yield()
+    end
+    table.sort(cands, function(a, b) return a.s < b.s end)
+    local best, bs, bh
+    for n = 1, math.min(6, #cands) do
+        local q = cands[n].q
+        local ok2, p2, t2 = pcall(R.nav_points, q, goal)
+        if ok2 and p2 and #p2 > 0 and dist2d(p2[#p2], goal) < 1.5 then
+            local len = dist2d(pos, q) + t2
+            local all = { { x = pos.x, y = pos.y, z = pos.z } }
+            for _, v in ipairs(p2) do all[#all + 1] = v end
+            local h = foes_on(all, 2, pos, foes, 16)
+            if len < old + 20 and h < hits and (not bs or h * 15 + len < bs) then
+                local _, l = R._split_at_link(all)
+                if not l and not R.path_hits_stuck(all) then best, bs, bh = all, h * 15 + len, h end
+            end
+        end
+        if bh == 0 then break end
+        coroutine.yield()
+    end
+    return best, hits, bh
+end
+local function dodge_foes(pos, now)
+    local job = route.foe_job
+    if not job then
+        if route.fixed or route.waiting or (route.lasers and #route.lasers > 0) or now - (route.foe_at or -10) < 3 then return end
+        route.foe_at = now
+        if RE4Access.game.aim_held() or RE4Access.stalk and RE4Access.stalk.active() or not RE4Access.game.in_fight() then return end
+        if dist2d(route.points[#route.points], pos) < 3 then return end
+        job = { co = coroutine.create(foe_search), pts = route.points, pos = { x = pos.x, y = pos.y, z = pos.z } }
+        route.foe_job = job
+    end
+    local ok, new, was, is = coroutine.resume(job.co, job.pos, job.pts, route.idx or 1)
+    if ok and coroutine.status(job.co) ~= "dead" then return end
+    route.foe_job, route.foe_at = nil, now
+    if not ok then log.info("[RE4Access] foe detour error: " .. tostring(new)) return end
+    -- planned for another route, or Leon was moved away meanwhile
+    if not new or job.pts ~= route.points or dist2d(job.pos, pos) > 2.5 then return end
+    local goal = route.points[#route.points]
+    if dist2d(new[#new], goal) > 0.2 then new[#new + 1] = goal end
+    local okt, safe = pcall(R.avoid_traps, new)
+    route.points, route.idx = okt and safe or new, 1
+    R.last_route = route.points
+    log.info(string.format("[RE4Access] route round enemies: %d on the way, now %d, %d points", was, is, #new))
+end
+
+-- 12/24 live, lodge front door (the forum player lost 30 s there too): the point put in front of a door
+-- lay 0.6 m BEHIND the route point before it. Leon swung round between the two for a minute. A short
+-- step back in a route is never wanted: drop the point that causes it.
+local function no_backsteps(pts)
+    local n, i = 0, 2
+    while i < #pts do
+        local p0, p1, p2 = pts[i - 1], pts[i], pts[i + 1]
+        local ax, az, bx, bz = p1.x - p0.x, p1.z - p0.z, p2.x - p1.x, p2.z - p1.z
+        local la, lb = math.sqrt(ax * ax + az * az), math.sqrt(bx * bx + bz * bz)
+        if la > 0.05 and lb > 0.05 and math.min(la, lb) < 1.2 and (ax * bx + az * bz) / (la * lb) < -0.5
+            and not (p1.trap or p1.away or p1.crouch) and math.abs((p2.y or 0) - (p0.y or 0)) < 0.8
+            and not wall_between(p0.x, p0.y, p0.z, p2.x, p2.y, p2.z) then
+            table.remove(pts, i)
+            n = n + 1
+            if i > 2 then i = i - 1 end
+        else i = i + 1 end
+    end
+    return n
+end
+R.no_backsteps = no_backsteps
+
 local function follow(pos, now)
+    dodge_foes(pos, now)
+    if not route.fixed and route.clean ~= route.points then
+        route.clean = route.points
+        local ok, n = pcall(no_backsteps, route.points)
+        if not ok then log.info("[RE4Access] no_backsteps error: " .. tostring(n))
+        elseif n > 0 then log.info("[RE4Access] " .. n .. " backward route points dropped") route.idx = 1 end
+    end
     local a = route.action
     if a and a.kind == "ladder" and not route.waiting and dist2d(a.entry, pos) < 5 and math.abs(a.entry.y - pos.y) < 1.5 then ladder_spot(pos, a) end
     local pts = route.points
@@ -512,6 +634,28 @@ local function follow(pos, now)
             R.replan(pos, "No jump here. Finding the way around")
             return
         end
+        -- 12/24 (forum, village house with the shotgun): a ladder that is not up yet. Standing at it
+        -- 10 s without the game offering F: leave it out for 3 minutes and look for another way.
+        if a.kind == "ladder" and route.wait_since then
+            local busy = false
+            pcall(function()
+                local GG = RE4Access.game
+                busy = GG.prompt_active() or GG.aim_held() or #GG.enemies(pos, 4) > 0
+            end)
+            -- only while he stands at it: a long climb is no broken ladder
+            if busy or dist2d(pos, a.entry) > 1.3 or math.abs(pos.y - a.entry.y) > 0.6 then route.wait_since = now end
+            if now - route.wait_since > 10 then
+                local bad = { x = a.face.x, y = a.face.y, z = a.face.z, t = now }
+                R.bad_ladders[#R.bad_ladders + 1] = bad
+                log.info(string.format("[RE4Access] ladder without F left out (%.2f,%.2f,%.2f)", bad.x, bad.y, bad.z))
+                R.replan(pos, "This ladder can't be used now. Finding another way")
+                if route and route.action and route.action.kind == "ladder" and dist2d(route.action.entry, a.entry) < 1.5 then
+                    route = nil
+                    say("No other way found. Pick a door of the building instead.", false)
+                end
+                return
+            end
+        end
         -- repeat the F reminder at most twice (10/18: "Ladder. Press F to climb
         -- down" every 12 s while the user stood reading at the barn trapdoor)
         if now - route.prompt_at > 12 and (route.prompt_n or 0) < 2 then
@@ -547,13 +691,24 @@ local function follow(pos, now)
     -- once Leon was ON the spot (0.45 m for picked things), and a running Leon
     -- that passed beside it never "arrived" at all. On N routes: warn 3.5 m before,
     -- and if he passes it, say so and that it is behind him.
-    if (R.story or RE4Access.fsound and RE4Access.fsound.on) and ci >= #pts - 1 then
+    -- 12/24 (forum: "sometimes right in time, sometimes no sound"): it waited for the last two route
+    -- points, which can be only 1 m apart. Now the walking distance that is left counts.
+    local left_m = ci < #pts and dist2d(pos, pts[ci + 1]) or dist2d(pos, pts[#pts])
+    for i = ci + 2, #pts do left_m = left_m + dist2d(pts[i], pts[i - 1]) if left_m > 5 then break end end
+    if (R.story or RE4Access.fsound and RE4Access.fsound.on) and (ci >= #pts - 1 or left_m < 4.5) then
         local nm = tostring(route.name)
-        local needs_f = (a and tostring(a.text):find("F")) or (not a and (route.face_target or route.crate
+        -- a stop with its own words and no F in them (the corner before the stairs) is no F spot
+        local own_f = not route.after_text or tostring(route.after_text):find("%f[%w]F%f[^%w]")
+        local needs_f = (a and tostring(a.text):find("%f[%w]F%f[^%w]")) or (not a and ((route.face_target and own_f) or route.beside or route.crate
             or nm == "the crank" or nm:find("to kick it", 1, true) or nm:find("shutter", 1, true) or nm == "the other door"))
         if needs_f then
             local d = dist2d(pts[#pts], pos)
-            if not route.near_warned and d < 3.5 and d > 1.2 then
+            -- the game offers F here already: "slow down" after the ding came too late
+            if not route.near_warned and d < 2.2 then
+                local okp, on = pcall(RE4Access.game.prompt_active)
+                if okp and on then route.near_warned = true end
+            end
+            if not route.near_warned and d < 3.5 and d > 1.2 and math.abs((pts[#pts].y or pos.y) - pos.y) < 2.5 then
                 route.near_warned = true
                 if RE4Access.sound then RE4Access.sound("stopf") end
                 say("Slow down, let go of W. F spot " .. math.max(1, math.floor(d + 0.5)) .. " meters ahead.", true)
@@ -622,7 +777,8 @@ local function follow(pos, now)
     -- goal (10/14 5:56PM: 'Arrived at Crank stand' 1 m from a drop, 58 m away).
     -- A spot picked so only one thing is in F reach needs the exact spot too
     -- (10/15: stopped 1.1 m short of the Red Herb spot, F kept going to the typewriter).
-    local goal_r = route.face_target and 0.45 or GOAL_RADIUS
+    local face_t = route.face_target or route.beside
+    local goal_r = route.face_target and 0.45 or route.beside and 0.6 or GOAL_RADIUS
     if not a and same_floor and dist2d(pts[#pts], pos) < goal_r then
         if route.partial then
             local goal, name = route.goal, route.name
@@ -635,7 +791,7 @@ local function follow(pos, now)
         end
         local name = route.name
         local route_crate = route.crate
-        local route_face = route.face_target
+        local route_face = face_t
         local route_after = route.after_text
         route = nil
         -- At a shooting spot: stop there (10/12: arrived at the bird's nest spot,
@@ -1209,6 +1365,13 @@ end
 -- entry and exit point; a route is: walk to the entry, F, then plan again from
 -- the exit. Up to two connectors are chained (e.g. window, then ladder down).
 local CONN_RANGE = 45
+R.bad_ladders = R.bad_ladders or {}
+local function is_bad_ladder(p)
+    for _, b in ipairs(R.bad_ladders) do
+        if os.clock() - b.t < 180 and dist2d(b, p) < 0.5 and math.abs(b.y - p.y) < 1 then return true end
+    end
+    return false
+end
 local function connectors(near)
     local out = {}
     local gm = sdk.get_managed_singleton("chainsaw.GimmickManager")
@@ -1236,7 +1399,7 @@ local function connectors(near)
                 return
             end
             local l = go:call("getComponent(System.Type)", t_lad)
-            if l then
+            if l and not is_bad_ladder(gp) then
                 local top
                 local ch = tr:call("get_Child")
                 while ch do
@@ -1872,6 +2035,28 @@ local function avoid_traps(pts)
 end
 R.avoid_traps = avoid_traps
 
+function R.nav_beside(from, goal)
+    local best, bt, bq
+    for _, r in ipairs({ 0.7, 1.1 }) do
+        for k = 0, 7 do
+            local an = k * math.pi / 4
+            local x, z = goal.x + math.cos(an) * r, goal.z + math.sin(an) * r
+            local okw, wall = pcall(R.cast, x, goal.y + 0.05, z, goal.x + (x - goal.x) * 0.4, goal.y + 0.05, goal.z + (z - goal.z) * 0.4)
+            local okf, fl = pcall(R.cast, x, goal.y + 0.05, z, x, goal.y - 2.2, z)
+            if okw and not wall and okf and fl then
+                local q = { x = x, y = fl.y, z = z }
+                local ok, p, t = pcall(R.nav_points, from, q)
+                if ok and p and #p > 1 and (not bt or t < bt) then
+                    local m = p[#p - 1]
+                    if math.abs(m.y - q.y) < 1.2 and dist2d(p[#p], q) < 0.5 then best, bt, bq = p, t, q end
+                end
+            end
+        end
+        if best then break end
+    end
+    return best, bt, bq
+end
+
 function nav_route(from, goal, name, quiet)
     -- Standing at the top (or foot) of a ladder and the goal is on the other
     -- level: use the ladder. 10/14: the Valley entrance lookout platform (Continue
@@ -1924,6 +2109,13 @@ function nav_route(from, goal, name, quiet)
                 end
             end
         end
+    end
+    -- 12/24 live (forum: the shotgun W-870 hangs on a wall; "ladder", though the stairs inside lead to it):
+    -- no path ends at a thing on a wall. Take the floor in front of it, seen from the thing itself.
+    local stand
+    if not pts then
+        pts, total, stand = R.nav_beside(from, goal)
+        if pts then log.info(string.format("[RE4Access] no path to the thing itself, standing at (%.1f,%.1f,%.1f), %.1f m", stand.x, stand.y, stand.z, total)) end
     end
     -- The navmesh runs through gates the story keeps shut (10/14: factory iron
     -- bars): such a path is no path.
@@ -2085,7 +2277,7 @@ function nav_route(from, goal, name, quiet)
     end
     pts = R.dezigzag(pts)
     do local okf, fp = pcall(R.fix_corners, pts) if okf and fp then pts = fp end end
-    route = { points = pts, goal = goal, name = name, idx = 1, partial = partial, lasers = lasers }
+    route = { points = pts, goal = goal, name = name, idx = 1, partial = partial, lasers = lasers, beside = stand and not partial and goal or nil }
     R.last_route = pts
     log.info(string.format("[RE4Access] nav route: %.1f m, %d points, %d lasers, to %s", total, #pts, #lasers, tostring(name)))
     pcall(function()
@@ -2300,6 +2492,24 @@ function R.go(target)
         RE4Access.game.boat_kick()
         return
     end
+    if target.pos and RE4Access.ch1 and RE4Access.ch1.shut_in then
+        local oks, shut = pcall(RE4Access.ch1.shut_in, target.pos)
+        if oks and shut then
+            say(tostring(target.name) .. " is inside the hunter's lodge. You left it through the window and can't go back in. Leave it, press N to go on.", true)
+            return
+        end
+    end
+    if target.key ~= "ch1_house_door" and RE4Access.ch1 and RE4Access.ch1.house_door then
+        local okh, door = pcall(RE4Access.ch1.house_door, target, pos)
+        if okh and door then
+            log.info("[RE4Access] house still shut: to its front door first")
+            say(tostring(target.name) .. " is in a closed house. I lead you to its front door. Keep holding W there, a scene starts and you are inside. After it, press Shift+Backslash again.", true)
+            RE4Access.route_quiet = true
+            pcall(R.go, door)
+            RE4Access.route_quiet = nil
+            return
+        end
+    end
     R.blocked_world = {}
     -- 12/22: a laser turret picked in the Traps list: walk to the spot behind it, where F works.
     if target.name == "Laser Turret" and not target.latch and RE4Access.lasers then
@@ -2400,7 +2610,7 @@ function R.go(target)
         local fname = target.fname or "Gate latch"
         if dist2d(goal, from) < 0.5 then
             pcall(RE4Access.game.face_item, target.face)
-            say("The " .. (target.spoken or "gate latch") .. " is in front of you. " .. after, true)
+            say("The " .. tostring(target.spoken or "gate latch"):gsub("^an? ", "") .. " is in front of you. " .. after, true)
             if not target.shoot_spot then pcall(RE4Access.game.want_f, { pos = target.face, name = fname, go = target.go }) end
             return
         end
@@ -2870,6 +3080,25 @@ function R.on_blocked(pos)
     -- the route bumped into the trap guard and said "Blocked, finding another way"
     -- 5 times). Shoot it shut first.
     if R.trap_block(pos) then return end
+    -- 12/24 (forum: routes "bug out" when enemies are near): an enemy's body in the way was
+    -- remembered as a wall for 3 minutes and the route went somewhere else. Keep the route, say it.
+    do
+        local f, foe = RE4Access.game.facing(), nil
+        pcall(function()
+            for _, e in ipairs(RE4Access.game.enemies(pos, 1.8)) do
+                local h = math.deg(math.atan(e.pos.x - pos.x, e.pos.z - pos.z))
+                if math.abs(e.pos.y - pos.y) < 1.5 and (not f or math.abs((h - f + 540) % 360 - 180) < 70) then foe = e break end
+            end
+        end)
+        if foe then
+            if os.clock() - (R.foe_said or -10) > 4 then
+                R.foe_said = os.clock()
+                say("An enemy blocks your way. Hold Space and press K, or hold L and press K.", true)
+                log.info("[RE4Access] blocked by an enemy, route kept")
+            end
+            return
+        end
+    end
     -- First bump: probably a cut corner. Steer exactly along the route for 4 s.
     local now = os.clock()
     -- 12/22 Ch2 typewriter: the first route point was 0.7 m away on the other side of a desk the
