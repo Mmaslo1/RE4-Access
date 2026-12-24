@@ -1546,13 +1546,44 @@ end
 
 local t_bomb = sdk.typeof("chainsaw.GmSensorBomb")
 
--- A trap that hasn't gone off yet (GimmickContext hasDoneForMap turns true when a
--- bear trap snaps or a bomb explodes).
+-- Bear traps, 12/24 (forum: "Caught" beside a trap he was not in, later no warning for the same trap).
+-- GmLegHoldTrap (states from gvendony's notes, MIT): _Routine 3 = snapped shut, _Routine 4 or
+-- get_IsHide = asleep, put there by a later event. hasDoneForMap alone is not enough: it is believed
+-- only for a trap that was seen open before, or whose routine says shut.
+G.trap_hist = {}
+G.trap_told = {}   -- traps whose snapping was already told (caught in it, or shot)
+function G.trap_state(go)
+    local done, r, hide, comp = false, nil, nil, nil
+    pcall(function() done = go:call("getComponent(System.Type)", sdk.typeof("chainsaw.GimmickCore")):call("get_Context"):call("hasDoneForMap") == true end)
+    pcall(function() comp = go:call("getComponent(System.Type)", sdk.typeof("chainsaw.GmLegHoldTrap")) end)
+    if not comp then return done and "shut" or "open" end          -- tripwire bombs
+    pcall(function() r = tonumber(comp:get_field("_Routine")) end)
+    pcall(function() hide = comp:call("get_IsHide") end)
+    local now, k = os.clock(), tostring(go:get_address())
+    local h = G.trap_hist[k]
+    if not h then h = { first = now } G.trap_hist[k] = h end
+    local st
+    if r == 3 then st = "shut"
+    elseif hide == true or r == 4 then st = "hidden"
+    elseif not done then st = "open" h.open_seen = true
+    elseif r == nil or h.open_seen or now - h.first < 1 then st = "shut"
+    else st = "open" end                                           -- "done", but not shut: better one warning too many
+    if st ~= h.state then
+        log.info(string.format("[RE4Access] bear trap %s: %s -> %s, routine %s hide %s done %s", k, tostring(h.state), st, tostring(r), tostring(hide), tostring(done)))
+        if st == "shut" and h.state == "open" and now - (h.since or now) > 1 then h.snapped = now end
+        if st ~= "shut" then h.snapped = nil end
+        h.state, h.since = st, now
+    end
+    return st, h
+end
 function G.trap_live(go)
-    local ok, done = pcall(function()
-        return go:call("getComponent(System.Type)", sdk.typeof("chainsaw.GimmickCore")):call("get_Context"):call("hasDoneForMap")
-    end)
-    return not (ok and done)
+    local ok, st = pcall(G.trap_state, go)
+    return not ok or st == "open"
+end
+-- Did this trap snap shut in the last seconds?
+function G.trap_snapped(go, secs)
+    local ok, st, h = pcall(G.trap_state, go)
+    return ok and st == "shut" and h ~= nil and h.snapped ~= nil and os.clock() - h.snapped < (secs or 1.5)
 end
 
 local back                  -- trail-back state, see breadcrumb trail below
@@ -3174,7 +3205,8 @@ local function update_combat(now)
             local pos = G.player_pos()
             pcall(function()
                 for _, t in ipairs(scan_things(pos, 12)) do   -- bomb blasts reach far
-                    if (t.name == "Bear trap" or t.name == "Bomb trap") and not G.trap_live(t.go) and not combat.traps_seen[t.key] then
+                    -- 12/24: a bear trap only when it snapped just now, right at Leon (was: any shut trap within 12 m)
+                    if (t.name == "Bomb trap" and not G.trap_live(t.go) or t.name == "Bear trap" and t.dist < 1.3 and G.trap_snapped(t.go, 3)) and not combat.traps_seen[t.key] then
                         combat.traps_seen[t.key] = true
                         cause = t.name == "Bomb trap" and "A tripwire bomb exploded" or "Caught in a bear trap"
                     end
@@ -3272,11 +3304,23 @@ local function update_combat(now)
         end)
         -- 10/27 live: 3 deaths standing in a shut bear trap (last hit on the
         -- legs, -4% ticks, no "Caught" line because each tick is under 5%).
-        -- A trap shut within 1.3 m of Leon = caught: buzz + how to get out.
+        -- A trap that snaps shut within 1.3 m of Leon = caught: buzz + how to get out. 12/24: only at the
+        -- moment it snaps, not beside one that was shut before; out = he moved 0.5 m from that spot.
+        -- Traps within 8 m are looked at all the time, so that the moment is noticed.
         pcall(function()
             local caught
-            for _, t in ipairs(scan_things(pos, 1.6)) do
-                if t.name == "Bear trap" and not G.trap_live(t.go) and t.dist < 1.3 then caught = t.key end
+            local at = combat.trap_at
+            if combat.trap_caught and at and (pos.x - at.x) ^ 2 + (pos.z - at.z) ^ 2 < 0.25 then caught = combat.trap_caught end
+            for _, t in ipairs(scan_things(pos, 8)) do
+                if t.name == "Bear trap" then
+                    local snapped = G.trap_snapped(t.go, 1)
+                    if G.trap_live(t.go) then G.trap_told[t.key], combat.traps_seen[t.key] = nil, nil end   -- open (again): it counts again
+                    if not caught and snapped and t.dist < 1.3 and math.abs(t.pos.y - pos.y) < 1.5 and not G.trap_told[t.key] and not G.aim_held() then
+                        caught = t.key
+                        G.trap_told[t.key] = true                  -- said once per snap
+                        combat.trap_at = { x = pos.x, z = pos.z }
+                    end
+                end
             end
             if caught and combat.trap_caught ~= caught then
                 if RE4Access.sound then RE4Access.sound("grab") end
@@ -3472,8 +3516,20 @@ function G.update_trap_shots(pos, now)
     if now - last_trap_tell < 0.5 then return end
     last_trap_tell = now
     for k, st in pairs(trap_told) do
-        if st.go and not G.trap_live(st.go) then
+        local ts = "open"
+        if st.go then pcall(function() ts = G.trap_state(st.go) end) end
+        local near = false   -- it snapped on Leon: "Caught" is said, not "closed"
+        if ts == "shut" and not G.aim_held() then
+            pcall(function()
+                local q = st.go:call("get_Transform"):call("get_Position")
+                near = (q.x - pos.x) ^ 2 + (q.z - pos.z) ^ 2 < 1.69
+            end)
+        end
+        if ts == "hidden" or near then
             trap_told[k] = nil
+        elseif ts == "shut" then
+            trap_told[k] = nil
+            G.trap_told[k] = true
             combat.traps_seen[k] = true   -- shot shut: not "Caught in a bear trap" on the next hit
             say("Bear trap closed.", true)
         elseif now - st.at > 60 then

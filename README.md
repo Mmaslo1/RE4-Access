@@ -4,7 +4,7 @@ A blind accessibility mod for **Resident Evil 4 (2023 remake)**, Steam PC versio
 Made by a totally blind player, built with Claude Code.
 
 ## How to install (the easy way)
-1. Download the installer: [RE4Access_Setup_0.35.2.exe](https://github.com/Mmaslo1/RE4-Access/releases/latest/download/RE4Access_Setup_0.35.2.exe).
+1. Download the installer: [RE4Access_Setup_0.35.3.exe](https://github.com/Mmaslo1/RE4-Access/releases/latest/download/RE4Access_Setup_0.35.3.exe).
    If your browser asks whether to keep the file, choose Keep.
 2. Close the game if it is running. Press Enter on the downloaded file.
 3. If Windows says "Windows protected your PC": press Tab to "More info", Enter, then Tab to "Run anyway", Enter.
@@ -20,11 +20,15 @@ If there is one it says so; press **Shift+F1** to download it. It installs by it
 
 To remove the mod: Windows Settings, Apps, Installed apps, "RE4 Access", Uninstall.
 
-Prefer copying files by hand? Download [RE4Access_Share_0.35.2.zip](https://github.com/Mmaslo1/RE4-Access/releases/latest/download/RE4Access_Share_0.35.2.zip)
+Prefer copying files by hand? Download [RE4Access_Share_0.35.3.zip](https://github.com/Mmaslo1/RE4-Access/releases/latest/download/RE4Access_Share_0.35.3.zip)
 and follow the file "01 START HERE - HOW TO INSTALL.txt" inside it.
 All downloads: the [Releases page](https://github.com/Mmaslo1/RE4-Access/releases).
 
 **Read the [manual](MANUAL.txt)** for all keys and controller buttons.
+
+## New in 0.35.3
+- **Bear traps fixed**: "Caught in a bear trap" is said only when a trap really snaps shut on Leon, no longer when you stand beside a trap that was already shut.
+- The mod now reads the state of the trap itself to know if it is open or shut.
 
 ## New in 0.35.2
 - **Chapter 1, the hunter's lodge**: N now leads you through all of it: the key, the basement, and the escape up to the room with the radio talk.
@@ -74,4 +78,5 @@ Never add mouse-only or look-at-the-screen steps: everything must work by keyboa
 
 ## Credits
 
+- The first clue on how the game marks open and shut bear traps comes from the notes of RE4 Access by gvendony (MIT license).
 - Body-part aiming (enemy joints such as "Head") and the crate-aim idea come from [RE4 Access by gvendony](https://github.com/gvendony/resident-evil-4-remake-access) (MIT license). Thank you!
