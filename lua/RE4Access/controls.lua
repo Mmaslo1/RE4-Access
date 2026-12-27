@@ -912,6 +912,11 @@ function C.pad_words(text)
         { "press Space, then Space on Use", "press \1A\2, then \1A\2 on Use" },
         { "[Rr]un with Shift and W%f[%A]", "run with the left stick clicked in" },
         { "([Hh]old) Shift and W%f[%A]", "%1 the left stick forward and click it in" },
+        -- 12/27 (Discord log): "Thrown! Run sideways now, hold Shift.", "Evade! E", "Enter saves here"
+        { "([Hh]old) Shift and A or D%f[%A]", "%1 the left stick left or right and click it in" },
+        { "([Hh]old) Shift to run", "click the left stick in to run" }, { "NOT hold Shift%f[^%a%+]", "NOT click the left stick in" },
+        { "[Hh]old Shift%f[^%a%+]", "click the left stick in" },
+        { "Evade! E$", "Evade! \1B\2" }, { "Enter saves", "\1A\2 saves" },
         { "%f[%w]A and D%f[%W]", "left and right on the left stick" }, { "%f[%w]W and S%f[%W]", "up and down on the left stick" },
         { "%f[%w]Q and E%f[%W]", "\1LB and RB\2" }, { "%f[%w]L and K%f[%W]", "\1LT and RT\2" }, { "Space and K%f[%W]", "\1LB and RT\2" },
         { "once and W once", "once and up once" },

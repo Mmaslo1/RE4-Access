@@ -1,5 +1,5 @@
 RE4 ACCESS MANUAL
-Version 0.36.0. A blind accessibility mod for Resident Evil 4, the 2023 remake, on Steam.
+Version 0.36.1. A blind accessibility mod for Resident Evil 4, the 2023 remake, on Steam.
 
 Move through this file with your screen reader's find command. The parts are:
 PART 1: INSTALLING AND UPDATING
@@ -236,6 +236,7 @@ duller means behind you. It is off until you turn it on: mod menu, Settings, "En
 Buzz: you were grabbed, are burning, or are caught in a bear trap.
 Two bell notes, high then low: you reached a spot where F is needed. Let go of W and listen.
 Click: you lost health. Off until you turn it on with F7.
+Two short metal snaps: a bear trap is in your way. The mod also says how far away it is.
 Short rising ding: you can press F now. Off until you turn it on: mod menu, Settings, "F sound".
   While it is on, the two bell notes come before every F spot on a route, not only in the story.
 

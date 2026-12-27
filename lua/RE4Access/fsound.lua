@@ -12,7 +12,7 @@ S.on = (fs.read(SET) or ""):find("on", 1, true) ~= nil
 local was, off_at, played = false, -10, -10
 -- called every frame from update_prompt in game.lua; on = the game offers F now
 function S.update(on, now)
-    if on and not was and S.on and now - off_at > 0.4 and now - played > 0.8 then
+    if on and not was and S.on and now - off_at > 0.4 and now - played > 0.8 and not RE4Access.game.halted() then
         played = now
         RE4Access.sound("fready")
         log.info("[RE4Access] F sound")

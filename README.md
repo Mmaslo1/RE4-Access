@@ -4,7 +4,7 @@ A blind accessibility mod for **Resident Evil 4 (2023 remake)**, Steam PC versio
 Made by a totally blind player, built with Claude Code.
 
 ## How to install (the easy way)
-1. Download the installer: [RE4Access_Setup_0.36.0.exe](https://github.com/Mmaslo1/RE4-Access/releases/latest/download/RE4Access_Setup_0.36.0.exe).
+1. Download the installer: [RE4Access_Setup_0.36.1.exe](https://github.com/Mmaslo1/RE4-Access/releases/latest/download/RE4Access_Setup_0.36.1.exe).
    If your browser asks whether to keep the file, choose Keep.
 2. Close the game if it is running. Press Enter on the downloaded file.
 3. If Windows says "Windows protected your PC": press Tab to "More info", Enter, then Tab to "Run anyway", Enter.
@@ -20,11 +20,19 @@ If there is one it says so; press **Shift+F1** to download it. It installs by it
 
 To remove the mod: Windows Settings, Apps, Installed apps, "RE4 Access", Uninstall.
 
-Prefer copying files by hand? Download [RE4Access_Share_0.36.0.zip](https://github.com/Mmaslo1/RE4-Access/releases/latest/download/RE4Access_Share_0.36.0.zip)
+Prefer copying files by hand? Download [RE4Access_Share_0.36.1.zip](https://github.com/Mmaslo1/RE4-Access/releases/latest/download/RE4Access_Share_0.36.1.zip)
 and follow the file "01 START HERE - HOW TO INSTALL.txt" inside it.
 All downloads: the [Releases page](https://github.com/Mmaslo1/RE4-Access/releases).
 
 **Read the [manual](MANUAL.txt)** for all keys and controller buttons.
+
+## New in 0.36.1
+- **End of Chapter 1**: N leads through the houses to the end of the tunnel, no longer back to a key hole.
+- **Padlocks**: the mod says if you hit, missed or broke the lock, and aims through walls much less often.
+- **Bear traps** have their own warning sound, and the **enemy sound** is louder and higher.
+- **Sounds stop** while your case is open or the game is paused.
+- **Controller**: more hints name controller buttons, also at the end of a chapter.
+- **Enemies before tripwire bombs**: an enemy who has seen you and is close is aimed at first.
 
 ## New in 0.36.0
 - **Chapter 14 is guided from start to finish.** Press N for the next step. See [CHAPTER14_GUIDE.txt](CHAPTER14_GUIDE.txt).

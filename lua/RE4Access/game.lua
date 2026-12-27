@@ -2716,6 +2716,7 @@ local function update_reach(pos, now)
                 G.trap_early = G.trap_early or {}
                 if along > 1.5 and lat < 1.0 and now - (G.trap_early[t.key] or -100) > 15 then
                     G.trap_early[t.key] = now
+                    RE4Access.sound("trap")   -- 12/27 (Discord): the words alone were missed in a fight
                     say(string.format("Bear trap in your way, %d meters.", math.floor(along + 0.5)), true)
                     break
                 end
@@ -2887,7 +2888,7 @@ local function update_reach(pos, now)
                         local padlock
                         for _, q in ipairs(scan_things(t.pos, 3)) do if q.name == "Padlock" then padlock = q break end end
                         if padlock then
-                            say("Padlocked door. Step back 3 to 6 meters, hold L, the aim locks onto the padlock, press K. Two hits.", false)
+                            say("Padlocked door. Step back 3 to 6 meters, hold L, the aim locks onto the padlock, press K. If it does not lock on, the padlock is on the other side: find another way in.", false)
                         elseif G.gimmick_near(t.pos, "スライド錠", 2.5) then
                             say("Barred door. Press F to unbar it, if the bar is on your side.", false)
                             G.expect_prompt()
@@ -3594,7 +3595,19 @@ local function update_combat(now)
     if combat.bomb_shot and now > combat.bomb_shot.at then
         local b = combat.bomb_shot
         combat.bomb_shot = nil
-        if G.trap_live(b.go) then say("Missed the bomb. Keep holding L and press K again.", true) end
+        if G.trap_live(b.go) then
+            local p, ap = G.player_pos(), G.bomb_aim_point(b.go)
+            if p and ap and not G.clear_shot({ x = p.x, y = p.y + 1.5, z = p.z }, ap) then
+                say("Missed, something is in the way of the bomb. Take a few steps and aim again.", true)
+            else
+                say("Missed the bomb. Keep holding L and press K again.", true)
+            end
+        end
+    end
+    if combat.lock_shot and now > combat.lock_shot.at then
+        local b = combat.lock_shot
+        combat.lock_shot = nil
+        G.lock_result(b)
     end
     -- After a shot at a bird's nest: did it fall? (10/20: no word either way)
     if combat.nest_shot and now > combat.nest_shot.at then
@@ -4170,6 +4183,14 @@ function G.crow_point(go)
     return ok and c or nil
 end
 
+function G.awake_foe(pos, eye, range)
+    local S = RE4Access.stalk
+    for _, e in ipairs(enemies(pos, range)) do
+        local aware = true
+        if S and S.awareness then local ok, a = pcall(S.awareness, e.ctx) aware = not ok or a ~= 0 end
+        if aware and math.abs(e.pos.y - pos.y) < 5 and visible_from(eye, { x = e.pos.x, y = e.pos.y + AIM_HEIGHT, z = e.pos.z }) then return e end
+    end
+end
 local function pick_aim_target(pos)
     -- Lit dynamite comes first: shoot it before he throws it.
     local okd, dyn = pcall(G.lit_dynamite, pos, 25)
@@ -4294,12 +4315,15 @@ local function pick_aim_target(pos)
                     local q = G.padlock_point(t.go, comp)
                     c = { x = q.x, y = q.y, z = q.z }
                 end)
-                if c and sees(c) then return { name = "Padlock", pos = c, dist = t.dist, key = t.key, fixed = true, go = t.go } end
+                if c and G.lock_in_line(eye, c) then return { name = "Padlock", pos = c, dist = t.dist, key = t.key, fixed = true, go = t.go } end
             end
         end
         -- A tripwire bomb within 12 m in clear view comes before far villagers
         -- (10/12 PM: at the boathouse bomb spot L locked a villager 12 m away behind
         -- cover and the shot went to him; the bomb stayed live).
+        -- 12/27 (Discord): an enemy who has seen Leon and is in clear view within 15 m comes before the bomb
+        local foe = G.awake_foe(pos, eye, 15)
+        if foe then return foe end
         for _, b in ipairs(G.laser_bombs(pos, 12)) do
             local ap = G.bomb_aim_point(b.go)
             if ap and sees(ap) then
@@ -4364,9 +4388,7 @@ local function pick_aim_target(pos)
             local rays_work = RE4Access.route and RE4Access.route.cast(pos.x, pos.y + 1.8, pos.z, pos.x, pos.y - 1, pos.z) ~= nil
             local in_view = c and t.dist <= 8
             if in_view and rays_work then
-                local hit, d = RE4Access.route.cast(eye.x, eye.y, eye.z, c.x, c.y, c.z)
-                local full = math.sqrt((c.x - eye.x) ^ 2 + (c.y - eye.y) ^ 2 + (c.z - eye.z) ^ 2)
-                in_view = (not hit) or (d and d > full - 0.6)
+                in_view = G.lock_in_line(eye, c)
             end
             if in_view then return { name = "Padlock", pos = c, dist = t.dist, key = t.key, fixed = true, go = t.go } end
         end
@@ -4540,6 +4562,10 @@ local function aim_lock_frame(now)
         if aiming and aim.target and aim.target.name == "Tripwire bomb" then
             combat.bomb_shot = { go = aim.target.go, at = now + 0.8 }
         end
+        if aiming and shoot_ok and aim.target and aim.target.name == "Padlock" and not combat.lock_shot then
+            local d = G.lock_durability(aim.target.go)
+            if d then combat.lock_shot = { go = aim.target.go, key = aim.target.key, was = d, steady = aim.frozen and true or false, at = now + 0.6 } end
+        end
         if aiming and aim.target and aim.target.name == "Bird's nest" then
             combat.nest_shot = { key = aim.target.key, pos = aim.target.pos, at = now + 1.2 }
         end
@@ -4601,9 +4627,9 @@ local function aim_lock_frame(now)
                     if aim.target.name == "Tripwire bomb" and aim.target.dist < 4 and not (selected and selected.shoot_spot) then tip = " Too close: back off first, the blast hurts." end
                     if aim.target.name == "Tripwire bomb" and not G.clear_shot({ x = pos.x, y = pos.y + 1.5, z = pos.z }, aim.target.pos) then
                         -- once a minute (10/12: said on nearly every L press)
-                        if now - (aim.bomb_block_at or -100) > 60 then
+                        if now - (aim.bomb_block_at or -100) > 15 then
                             aim.bomb_block_at = now
-                            say("Something is in the way of the bomb from here.", true)
+                            say("Something is in the way of the bomb from here. Take a few steps and aim again.", true)
                         end
                         goto announced
                     end
@@ -4733,7 +4759,10 @@ local function aim_lock_frame(now)
             err_p = pitch - fp
             -- Gentle: 0.5 per frame wound up to the 11 deg limit and swung the aim
             -- 11 deg off target (10/12 PM log, padlock + nest misses).
-            if now - (aim.started or now) > 0.25 then
+            -- 12/27 (Discord log): the correction kept adding up while the camera was held still for "Steady"
+            -- (up to 2.4 deg), then the first shot let go of the camera and the aim jumped off the padlock.
+            local hold = e.fixed and (aim.frozen or math.abs(err_y) > math.rad(8) or math.abs(err_p) > math.rad(8))
+            if now - (aim.started or now) > 0.25 and not hold then
                 aim.cy = aim.cy + err_y * 0.08
                 aim.cp = aim.cp + err_p * 0.08
                 aim.cy = math.max(-0.09, math.min(0.09, aim.cy))
@@ -4766,7 +4795,13 @@ local function aim_lock_frame(now)
     if aim.settled and now - aim.settled > 0.25 then aim.frozen = true end
     if aim.frozen and not aim.fire_said and now - aim.settled > 1.2 then
         aim.fire_said = true
-        say("Steady. Fire.", true)
+        -- 12/27 (Discord log): "Something is in the way of the bomb", then "Steady. Fire.", then two misses
+        aim.blocked = (e.name == "Tripwire bomb" or e.name == "Bird's nest") and not G.clear_shot({ x = pos.x, y = pos.y + 1.5, z = pos.z }, e.pos)
+        if not aim.blocked then say("Steady. Fire.", true)
+        elseif now - (aim.bomb_block_at or -100) > 8 and e.name == "Tripwire bomb" then
+            aim.bomb_block_at = now
+            say("Don't fire yet, something is in the way of the bomb. Take a few steps and aim again.", true)
+        end
     end
     -- Dynamite man: "Fire!" once the crosshair has been on his chest for 0.3 s and the
     -- gun can shoot (10/12 PM log: K came 0.3 s after L, before the gun was up or on him).
@@ -5971,6 +6006,44 @@ end
 -- (211,-139); routes kept failing without saying why).
 -- The lock body itself: child "Padlock" (10/12 PM: _CenterObj sits 8 cm off the
 -- lock body; a shot on the center at 3.7 m missed).
+-- 12/27 (Discord log): six well-aimed shots at a padlock and no word whether they hit. The lock's own
+-- strength tells: less = hit, zero = broken, the same = missed. Two steady misses: probably the wrong side.
+function G.lock_durability(go)
+    local ok, d = pcall(function() return go:call("getComponent(System.Type)", sdk.typeof("chainsaw.GmPadlock")):get_field("_CurrentDurability") end)
+    return ok and tonumber(d) or nil
+end
+G.lock_miss = {}
+-- 12/27 LIVE (farm house, 67.5,-69.2): the lock hung inside, 0.8 m behind the stone wall, and the old
+-- 1 m of slack let L aim at it: "Steady. Fire." and every shot hit the wall. Slack is 0.35 m now.
+function G.lock_in_line(eye, c)
+    local clear, d = G.clear_shot(eye, c)
+    if clear or not d then return true end
+    return d > math.sqrt((c.x - eye.x) ^ 2 + (c.y - eye.y) ^ 2 + (c.z - eye.z) ^ 2) - 0.35
+end
+-- 12/27 LIVE: a broken lock keeps strength 2; its _Routine goes from 0 to 1 instead
+function G.lock_broken(go)
+    local ok, v = pcall(function() return go:call("getComponent(System.Type)", sdk.typeof("chainsaw.GmPadlock")):get_field("_Routine") end)
+    return ok and (tonumber(v) or 0) > 0
+end
+function G.lock_result(b)
+    local d = G.lock_durability(b.go)
+    if not d then return end
+    if G.lock_broken(b.go) then d = 0 end
+    log.info(string.format("[RE4Access] padlock shot: strength %s to %s, steady %s", tostring(b.was), tostring(d), tostring(b.steady)))
+    if d <= 0 then
+        G.lock_miss[b.key] = nil
+        say("The padlock is broken. Walk into the middle of the door.", true)
+    elseif d < b.was then
+        G.lock_miss[b.key] = nil
+        say("Hit the padlock. Again.", true)
+    elseif not b.steady then
+        say("Missed the padlock. Wait until I say Steady.", true)
+    else
+        local n = (G.lock_miss[b.key] or 0) + 1
+        G.lock_miss[b.key] = n
+        say(n < 2 and "Missed the padlock. Try again." or "Missed again. The padlock may be on the other side of this door. Save your ammo and look for another way in.", true)
+    end
+end
 function G.padlock_point(go, comp)
     local tr = go:call("get_Transform")
     local ch = tr:call("get_Child")
@@ -6837,6 +6910,12 @@ end
 -- (PlayerContext IsTerrainAction + IsJumping) and W does nothing: "Blocked" over
 -- and over (10/14, twice). Enter (the confirm key) frees him.
 local stuck_jump = { since = nil, said = 0 }
+-- 12/27 (Discord): sounds went on while the case was open; is_paused only knows the pause menu
+function G.halted()
+    if G.is_paused() then return true end
+    local ok, fz = pcall(G.frozen)
+    return ok and fz ~= nil and fz ~= 0
+end
 function G.is_paused()
     local pz = false
     pcall(function() pz = sdk.get_managed_singleton("chainsaw.GuiManager"):call("get_hasOccupiedPauseMenuSystemLock") and true or false end)
@@ -6935,7 +7014,7 @@ local function update_fight_cue(now)
     -- not while paused (10/14: thudded every 6 s for minutes during a phone call)
     local paused = false
     pcall(function() paused = sdk.get_managed_singleton("chainsaw.GuiManager"):call("get_hasOccupiedPauseMenuSystemLock") and true or false end)
-    if paused or not has_focus() then fight_cue.was = false return end
+    if paused or not has_focus() or G.halted() then fight_cue.was = false return end
     local pos = G.player_pos()
     if not pos then return end
     local v, list = G.fight_verdict(pos)
@@ -8009,9 +8088,17 @@ function G.town_hall_too_early(keyhole)
     if ch ~= 21100 and ch ~= 21200 then return false end
     local ok, town = pcall(function()
         local gate = keyhole:call("getComponent(System.Type)", sdk.typeof("chainsaw.GmKeyHole")):get_field("_ParentGate")
-        return gate:call("get_GameObject"):call("get_Name"):find("タウンホール", 1, true) ~= nil
+        local n = gate:call("get_GameObject"):call("get_Name")
+        return n:find("タウンホール", 1, true) ~= nil or n:find("紋章鍵", 1, true) ~= nil
     end)
-    return ok and town
+    if ok and town then return true end
+    -- 12/27 (Discord): the crest door behind the abandoned houses takes the same late key. N led to it
+    -- at the end of Chapter 1 instead of down the tunnel.
+    local okp, crest = pcall(function()
+        local q = keyhole:call("get_Transform"):call("get_Position")
+        return (q.x - 212) ^ 2 + (q.z + 139.5) ^ 2 < 16
+    end)
+    return okp and crest or false
 end
 
 -- A door or gate key hole not used yet: the way on (10/18: after the village

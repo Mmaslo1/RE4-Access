@@ -1,4 +1,5 @@
 // REAccessSpeech - REFramework plugin that speaks text through the player's screen reader.
+// 0.7.1 (2026-12-27): enemy sound louder and higher (218 Hz at half volume was lost under the game).
 // 0.7.0 (2026-12-26): enemy sound: "ENEMY" instead of "END" in the beacon file = a lower, rougher knock.
 // 0.6.0 (2026-12-22): direction sound (see "beacon" below), asked for on the forum.
 // 0.5.0 (2026-11-25): update check - asks GitHub for a newer RE4 Access, downloads it
@@ -485,8 +486,9 @@ static DWORD WINAPI BeaconWorker(LPVOID) {
                     bool facing = std::fabs(ang) < 10.0;
                     for (int q = 0; q < (facing ? 2 : 1); q++) {
                         k[q].t = q ? -0.085 * RATE : 0.0;
-                        k[q].f = (q ? 780.0 : 520.0 - 130.0 * behind) * (foe ? 0.42 : 1.0);
-                        k[q].l = std::cos(p) * vol; k[q].r = std::sin(p) * vol;
+                        k[q].f = (q ? 780.0 : 520.0 - 130.0 * behind) * (foe ? 0.65 : 1.0);
+                        double gain = foe ? 1.9 : 1.0;
+                        k[q].l = std::cos(p) * vol * gain; k[q].r = std::sin(p) * vol * gain;
                         k[q].dl = side > 0 ? side * 0.0006 * RATE : 0; k[q].dr = side < 0 ? -side * 0.0006 * RATE : 0;
                         k[q].dull = behind;
                     }
@@ -643,7 +645,7 @@ static void Start() {
     // keep the previous run's log (10/12: an earlier fight's log was lost on restart)
     MoveFileExW(g_logFile.c_str(), (g_gameDir + L"\\REAccess_speech_log_prev.txt").c_str(), MOVEFILE_REPLACE_EXISTING);
     { std::ofstream f(g_logFile, std::ios::trunc); }
-    Log("REAccessSpeech 0.7.0 loaded");
+    Log("REAccessSpeech 0.7.1 loaded");
     g_dataDir = g_gameDir + L"\\reframework\\data";
     HANDLE h = CreateThread(nullptr, 0, Worker, nullptr, 0, nullptr);
     if (h) CloseHandle(h);

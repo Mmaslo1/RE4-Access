@@ -217,6 +217,52 @@ if not RE4Access.ch1_frame then
     end)
 end
 
+-- 12/27 (Discord player, log): the end of Chapter 1. After the bookshelf and the trapdoor N led back up to a
+-- key hole for a much later key, although Leon stood at the last spot (F at the end of the tunnel starts
+-- the scene that ends the chapter). Positions from that log: F spot (256,-142), ladder top (242,-3.6,-142).
+C.TUNNEL_END = V(256.0, -7.2, -142.0)
+C.HOUSES = V(209.9, -4.6, -122.3)
+function C.lake()
+    return G.chapter() == 21100 and C.objective():find("head for the lake", 1, true) ~= nil
+end
+function C.tunnel_step(pos)
+    if not C.lake() or d2(pos, C.TUNNEL_END) > 90 then return nil end
+    local below = pos.y < -5.8 and pos.x > 238 and pos.x < 260 and pos.z > -152 and pos.z < -136
+    local open = below
+    if not open then
+        for _, t in ipairs(G.scan_things(pos, 90)) do
+            if t.name == "Trapdoor" and d2(t.pos, V(242, 0, -142)) < 5 and G.gimmick_done(t.go) then open = true break end
+        end
+    end
+    if not open then return nil end
+    local tip = (below and "" or "Down the ladder at the trapdoor, then through the tunnel. ") .. "Press F there: a scene starts and the chapter ends."
+    for _, t in ipairs(G.scan_things(pos, 90)) do
+        if tostring(t.name):find("Story event", 1, true) and d2(t.pos, C.TUNNEL_END) < 4 and math.abs(t.pos.y - C.TUNNEL_END.y) < 4 then
+            local c = {}
+            for k, v in pairs(t) do c[k] = v end   -- a copy: the list may keep the original
+            c.name, c.tip = "the end of the tunnel", tip
+            return c
+        end
+    end
+    return { name = "the end of the tunnel", pos = C.TUNNEL_END, dist = d2(C.TUNNEL_END, pos), key = "ch1_tunnel", tip = tip }
+end
+-- the key hole was also what drew N from the valley to the abandoned houses: keep that part of the way
+function C.houses_step(pos)
+    if not C.lake() then return nil end
+    local d = d2(pos, C.HOUSES)
+    if d < 12 or d > 125 or pos.x > 215 then return nil end
+    local ok, pts = pcall(RE4Access.route.nav_points, pos, C.HOUSES)
+    if not ok or not pts then return nil end
+    return { name = "the abandoned houses", spoken = "the abandoned houses", pos = C.HOUSES, face = V(212.0, -3.6, -123.0), dist = d, key = "ch1_houses",
+        walk_point = true, tip = "The way on is through them. Bear traps and tripwire bombs are there." }
+end
+if not G.keyhole_step_before_ch1 then G.keyhole_step_before_ch1 = G.keyhole_step end
+G.keyhole_step = function(pos)
+    local ok, st = pcall((RE4Access.ch1 or C).houses_step, pos)
+    if ok and st then return st end
+    return G.keyhole_step_before_ch1(pos)
+end
+
 if not G.hole_step_before_ch1 then G.hole_step_before_ch1 = G.hole_step end
 G.hole_step = function(pos)
     local okc, lodge = pcall((RE4Access.ch1 or C).in_lodge)
@@ -226,6 +272,9 @@ G.hole_step = function(pos)
         if not ok then log.info("[RE4Access] ch1 step error: " .. tostring(st)) end
         return nil
     end
+    local okt, tn = pcall((RE4Access.ch1 or C).tunnel_step, pos)
+    if okt and tn then return tn end
+    if not okt then log.info("[RE4Access] ch1 tunnel error: " .. tostring(tn)) end
     return G.hole_step_before_ch1(pos)
 end
 

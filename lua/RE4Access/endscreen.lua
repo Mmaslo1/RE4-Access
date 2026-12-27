@@ -86,7 +86,9 @@ re.on_frame(function()
         if at_end and not active then
             active = true
             seen = { Gui_ui5010 = true, Gui_ui0200 = true }
-            say("End of the chapter. "
+            local ct = RE4Access.controls
+            -- 12/27 (Discord): only keyboard keys were named. Buttons checked live 12/27 with a virtual controller.
+            say(ct and ct.last_input == "pad" and "End of the chapter. X opens the typewriter to save. Y shows the chapter results, B closes them. The A button goes on to the next chapter. The Menu button opens the pause menu." or "End of the chapter. "
                 -- keys found by testing 10/19 (Escape and Backspace do nothing here)
                 .. "Keys on this screen: Shift opens the Typewriter to save: Enter on Save Game, pick a slot with the arrows, Enter, then Yes. "
                 .. "Tab or I shows the chapter results; the right mouse button closes them. "

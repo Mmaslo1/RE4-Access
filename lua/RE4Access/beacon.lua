@@ -92,7 +92,7 @@ re.on_frame(function()
     at = now
     local G = RE4Access.game
     if foe then
-        if now > foe.till or not G or G.is_dead then foe = nil return end
+        if now > foe.till or not G or G.is_dead or G.halted() then foe = nil return end
         local pos, f = G.player_pos(), G.facing()
         if not pos or not f then return end
         local h = math.deg(math.atan(foe.pos.x - pos.x, foe.pos.z - pos.z))
@@ -100,7 +100,7 @@ re.on_frame(function()
         return
     end
     if not G or G.state_text ~= "In control" or G.is_dead or RE4Access.controls and RE4Access.controls.menu_open then return end
-    local okp, paused = pcall(G.is_paused)
+    local okp, paused = pcall(G.halted)   -- 12/27: also while the case is open
     if B.enemy ~= "off" and not (okp and paused) and G.has_focus() then
         local pos, f = G.player_pos(), G.facing()
         if pos and f then
@@ -108,6 +108,8 @@ re.on_frame(function()
             if ok and q then
                 local h = math.deg(math.atan(q.x - pos.x, q.z - pos.z))
                 fs.write(FILE, string.format("%.0f %.1f %.2f ENEMY\n", -((h - f + 540) % 360 - 180), d, VOL[B.enemy]))
+                if now - (near.wrote or -100) > 5 then log.info(string.format("[RE4Access] enemy sound on, %.1f m", d)) end
+                near.wrote = now
                 return
             end
         end
