@@ -1621,9 +1621,26 @@ local function watch_gun(now)
     if now - gun_watch.at < 0.2 then return end
     gun_watch.at = now
     local g = G.gun_info()
-    if not g then gun_watch.name = nil return end
-    if g.name ~= gun_watch.name then
-        if gun_watch.name then say(string.format("%s, %d of %d", g.name, g.loaded, g.max), false) end
+    -- 12/27 (Discord): empty hands for a moment (after a grenade, a broken knife) wiped the memory, and
+    -- the next weapon chosen with the D-pad was silent. Only a new game or load wipes it now.
+    if not g then
+        if not G.player_pos() then gun_watch.name, gun_watch.none = nil, nil return end
+        if gun_watch.name and not G.halted() then
+            gun_watch.none = gun_watch.none or now
+            if not gun_watch.none_said and now - gun_watch.none > 1 then
+                gun_watch.none_said = true
+                say("No weapon in hand", false)
+            end
+        end
+        return
+    end
+    local again = gun_watch.none_said
+    gun_watch.none, gun_watch.none_said = nil, nil
+    if g.name ~= gun_watch.name or again then
+        if gun_watch.name then
+            log.info("[RE4Access] weapon in hand: " .. tostring(g.name))
+            say(string.format("%s, %d of %d", g.name, g.loaded, g.max), false)
+        end
     elseif g.loaded < gun_watch.loaded then
         if g.loaded == 0 then
             say(g.spare > 0 and "Empty, press R" or ("Empty, no spare " .. g.ammo), true)
