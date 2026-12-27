@@ -851,6 +851,21 @@ local function follow(pos, now)
         end
         ti = ti + 1
     end
+    -- 12/26 Ch14 lift: Leon circled a bend point for a minute, never within 0.45 m of it.
+    -- Near the same point for 2 s and a clear way to the next one: go on.
+    local ob = route.orbit
+    if not ob or ob.ti ~= ti or dist2d(pts[ti], pos) > 1.3 then
+        if not ob or ob.ti ~= ti or not ob.pass then route.orbit = { ti = ti, t = dist2d(pts[ti], pos) <= 1.3 and now or nil } end
+    elseif not ob.t then ob.t = now
+    elseif not ob.pass and now - ob.t > 2 and pts[ti + 1] and RE4Access.is_down(0x57) then
+        local n, clear = pts[ti + 1], true
+        for _, h in ipairs({ 0.5, 1.2 }) do
+            local ok, hit = pcall(R.cast, pos.x, pos.y + h, pos.z, n.x, n.y + h, n.z)
+            if not ok or hit then clear = false end
+        end
+        if clear then ob.pass = true log.info("[RE4Access] orbit: past point " .. ti) else ob.t = now end
+    end
+    if route.orbit and route.orbit.pass and route.orbit.ti == ti and pts[ti + 1] then ti = ti + 1 end
     if RE4Access.game.spoken then
         if now - last_face > 0.3 then last_face = now RE4Access.game.guide_to(pts[ti], now) end
     elseif now - last_face > 0.25 and not (RE4Access.game.aim_held and RE4Access.game.aim_held())
@@ -2459,6 +2474,18 @@ function R.go_points(pts, name, face, after, quiet)
     while bi < #pts and not pts.strict do
         local q = pts[bi + 1]
         if dist2d(q, pos) < 5 and not wall_between(pos.x, pos.y, pos.z, q.x, q.y, q.z) then bi = bi + 1 else break end
+    end
+    -- 12/26 Ch14 hut: N pressed just past a point led back to it, then forward, then back (58 turns in 15 s).
+    -- Already past it, on the line to the next one: start with the next one, on strict paths too.
+    if bi < #pts then
+        local a, b = pts[bi], pts[bi + 1]
+        local ux, uz = b.x - a.x, b.z - a.z
+        local ul = math.sqrt(ux * ux + uz * uz)
+        if ul > 0.01 then
+            local along = ((pos.x - a.x) * ux + (pos.z - a.z) * uz) / ul
+            local perp = math.abs((pos.x - a.x) * uz - (pos.z - a.z) * ux) / ul
+            if along > 0 and along < ul and perp < 0.35 and not wall_between(pos.x, pos.y, pos.z, b.x, b.y, b.z) then bi = bi + 1 end
+        end
     end
     local out = { { x = pos.x, y = pos.y, z = pos.z } }
     for i = bi, #pts do out[#out + 1] = pts[i] end

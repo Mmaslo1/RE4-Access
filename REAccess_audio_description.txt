@@ -2,6 +2,40 @@
 # [Kind_ID] title, then lines: frame | text. Written by Claude from the mod's cutscene recordings.
 # Scenes are added after the recorder has seen them once (REAccess_ad_record.txt).
 
+[1_10157] Opening of the game: the ritual
+20 | Night. Robed, hooded figures stand around a stone altar lit by candles. Behind it hangs a cloth with a tree-like symbol in a circle.
+600 | A captive lies on the altar. A dirty hand moves over the bloody skin.
+850 | The captive is gagged, the face covered in blood.
+980 | A masked figure steps up with an axe and raises it.
+1590 | Blood runs down over a symbol carved into the stone.
+
+[1_10003] Opening of the game: Leon's story and the police car
+1000 | A mushroom cloud rises over the city.
+1343 | The White House at night.
+2465 | In training, Leon fights with knives against a man in a red beret.
+3146 | A memory: Leon holds on to Ada above a deep drop.
+3340 | Now. Night. Leon sits in the back of a car, his head leaning on his fist.
+3750 | From above, one pair of headlights moves along a dark forest road.
+3990 | Leon holds a photo of a young blonde woman.
+5642 | Leon looks out of the side window.
+7378 | Two Spanish policemen sit in front. The older one has a mustache. The younger one, with glasses, drives.
+7740 | The police car drives off into the fog.
+8130 | It bumps down a narrow, stony track.
+8465 | The car stops in the woods.
+8915 | The older policeman gets out.
+9545 | He walks away from the headlights, into the dark.
+9992 | The driver lights a cigarette. Leon looks out at the trees.
+10370 | Beyond a wooden fence, planks tied into a star shape stand on a pole in the fog.
+10895 | Seen through branches: someone may be watching the older policeman.
+11376 | He steps through the mud.
+11640 | A stone figure lies on the ground, a rope around its neck. Candles burn at its head.
+11800 | He looks around uneasily.
+11930 | He goes on, past an old cart, and disappears in the fog.
+12400 | In the car, the driver turns off the radio.
+12700 | He waits and looks out of the window.
+13480 | Leon gets out of the car.
+14255 | Leon walks alone down the dark forest path.
+
 [1_10092] Chapter 10 opening: Ada on the castle wall
 30 | Night. Ada Wong, in a red sweater, walks along the castle battlements. Fires burn in metal braziers.
 330 | She stops and raises a radio to her ear.
@@ -214,3 +248,106 @@
 3345 | He sits down with his back against the bed, tired.
 3590 | He draws his handgun and keeps watch while she sleeps.
 4000 | The picture fades to black. End of Chapter 13.
+
+[1_10077] Chapter 14 opening: Ashley wakes up in the cell
+30 | Leon sits on the floor against a bed, his gun in his hand. Ashley lies asleep behind him.
+380 | Across the room, the cell door stands open.
+552 | She wakes up and touches his shoulder.
+780 | He helps her sit up.
+1440 | Leon says nothing. Ashley lowers her head.
+1770 | She fights back tears.
+2250 | Leon stands up and holds out his hand.
+2480 | Ashley takes it and gets to her feet.
+
+[1_10136] Chapter 14: Krauser on top of the ruins
+382 | Leon stands on a round stone tower under a dark sky and looks up. Krauser waits on the wall. His chest is bare and bloody.
+800 | Krauser leaps off the wall. Both his arms are now huge, twisted claws of bone and flesh.
+1025 | Leon rolls out of the way and lands on his hands.
+1115 | Krauser bends down close to him, blood running down his face.
+1478 | Krauser lifts one giant claw.
+1640 | Leon draws himself up. Krauser stands above him on the edge of the wall.
+
+[1_10064] Chapter 14: the end of Krauser
+79 | Krauser rears up, both giant arms spread wide.
+451 | Leon stands over him in the torchlight. Krauser lies on his back on the wooden floor, covered in blood.
+1398 | Leon looks down at him and hesitates.
+1766 | Leon kneels beside him.
+2127 | A combat knife lies on the boards. Leon's face is mirrored in the blade.
+3261 | Leon picks up the knife and holds it over Krauser.
+3629 | Leon lowers his head.
+4400 | Krauser lies still. Leon stands up with the knife in his hand.
+5100 | Leon closes his eyes and lifts his face to the night sky.
+
+[1_10093] Chapter 14 ending: Leon goes on
+65 | Leon stands in a stone gateway, a torch beside him.
+302 | He turns and looks back. Far behind him Krauser's body lies on the wooden floor.
+660 | Leon turns away and walks on.
+902 | Krauser's body lies alone among the ruins.
+1080 | A wooden drawbridge rises and hides him. Dark.
+
+[1_20131] Chapter 14: the cracked wall
+20 | Through a gap in a concrete wall: a yard with forklifts, and a tall lift with red lights.
+450 | Ashley and Leon stand at the gap. Iron bars block it.
+
+[1_10082] Chapter 14: Ashley drives the crane
+20 | A big yellow crane. Its cab door swings open.
+230 | Ashley steps past Leon and climbs into the cab.
+640 | Leon stands below. The crane's engine starts.
+989 | Leon climbs up to the cab window.
+1224 | The crane turns with Leon holding on to the side.
+2171 | He jumps down.
+2405 | From high above: a heavy iron ball hangs from the crane's arm.
+3018 | A soldier watches the crane through a barred window.
+3300 | Three soldiers come toward Leon, one with a burning crossbow bolt.
+
+[1_10061] Chapter 14: Saddler takes Ashley
+30 | The sheet is off. A huge block of glowing orange amber, with dark shapes trapped inside.
+344 | Ashley and Leon stare at it.
+660 | A tall man in a purple hood walks in. Servants in white, their faces covered by cloth, stand around him. One carries a golden staff.
+1000 | Leon aims his pistol. Ashley hides behind him.
+1249 | Thick tentacles wind around the staff.
+1700 | The man's hood is down. His head is bald, with thick growths at the back.
+2487 | Leon shoots. The man bends over, hit in the face.
+2955 | He looks up. Blood runs from one eye. He is still standing.
+3067 | He strikes with the staff. Leon and Ashley fall to their knees.
+3185 | Ashley stands up stiffly.
+3409 | Saddler stretches out his hand toward her.
+3700 | Leon can't get up.
+3970 | Ashley bends down and picks up Leon's pistol.
+4416 | She aims at Leon and fires.
+4600 | The shot misses him. A servant behind Leon is hit.
+5000 | Her hand shakes. The gun points at Leon's face.
+5668 | She is crying, fighting it.
+5783 | She turns the gun away.
+6671 | Ashley walks to Saddler.
+7119 | Saddler looks back at Leon, then turns and leaves with her.
+7732 | They go out through the big door into the dark.
+8106 | Leon, on one knee, reaches for his pistol.
+8457 | He stands up and loads it.
+
+[1_10062] Chapter 14: Krauser waits in the ruins
+133 | Leon walks between broken pillars.
+300 | A man with a rifle stands above him on a wall.
+939 | Krauser. Red beret, his face covered in blood. He tosses his knife and catches it.
+1283 | Behind him: a high ruined tower, lit by torches, with a wooden bridge.
+2294 | A deep gap lies between the two of them.
+2600 | Leon spreads his arms.
+4909 | Krauser's face hardens.
+5274 | He raises his rifle and fires.
+5450 | Leon dives behind a pillar and crouches in cover.
+
+[1_10063] Chapter 14: Krauser changes
+180 | Krauser stands on a high wall, a floodlight behind him, and pulls off his red beret.
+405 | Leon stares up at him.
+893 | Krauser's chest is bare, his face streaked with blood.
+1137 | He throws his head back.
+1371 | One arm bursts open. Black, dripping limbs grow out of it.
+1830 | They twist together, thick as roots.
+2424 | The arm is now a giant blade, longer than he is.
+2675 | He strikes. The ground breaks, and Leon falls.
+2898 | Leon lies in the dark, dust all around him.
+3137 | He pushes himself up.
+3375 | He switches on his flashlight. Its light moves over a brick wall.
+
+[1_10145] Chapter 14: Ashley is carried off
+20 | A soldier in a hood carries Ashley away through a door. Mission failed.

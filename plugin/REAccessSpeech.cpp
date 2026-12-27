@@ -1,4 +1,5 @@
 // REAccessSpeech - REFramework plugin that speaks text through the player's screen reader.
+// 0.7.0 (2026-12-26): enemy sound: "ENEMY" instead of "END" in the beacon file = a lower, rougher knock.
 // 0.6.0 (2026-12-22): direction sound (see "beacon" below), asked for on the forum.
 // 0.5.0 (2026-11-25): update check - asks GitHub for a newer RE4 Access, downloads it
 // on Shift+F1 and installs it after the game closes (see "updater" below).
@@ -414,7 +415,7 @@ static DWORD WINAPI UpdateWorker(LPVOID) {
 // The knock comes from that side (louder and earlier in the near ear, duller from
 // behind), faster when closer, with a second higher knock while you face the target.
 // No new file for 0.6 s = silence, and the sound device is closed after 5 s.
-static bool ReadBeacon(const std::wstring& path, double& ang, double& dist, double& vol) {
+static bool ReadBeacon(const std::wstring& path, double& ang, double& dist, double& vol, bool& enemy) {
     WIN32_FILE_ATTRIBUTE_DATA d;
     if (!GetFileAttributesExW(path.c_str(), GetFileExInfoStandard, &d)) return false;
     FILETIME n; GetSystemTimeAsFileTime(&n);
@@ -424,7 +425,9 @@ static bool ReadBeacon(const std::wstring& path, double& ang, double& dist, doub
     if (b.QuadPart > a.QuadPart + 6000000ULL) return false;
     std::ifstream f(path);
     std::string end;
-    return (f >> ang >> dist >> vol >> end) && end == "END" && vol > 0.0;
+    bool ok = (f >> ang >> dist >> vol >> end) && (end == "END" || end == "ENEMY") && vol > 0.0;
+    enemy = ok && end == "ENEMY";
+    return ok;
 }
 
 static DWORD WINAPI BeaconWorker(LPVOID) {
@@ -440,10 +443,12 @@ static DWORD WINAPI BeaconWorker(LPVOID) {
     // one knock being played: position in samples, two ears
     struct Knock { double t = -1, f = 0, l = 0, r = 0, dl = 0, dr = 0, dull = 0; } k[2];
     double lpL = 0, lpR = 0;
+    bool foe = false;
     for (;;) {
         double a, d, v;
-        bool on = ReadBeacon(path, a, d, v);
-        if (on) { ang = a; dist = d; vol = v < 1.0 ? v : 1.0; lastOn = GetTickCount(); }
+        bool en = false;
+        bool on = ReadBeacon(path, a, d, v, en);
+        if (on) { foe = en; ang = a; dist = d; vol = v < 1.0 ? v : 1.0; lastOn = GetTickCount(); }
         if (!dev) {
             if (!on) { Sleep(100); continue; }
             WAVEFORMATEX wf = {}; wf.wFormatTag = WAVE_FORMAT_PCM; wf.nChannels = 2; wf.nSamplesPerSec = RATE;
@@ -480,7 +485,7 @@ static DWORD WINAPI BeaconWorker(LPVOID) {
                     bool facing = std::fabs(ang) < 10.0;
                     for (int q = 0; q < (facing ? 2 : 1); q++) {
                         k[q].t = q ? -0.085 * RATE : 0.0;
-                        k[q].f = q ? 780.0 : 520.0 - 130.0 * behind;
+                        k[q].f = (q ? 780.0 : 520.0 - 130.0 * behind) * (foe ? 0.42 : 1.0);
                         k[q].l = std::cos(p) * vol; k[q].r = std::sin(p) * vol;
                         k[q].dl = side > 0 ? side * 0.0006 * RATE : 0; k[q].dr = side < 0 ? -side * 0.0006 * RATE : 0;
                         k[q].dull = behind;
@@ -638,7 +643,7 @@ static void Start() {
     // keep the previous run's log (10/12: an earlier fight's log was lost on restart)
     MoveFileExW(g_logFile.c_str(), (g_gameDir + L"\\REAccess_speech_log_prev.txt").c_str(), MOVEFILE_REPLACE_EXISTING);
     { std::ofstream f(g_logFile, std::ios::trunc); }
-    Log("REAccessSpeech 0.6.0 loaded");
+    Log("REAccessSpeech 0.7.0 loaded");
     g_dataDir = g_gameDir + L"\\reframework\\data";
     HANDLE h = CreateThread(nullptr, 0, Worker, nullptr, 0, nullptr);
     if (h) CloseHandle(h);

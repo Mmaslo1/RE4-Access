@@ -165,6 +165,7 @@ C.TO_STAIRS = P(1, "-24.6,16.4 -24.4,15.4 -24.1,14.5 -23.9,13.5 -23.6,12.5 -23.4
 C.PUZZLES = {
     { pos = V(115.1, 18.5, -94.2), target = { 2, 4, 6 } },
     { pos = V(91.6, 18.5, -91.0), target = { 0, 0, 6, 6 } },
+    { pos = V(-14.0, 21.8, -121.6), target = { 2, 4, 2, 0 }, power = true },   -- Chapter 14, solved live 12/26
 }
 local t_puz = sdk.typeof("chainsaw.GmUnlockPuzzle")
 function C.puzzle_state(i)
@@ -205,11 +206,12 @@ if not RE4Access.ch13_puzzle_watch then
         if now - w.at < 0.15 then return end
         w.at = now
         local M = RE4Access.ch13
-        if not (M and M.here()) then return end
+        local c14 = RE4Access.ch14 and RE4Access.ch14.here()
+        if not (M and (M.here() or c14)) then return end
         local pos = G.player_pos()
         if not pos then return end
         -- remember where the wrench fell
-        if pos.x > 71 and pos.y < 13 and pos.z < -36 and now - (w.wat or 0) > 1.5 and not G.has_item(M.WRENCH_ID) then
+        if not c14 and pos.x > 71 and pos.y < 13 and pos.z < -36 and now - (w.wat or 0) > 1.5 and not G.has_item(M.WRENCH_ID) then
             w.wat = now
             M.wrench_carrier()   -- keeps M.POD where the one with the wrench is, or fell
             pcall(function()
@@ -219,7 +221,12 @@ if not RE4Access.ch13_puzzle_watch then
         for i, z in ipairs(M.PUZZLES) do
             if d2(pos, z.pos) < 3 and math.abs(pos.y - z.pos.y) < 3 then
                 local s = M.puzzle_state(i)
-                if s and s.open and not s.solved then
+                if s and s.open and not s.solved and z.power and not RE4Access.ch14.has_power() then
+                    if not w.open then
+                        w.open, w.sig = true, "dark"
+                        say("This computer has no power yet. Click the right mouse button to leave it. Then press N.", true)
+                    end
+                elseif s and s.open and not s.solved then
                     local sig = s.sel .. ":" .. table.concat(s.turns, ",")
                     if not w.open then
                         w.open, w.sig = true, sig
@@ -230,7 +237,7 @@ if not RE4Access.ch13_puzzle_watch then
                     end
                 elseif w.open then
                     w.open = nil
-                    if s and s.solved then say("The lock is open. Press N.", false) end
+                    if s and s.solved then if z.power then RE4Access.ch14.lock_solved = true end say("The lock is open. Press N.", false) end
                 end
                 return
             end

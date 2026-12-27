@@ -203,10 +203,10 @@ C.pad_spoken = pad_spoken
 
 C.MODIFIERS = {
     { id = "bumpers", name = "both bumpers (LB and RB)", bits = { "LB", "RB" } },
-    { id = "LB", name = "LB (L1)", bits = { "LB" } },
+    { id = "LB", name = "LB (L1)", bits = { "LB" }, warn = "Careful: LB is also the knife. With this choice you can't use the knife or parry." },
     { id = "RB", name = "RB (R1)", bits = { "RB" } },
     { id = "View", name = "the View button (Back, Share)", bits = { "View" } },
-    { id = "triggers", name = "both triggers (LT and RT)", bits = { "LT", "RT" } },
+    { id = "triggers", name = "both triggers (LT and RT)", bits = { "LT", "RT" }, warn = "Careful: LT and RT together also shoot. With this choice you can't shoot normally." },
 }
 
 -- Commands a button can do: an action, with or without Shift.
@@ -418,6 +418,12 @@ local function hid_frame()
     for _, x in ipairs(all_devices(dev)) do pcall(hide_from_game, x, all, take) end
 end
 C.hid_frame = hid_frame
+-- LB alone = the knife on a controller (with RB it is the mod button)
+function C.knife_down()
+    local m = hid.raw or 0
+    if hid.mod_held or C.menu_open or not PAD_BIT.LB or C.pad.on and C.pad.modifier == "LB" then return false end
+    return (m & PAD_BIT.LB) ~= 0 and (m & (PAD_BIT.RB or 0)) == 0
+end
 if not RE4Access.pad_hid_hooked then
     RE4Access.pad_hid_hooked = true
     re.on_application_entry("UpdateHID", function()
@@ -454,6 +460,8 @@ local function settings_items()
         { text = function() return "Combat speech: " .. (g.combat_quiet and "quiet, only danger and enemy down" or "full") .. "." end, act = function() g.toggle_combat_quiet() end },
         { text = function() return "Walking reports, the distance every 10 meters: " .. onoff(g.walk_reports) .. "." end, act = function() g.toggle_walk_reports() end },
         { text = function() return "Messages: " .. (g.short and "short" or "full") .. ". Short drops the how-to tails once you know the keys." end, act = function() press_action(BY_ID.messages) end },
+        { text = function() return "Only names and distances, no words about keys or the next step: " .. onoff(g.bare) .. "." end, act = function() g.toggle_bare() end },
+        { text = function() return "Next loot also turns you to it: " .. onoff(g.loot_face) .. "." end, act = function() g.toggle_loot_face() end },
         { text = function() return "Turning: " .. (g.spoken and "spoken, the mod tells you which way" or "automatic, the mod turns Leon") .. "." end, act = function() press_action(BY_ID.turning) end },
         { text = function() return "Fight sound, a thud when an enemy is close or in your way: " .. onoff(g.fight_sound) .. "." end, act = function() g.toggle_fight_sound() end },
         { text = function() return "Hit sound, a click when you lose health: " .. onoff(g.hit_sound) .. "." end, act = function() g.toggle_hit_sound() end },
@@ -461,6 +469,8 @@ local function settings_items()
           act = function() if RE4Access.beacon then RE4Access.beacon.next_level() end end },
         { text = function() return "Attack sound, fast knocks from the side an enemy runs at you from: " .. (RE4Access.beacon and RE4Access.beacon.attack or "off") .. "." end,
           act = function() if RE4Access.beacon then RE4Access.beacon.next_attack_level() end end },
+        { text = function() return "Enemy sound, a low knock from the nearest enemy within 15 meters, all the time: " .. (RE4Access.beacon and RE4Access.beacon.enemy or "off") .. "." end,
+          act = function() if RE4Access.beacon then RE4Access.beacon.next_enemy_level() end end },
         { text = function() return "List range for single categories: " .. tostring(g.list_range) .. " meters." end, act = function() g.next_list_range() end },
         { text = function() local x = X() return "Explore mode, find the way yourself: " .. onoff(x and x.explore) .. "." end,
           act = function() local x = X() if x then x.set_explore(not x.explore) end end },
@@ -523,7 +533,7 @@ local function pad_items()
             C.pad.modifier = m.id
             for _, b in ipairs(m.bits) do C.pad.map[b] = nil end
             save_pad()
-            say("Mod button: " .. m.name .. ".", true)
+            say("Mod button: " .. m.name .. "." .. (m.warn and " " .. m.warn or ""), true)
         end },
         { text = function() return "Button test." end, act = function()
             menu.capture = { kind = "test", t = os.clock() }
@@ -886,6 +896,30 @@ function C.pad_words(text)
         if tok == "brackets" and C.pad.on then return "the mod button and the right stick" end
         return C.pad.on and mod_words(tok) or nil
     end
+    -- 12/26 (forum): key pairs and keys named without a verb. \1 \2 mark words that are done,
+    -- so a button "A" is not read again as the keyboard key A.
+    local named_mod_key = false
+    -- 12/27: a player had LB as the mod button and was told to use the knife with LB
+    if C.pad.on and C.pad.modifier == "LB" and text:find("Use the knife: hold Space and press K%.") then
+        text = text:gsub("Use the knife: hold Space and press K%.", "The knife is off, because LB is your mod button. Change the mod button in the mod menu, under Controller.")
+    end
+    if not C.pad.on then
+        for _, k in ipairs({ "N", "Backslash", "Comma", "Semicolon", "Shift%+Backslash", "brackets" }) do
+            if text:find("[Pp]ress " .. k .. "%f[^%a]") or text:find("with the " .. k .. "%f[^%a]") then named_mod_key = true end
+        end
+    end
+    for _, r in ipairs({
+        { "press Space, then Space on Use", "press \1A\2, then \1A\2 on Use" },
+        { "[Rr]un with Shift and W%f[%A]", "run with the left stick clicked in" },
+        { "([Hh]old) Shift and W%f[%A]", "%1 the left stick forward and click it in" },
+        { "%f[%w]A and D%f[%W]", "left and right on the left stick" }, { "%f[%w]W and S%f[%W]", "up and down on the left stick" },
+        { "%f[%w]Q and E%f[%W]", "\1LB and RB\2" }, { "%f[%w]L and K%f[%W]", "\1LT and RT\2" }, { "Space and K%f[%W]", "\1LB and RT\2" },
+        { "once and W once", "once and up once" },
+        { "then Enter%f[%W]", "then \1A\2" }, { "Enter puts", "\1A\2 puts" },
+        { "F again%f[%W]", "\1A\2 again" }, { "then F to ", "then \1A\2 to " }, { "or F takes ", "or \1A\2 takes " },
+        { "Escape goes back", "\1B\2 goes back" }, { "Escape cancels", "\1B\2 cancels" },
+        { "Space turns you", "\1LB\2 turns you" }, { "Grabbed! Space$", "Grabbed! \1LB\2" },
+    }) do text = text:gsub(r[1], r[2]) end
     text = " " .. text
     for _, v in ipairs(VERBS) do
         text = text:gsub("(%A" .. v .. ") ([%a%+]+)%f[^%a%+%-]", function(verb, tok)
@@ -915,11 +949,18 @@ function C.pad_words(text)
             text = text:gsub("%f[%a]" .. k .. "%f[%A]", function() return mod_words(k) end)
         end
         for b, cid in pairs(C.pad.map) do
-            if cid == "what_now" then text = text:gsub("Question mark", "the mod button and " .. pad_spoken(b)) break end
+            if cid == "what_now" then text = text:gsub("[Qq]uestion mark", "the mod button and " .. pad_spoken(b)) break end
         end
         text = text:gsub("^the mod button", "The mod button"):gsub("%. the mod button", ". The mod button")
     end
-    return (text:gsub("([Ll]et go of the left stick) %l+", "%1"))
+    text = text:gsub("([Ll]et go of the left stick) %l+", "%1")
+    -- the hint named a key of the mod, but the mod's controller buttons are off: say once how to turn them on
+    local G = RE4Access.game
+    if named_mod_key and not C.pad_off_hint and not (G and G.in_fight and select(2, pcall(G.in_fight)) == true) then
+        C.pad_off_hint = true
+        text = text .. " To do this with the controller, first press both sticks in and hold them for 2 seconds."
+    end
+    return text
 end
 local KEYBOARD_WATCH = { 0x57, 0x41, 0x53, 0x44, 0x46, 0x45, 0x4B, 0x4C, 0x20, 0x09, 0x0D, 0x1B, 0x70 }
 function C.watch_keyboard()

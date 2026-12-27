@@ -13,6 +13,14 @@ local m_guid_by_name = msgT:get_method("getGuidByName(System.String)")
 local ICONS = {
     DECIDE = "confirm", CANCEL = "back",
 }
+-- 12/26: the game's own tips and prompts name their button only with a picture ("<ICON MOVE> Walk", seen
+-- live). While M.icon_words is on, the picture is said: { keyboard, controller }, else the game's name for it.
+local TIP_ICONS = { MOVE = { "W, A, S, D", "left stick" }, CAMERA = { "mouse", "right stick" } }
+local function tip_icon(icon)
+    local t = TIP_ICONS[icon]
+    if t then return t[(RE4Access.controls and RE4Access.controls.last_input == "pad") and 2 or 1] end
+    return ICONS[icon] or (icon:lower():gsub("_", " ") .. " button")
+end
 
 local ref_cache = {}
 local function resolve_ref(name)
@@ -47,7 +55,13 @@ function M.clean(s)
         s, n = s:gsub("<REF%s+([^>]+)>", function(name) return resolve_ref(name) end)
         if n == 0 then break end
     end
+    if M.icon_words then
+        s = s:gsub("^%s*<ICON%s+([^>]+)>%s*(%S)", function(icon, c) return tip_icon(icon) .. ": " .. c end)
+    end
     s = s:gsub("<ICON%s+([^>]+)>", function(icon)
+        if M.icon_words then return " " .. tip_icon(icon) .. " " end
+        -- 12/26: other button pictures are left out of the speech; their names go to the log once
+        if not ICONS[icon] and not (M.icons_seen or {})[icon] then M.icons_seen = M.icons_seen or {} M.icons_seen[icon] = true log.info("[RE4Access] icon left out: " .. tostring(icon)) end
         return ICONS[icon] and (" " .. ICONS[icon] .. " ") or ""
     end)
     s = s:gsub("<[^>]*>", "")         -- any other tag (colors, etc.)
@@ -345,6 +359,8 @@ local function case_slot_text(row, col, slot_type)
                         -- Knives report durability as "ammo" (10/13: Kitchen Knife read
                         -- "0 of 1000 loaded"). Knives equip themselves; no Equip choice.
                         text = text .. ", knife, used automatically with Space"
+                        local okl, left = pcall(function() return RE4Access.game.knife_left(it) end)
+                        if okl and left then text = text .. (left == 0 and ", broken" or ", " .. left .. " percent left") end
                     elseif okw and okm and amax and amax > 1 then
                         text = text .. ", " .. ammo .. " of " .. amax .. " loaded"
                     else
@@ -388,6 +404,29 @@ local function heal_summary()
     return "Healing: " .. table.concat(out, "; ") .. ". The game is paused while the case is open."
 end
 
+-- 12/26 Ch14: an item that finds no room lies in the tray beside the case (slot type not 0) and
+-- hangs on the cursor. Live: Alt (auto-sort) packs it in, Escape closes the case.
+local function tray_item()
+    local ctrl = inventory_controller()
+    local lst = ctrl and ctrl:call("getInventoryItemList()")
+    for i = 0, (lst and lst:call("get_Count") or 0) - 1 do
+        local it = lst:call("get_Item", i)
+        local st = it:get_field("<CurrSlotType>k__BackingField")
+        if st and st > 0 then return item_display_name(it:get_field("<Item>k__BackingField")) end
+    end
+    return nil
+end
+function M.tray_text()
+    local ok, n = pcall(tray_item)
+    if not ok or not n then return nil end
+    return "Your case is full. " .. n .. " lies in the tray beside it. Press Alt: the game sorts the case and packs it in, if there is room. "
+        .. "If I don't say that everything is in the case, use or combine something, or choose Send to Storage in an item's menu, then press Alt again. Escape closes the case; what is still in the tray stays on the floor."
+end
+function M.case_open()
+    if not case_state.key or scan_no - (case_state.seen or -99) > 6 then return nil end
+    return M.tray_text() or "The case is open, Leon can't move. Escape closes it."
+end
+
 local function case_update(go)
     local grid = go:call("getComponent(System.Type)", sdk.typeof("chainsaw.AcGridControlBehavior"))
     if not grid then return end
@@ -411,15 +450,28 @@ local function case_update(go)
         row, col, st = si:get_field("Row"), si:get_field("Column"), grid:call("get_CurrSlotType")
     end
     case_state.seen = scan_no
+    if case_state.tray and scan_no % 10 == 0 then
+        local okt, tn = pcall(tray_item)
+        -- three empty looks in a row: closing the case empties the tray too (it said "everything
+        -- is in the case" while the knife went back to the floor)
+        case_state.tray_n = okt and not tn and (case_state.tray_n or 0) + 1 or 0
+        if case_state.tray_n >= 3 then
+            case_state.tray, case_state.tray_n = nil, nil
+            RE4Access.speak("Everything is in the case now. Escape closes it.", false)
+        end
+    end
     local key = row .. "," .. col .. "," .. st
     local text = case_slot_text(row, col, st) or ""
     if key ~= case_state.key or text ~= case_state.text then
         local just_opened = case_state.key == nil
+        if just_opened then case_state.tray = nil end
         case_state.key, case_state.text = key, text
         RE4Access.speak(text .. ". Row " .. (row + 1) .. ", column " .. (col + 1), true)
         if just_opened then
+            local tray = M.tray_text()
             local okh, hs = pcall(heal_summary)
-            if okh and hs then RE4Access.speak(hs, false) end
+            if tray then RE4Access.speak(tray, false) case_state.tray, case_state.tray_n = true, 0
+            elseif okh and hs then RE4Access.speak(hs, false) end
         end
     end
 end
@@ -450,7 +502,7 @@ end
 -- "Needs 1 Gunpowder, you have 9; 1 Resources (S), you have 0." for the
 -- recipe under the cursor (ItemCraftRecipe _RequiredItems).
 local function recipe_needs(craft)
-    local out = {}
+    local out, miss = {}, {}
     pcall(function()
         local want = craft:call("get_CurrSelectedRecipeID")
         local list = craft:call("get__CurrRecipeList")
@@ -462,14 +514,16 @@ local function recipe_needs(craft)
                 for _, m in ipairs(r:call("get_RequiredItems"):get_elements()) do
                     local id, need = m:call("get_ItemID"), m:call("get_RequiredNum")
                     local name = M.clean(msg:call(nil, mm:call("getItemNameMsgId", id)))
-                    out[#out + 1] = string.format("%d %s, you have %d", need, name, count_in_case(id))
+                    local have = count_in_case(id)
+                    out[#out + 1] = string.format("%d %s, you have %d", need, name, have)
+                    if have < need then miss[#miss + 1] = string.format("%d %s", need - have, name) end
                 end
                 break
             end
         end
     end)
     if #out == 0 then return nil end
-    return "Needs " .. table.concat(out, "; ") .. "."
+    return "Needs " .. table.concat(out, "; ") .. ".", #miss > 0 and table.concat(miss, " and ") or nil
 end
 local t_cmd = sdk.typeof("chainsaw.AcCommandMenuGuiBehavior")
 local t_popup = sdk.typeof("chainsaw.InventoryPopupGuiBehavior")
@@ -501,8 +555,8 @@ local function command_update(go)
             -- Crafting needs the confirm key HELD until the gauge fills (CraftListGui
             -- setCraftGauge); a tap does nothing (10/12).
             local okc, can = pcall(function() return craft:call("isCraftable", craft:call("get_CurrSelectedRecipeID")) end)
-            local needs = recipe_needs(craft)
-            local how = (okc and can == false) and (" You're missing an ingredient. " .. (needs or ""))
+            local needs, miss = recipe_needs(craft)
+            local how = (okc and can == false) and (miss and (" You can't craft it yet, missing " .. miss .. ". ") or " You're missing an ingredient. ") .. (needs or "")
                 or (" " .. (needs and (needs .. " ") or "") .. "Hold Enter for about 2 seconds to craft.")
             text = text:gsub("%.+$", "")
             -- 12/24: "Handgun Ammo x15: 0: 1: +: 5": the picture numbers, said in words by needs
@@ -534,6 +588,25 @@ end
 -- the case. Reads the selected item and whether it can be used here
 -- (CurrUsableItemIds), live-checked 10/12 at the windmill machine.
 local keywin_state = { key = nil }
+-- 12/27 (NVDA player log): the game's list holds what the lock takes, not what Leon carries, so
+-- "Pick the one that says can be used here" was said with no key at all. True only when every
+-- item on that list was looked up and none is carried.
+function M.none_fits(beh)
+    local ok, none = pcall(function()
+        local u = beh:get_field("CurrUsableItemIds")
+        local keys = beh:get_field("<_KeyItemInventoryController>k__BackingField")
+        local n = u:call("get_Count")
+        for i = 0, n - 1 do
+            local v = u:call("get_Item", i)
+            local id = type(v) == "number" and v or v:get_field("value__")
+            if keys:call("existsItem(chainsaw.ItemID)", id) ~= false or RE4Access.game.has_item(id) then return false end
+            local okt, t = pcall(function() return beh:get_field("<_TreasureInventoryController>k__BackingField"):call("existsItem(chainsaw.ItemID)", id) end)
+            if okt and t then return false end
+        end
+        return n > 0
+    end)
+    return ok and none == true
+end
 local t_keywin = sdk.typeof("chainsaw.KeyTreasureInventoryGuiBehavior")
 local function keywin_update(go)
     local beh = go:call("getComponent(System.Type)", t_keywin)
@@ -551,6 +624,8 @@ local function keywin_update(go)
             RE4Access.speak("Key items and treasures. Key items on the left, treasures on the right. W A S D move. On a gem or a piece of jewelry, Enter then Combine puts gems into jewelry; it sells for more.", true)
         elseif n == 0 then
             RE4Access.speak("Use a key item. Nothing you carry fits here; you need a key you don't have yet. Press Escape to close.", true)
+        elseif M.none_fits(beh) then
+            RE4Access.speak("Use a key item. None of your key items fits here. You may need a key you don't have yet. Press Escape to close.", true)
         else
             keywin_state.want = nil
             pcall(function()
@@ -803,12 +878,29 @@ local function visible_texts(go)
     walk(gui:call("get_View"), 0)
     return out
 end
+local function tip_texts(go)
+    M.icon_words = true
+    local ok, t = pcall(visible_texts, go)
+    M.icon_words = nil
+    return ok and t or {}
+end
+-- The small prompts at the edge of the screen (Gui_ui2310: "Walk", "Look") were never spoken.
+local prompt_last, prompt_at
+local function read_prompt(go)
+    local now = os.clock()
+    local t = table.concat(tip_texts(go), ". ")
+    if t ~= "" and (t ~= prompt_last or now - prompt_at > 20) then
+        RE4Access.speak("Game tip: " .. t .. ".", false)
+        prompt_last = t
+    end
+    if t ~= "" then prompt_at = now end
+end
 local function read_once(go, gname, now_seen)
     local kind = READ_ONCE[gname]
     if not kind then return end
     now_seen[gname] = true
     if read_once_seen[gname] then return end
-    local texts = visible_texts(go)
+    local texts = kind == "Tip" and tip_texts(go) or visible_texts(go)
     if #texts == 0 then return end
     read_once_seen[gname] = true
     if kind == "Picture" then
@@ -1378,6 +1470,20 @@ local function scan()
     -- The game's own quick prompts (11/1 log: Gui_ui2191_3 "Evade" 1 s before a
     -- -14% hit, Gui_ui2191_Grab_3 "Break Free"). Key for Evade is unverified; the
     -- log records which keys were down during each prompt.
+    -- 12/26 Ch14: Drop Down / Vault Over / Climb Up belong to no object; read the prompt screen itself.
+    pcall(function()
+        local G = RE4Access.game
+        local txt
+        if G.vault_near and G.vault_near() then
+            for _, go in pairs(guis) do
+                if go:call("get_Name") == "Gui_ui2160" then
+                    for _, s in ipairs(visible_texts(go)) do if s:find("%a") then txt = s break end end
+                end
+            end
+        end
+        if txt and txt ~= M.act_prompt then RE4Access.speak(txt .. ". Press F now.", true) end
+        M.act_prompt = txt
+    end)
     local qte = {}
     for _, go in pairs(guis) do
         pcall(function()
@@ -1478,6 +1584,7 @@ local function scan()
         local gname = ""
         pcall(function() gname = go:call("get_Name") end)
         if READ_ONCE[gname] then pcall(read_once, go, gname, once_now) end
+        if gname == "Gui_ui2310" then pcall(read_prompt, go) end
         if front_keys and gname == "Gui_ui0400" then goto next_gui end
         if gname == "Gui_ui0400" then
             local oko, is_opt = pcall(options_update, go)

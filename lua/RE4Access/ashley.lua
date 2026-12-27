@@ -78,7 +78,17 @@ local function update_kidnap()
             -- 11/8 Water Hall: Ashley grabbed up on the crank ledge, 3 m above Leon, no way up:
             -- 'Hold W, I walk you to her' + 'No walking route' every time. Shoot from below.
             local up_high = a.y - pos.y > 2.0 and d < 25
-            if up_high then
+            -- 12/26 Ch14 power lever: only half a way to her was found, it turned Leon round on the
+            -- 80 m way back. There the goal is the east end of the bridge (clear line, played live).
+            local kt
+            pcall(function() kt = RE4Access.ch14 and RE4Access.ch14.here() and RE4Access.ch14.kid_target(pos) or nil end)
+            -- 12/26 Ch14: at the hold switch the carrier jumps out of the window to Leon's floor
+            if up_high and RE4Access.ch14 and RE4Access.ch14.here() and pos.z < -93 and pos.z > -110 then
+                if not st.kid_at then
+                    say(kt and "Ashley is grabbed! Run. Shift and W. Press F at the door." or "Ashley is grabbed! Press F at the door.", true)
+                    st.kid_said = now
+                end
+            elseif up_high then
                 if not st.kid_at or (not in_sight and now - (st.kid_said or 0) > 6) then
                     say("Ashley is grabbed, up on the ledge above you. You cannot get up there. Stay below, hold L: I aim at the villager carrying her, press K.", true)
                     st.kid_said = now
@@ -86,6 +96,9 @@ local function update_kidnap()
                     say("Her carrier, " .. G.describe_position(a, pos, G.facing()) .. ". Hold L, press K.", true)
                     st.kid_said = now
                 end
+            elseif not st.kid_at and kt then
+                say("Ashley is grabbed! Hold W and Shift, I take you back to the bridge. From there you can hit the soldier carrying her: hold L, press K when I say ready.", true)
+                st.kid_said = now
             elseif not st.kid_at then
                 say("Ashley is grabbed! Hold W, I walk you to her. Close up, hold L: I aim at the villager carrying her, press K. She is "
                     .. math.floor(d + 0.5) .. " meters away.", true)
@@ -102,7 +115,25 @@ local function update_kidnap()
             st.kid_at, st.kid_pos = now, { x = pos.x, z = pos.z }
             -- walk after her; new route when she moved 3 m or the route ended (10/22)
             -- not while aiming: a new route turned Leon away in the middle of the shot
-            if not up_high and not in_sight and not RE4Access.is_down(0x4C) and RE4Access.route and (not route_on or not st.kid_goal or math.sqrt((a.x - st.kid_goal.x) ^ 2 + (a.z - st.kid_goal.z) ^ 2) > 3) then
+            if kt and kt.fixed_path then
+                -- the way through the latch door starts by itself, once, in place of any older route
+                if (not st.kid_fixed or not route_on) and not RE4Access.is_down(0x4C) then
+                    if route_on then pcall(RE4Access.route.stop, true) end
+                    G.select(kt)
+                    local okg, went = pcall(RE4Access.route.go_points, kt.fixed_path, kt.name, kt.face, kt.after, true)
+                    if okg and went then
+                        if not st.kid_fixed and st.kid_said ~= now then say("Run. Shift and W. Press F at the door.", true) end
+                        st.kid_fixed = true
+                    end
+                end
+            elseif kt then
+                if not route_on and not in_sight and not RE4Access.is_down(0x4C) and kt.dist > 3 then
+                    G.select(kt)
+                    RE4Access.speak_hold = true
+                    pcall(RE4Access.route.go, kt)
+                    RE4Access.speak_hold = nil
+                end
+            elseif not up_high and not in_sight and not RE4Access.is_down(0x4C) and RE4Access.route and (not route_on or not st.kid_goal or math.sqrt((a.x - st.kid_goal.x) ^ 2 + (a.z - st.kid_goal.z) ^ 2) > 3) then
                 st.kid_goal = a
                 G.select({ name = "Ashley", pos = a, dist = d, key = "ashley_kidnap", walk_point = true })
                 RE4Access.speak_hold = true
@@ -113,7 +144,7 @@ local function update_kidnap()
             end
         end
     elseif st.kid_at and not k then
-        st.kid_at, st.kid_goal, st.kid_pos, st.kid_said, st.kid_routed = nil, nil, nil, nil, nil
+        st.kid_at, st.kid_goal, st.kid_pos, st.kid_said, st.kid_routed, st.kid_fixed = nil, nil, nil, nil, nil, nil
         pcall(RE4Access.route.stop, true)
         say("Ashley is free.", true)
     end

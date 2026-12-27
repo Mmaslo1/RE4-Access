@@ -1,5 +1,5 @@
 RE4 ACCESS MANUAL
-Version 0.35.4. A blind accessibility mod for Resident Evil 4, the 2023 remake, on Steam.
+Version 0.36.0. A blind accessibility mod for Resident Evil 4, the 2023 remake, on Steam.
 
 Move through this file with your screen reader's find command. The parts are:
 PART 1: INSTALLING AND UPDATING
@@ -185,13 +185,17 @@ Repeat               Y                        Y
 Close                F1 or Escape             Menu
 The game is not paused while the menu is open, unless you open it from the pause menu.
 
-1. Settings: all settings, and the direction sound.
+1. Settings: all settings, and the direction sound. Two that are off until you turn them on:
+   "Only names and distances": routes and facing work, but the mod does not say which key to press
+   or what comes next in the story. Warnings, puzzles and fights keep their words.
+   "Next loot also turns you to it": next loot nearby turns Leon to the item at once.
 2. Keyboard keys: choose an action, then press the new key. If another action had that key, the
    two swap. Keys that the game or your screen reader needs are refused. The first item is for a
    Spanish keyboard. The last item puts the normal keys back.
 3. Controller: choose an action, then press the new button. X (square) takes a button away.
    Here you can also change the mod button and test your buttons. The last item puts the normal
-   layout back.
+   layout back. Don't choose LB alone as the mod button: LB is also the knife, and then you can't
+   use the knife or parry. LT and RT together are also a bad choice, because they shoot.
 4. Say all settings.
 5. Close the menu.
 
@@ -201,7 +205,7 @@ PART 7: 3D DIRECTION SOUND
 Knocks that come from the side where your route or the thing you picked is.
 It is off until you turn it on. Wear headphones.
 
-TURN IT ON: open the mod menu, choose Settings, go to "Direction sound" (number 7), and choose
+TURN IT ON: open the mod menu, choose Settings, go to "Direction sound" (number 9), and choose
 it. Each time you choose it, it changes: off, quiet, medium, loud. Close the menu.
 
 WHAT YOU HEAR
@@ -225,8 +229,10 @@ PART 8: WHAT THE OTHER SOUNDS MEAN
 ----------------------------------
 Fight sound, a low thud: an enemy is close or in your way. It is not an attack.
 Attack sound, very fast knocks for a moment: an enemy runs at you from that side. A duller sound
-means behind you. It is off until you turn it on: mod menu, Settings, "Attack sound" (number 8).
+means behind you. It is off until you turn it on: mod menu, Settings, "Attack sound" (number 10).
 Each time you choose it, it changes: off, quiet, medium, loud. Wear headphones.
+Enemy sound, a low knock: the side of the nearest enemy, up to 15 meters away. Faster means closer,
+duller means behind you. It is off until you turn it on: mod menu, Settings, "Enemy sound" (number 11).
 Buzz: you were grabbed, are burning, or are caught in a bear trap.
 Two bell notes, high then low: you reached a spot where F is needed. Let go of W and listen.
 Click: you lost health. Off until you turn it on with F7.
@@ -272,8 +278,8 @@ PART 11: ITEMS, SHOP AND DOCUMENTS
 - Documents are read in full when you open them.
 - Options: Q and E change the tab, W and S move, A and D change a value.
 - End of a chapter: Enter is next chapter, Tab is chapter results.
-- Cutscenes in Chapters 10 to 13 have audio description. It speaks by itself.
-- Chapters 1 to 13 have been finished with the mod. Chapter 14 and later have no step-by-step
+- The first scene of the game and the cutscenes in Chapters 10 to 14 have audio description. It speaks by itself.
+- Chapters 1 to 14 have been finished with the mod. Chapter 15 and later have no step-by-step
   guidance yet.
 
 

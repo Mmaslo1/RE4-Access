@@ -52,6 +52,33 @@ function B.next_attack_level()
     if B.attack == "off" then say("Attack sound off.")
     else say("Attack sound " .. B.attack .. ". Fast knocks from the side an enemy runs at you from. Duller means behind you.") end
 end
+-- 12/26 enemy sound (Discord: like Silent Hill f): a low double knock from the nearest enemy within 15 m,
+-- also while you hold the knife. OFF by default. It has priority over the direction sound.
+local ESET = "REAccess_enemysound_set.txt"
+B.enemy = (fs.read(ESET) or ""):match("%a+") or "off"
+if not VOL[B.enemy] then B.enemy = "off" end
+function B.next_enemy_level()
+    local i = 1
+    for k, v in ipairs(B.LEVELS) do if v == B.enemy then i = k end end
+    B.enemy = B.LEVELS[i % #B.LEVELS + 1]
+    pcall(fs.write, ESET, B.enemy)
+    if B.enemy == "off" then say("Enemy sound off.")
+    else say("Enemy sound " .. B.enemy .. ". A low knock from the nearest enemy, up to 15 meters. Faster means closer, duller means behind you.") end
+end
+local near = { at = 0 }
+local function nearest_enemy(G, pos, now)
+    if now - near.at > 0.25 then
+        near.at, near.ctx = now, nil
+        for _, e in ipairs(G.enemies(pos, 15)) do   -- nearest first is not promised: compare
+            if math.abs(e.pos.y - pos.y) < 4 and e.ctx:call("get_HitPoint"):call("get_IsLive") and (not near.ctx or e.dist < near.d) then
+                near.ctx, near.d = e.ctx, e.dist
+            end
+        end
+    end
+    if not near.ctx then return nil end
+    local q = near.ctx:call("get_Position")
+    return q, math.sqrt((q.x - pos.x) ^ 2 + (q.z - pos.z) ^ 2)
+end
 local foe   -- { pos =, till = }
 function B.attack_from(p)
     if B.attack ~= "off" then foe = { pos = { x = p.x, z = p.z }, till = os.clock() + 0.7 } end
@@ -59,7 +86,7 @@ end
 
 local at = 0
 re.on_frame(function()
-    if RE4Access.beacon ~= B or B.level == "off" and not foe then return end
+    if RE4Access.beacon ~= B or B.level == "off" and B.enemy == "off" and not foe then return end
     local now = os.clock()
     if now - at < 0.1 then return end
     at = now
@@ -74,6 +101,18 @@ re.on_frame(function()
     end
     if not G or G.state_text ~= "In control" or G.is_dead or RE4Access.controls and RE4Access.controls.menu_open then return end
     local okp, paused = pcall(G.is_paused)
+    if B.enemy ~= "off" and not (okp and paused) and G.has_focus() then
+        local pos, f = G.player_pos(), G.facing()
+        if pos and f then
+            local ok, q, d = pcall(nearest_enemy, G, pos, now)
+            if ok and q then
+                local h = math.deg(math.atan(q.x - pos.x, q.z - pos.z))
+                fs.write(FILE, string.format("%.0f %.1f %.2f ENEMY\n", -((h - f + 540) % 360 - 180), d, VOL[B.enemy]))
+                return
+            end
+        end
+    end
+    if B.level == "off" then return end
     if okp and paused or G.aim_held() or RE4Access.menu and RE4Access.menu.item_picture then return end
     if not G.has_focus() then return end
     local pos, f = G.player_pos(), G.facing()

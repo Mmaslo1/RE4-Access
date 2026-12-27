@@ -536,6 +536,8 @@ function P.update(pos, now)
     -- entering / leaving (the same answer twice in a row, so doorways don't flicker)
     local b = P.owner_at(pos)
     if b and not listed(b) then b = nil end
+    -- 12/26 Ch14 ruins: every cellar corner counted as a "building" (A to H in one minute)
+    if b and pos.x > 126 and RE4Access.ch14 and RE4Access.ch14.here() then b = nil end
     local id = b and b.id or false
     if id == tick.cand then tick.cand_n = tick.cand_n + 1 else tick.cand, tick.cand_n = id, 1 end
     -- 11/26 Ch11 hive elevator: going up it said "Entered Building J / Left Building J /

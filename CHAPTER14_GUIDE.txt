@@ -1,0 +1,70 @@
+RESIDENT EVIL 4, CHAPTER 14 WITH THE MOD
+Version 0.36.0, December 27, 2026
+
+HOW IT WORKS
+Press N. The mod says the next place and starts the route. Hold W.
+When it says "Stop here", let go of W and do what it says. Then press N again.
+At edges, windows and low walls it says "Drop Down. Press F now." or
+"Vault Over. Press F now." Press F right away when you hear that.
+
+BEFORE YOU START
+Keep the shotgun and the handgun loaded. You need both.
+
+1. THE CELLS AND THE DEPOT
+You lift Ashley up, she opens the gate from the other side. Wait until I say it is open.
+Then across the depot. About 10 soldiers. Then the window switch: Ashley holds it.
+If a soldier grabs her up there, press N and run. He jumps down with her below the window.
+
+2. THE SEWAGE AND THE TWO LEVERS
+A low passage: E to crouch, then hold W. Press E only once.
+At each lever press F. Then wait. When I say "Now, F!", press F right away.
+
+3. THE POWER LEVER. THIS IS THE HARDEST FIGHT OF THE CHAPTER.
+A Regenerador is asleep on the way. Don't shoot near it.
+At the lever: take the shotgun and reload it first. Then press F once.
+Run at once: hold Shift and W. Don't press N, don't shoot. I steer you 80 meters back to the bridge,
+the same way you came. It takes about 25 seconds. I say 60, 40 and 20 meters.
+The bridge is the right place, Ashley is on the other side of it. Don't chase her anywhere else.
+When I say Stop, let go of W and stay there.
+At the bridge hold L and shoot. The first two soldiers are near Ashley.
+If one lifts her up, keep holding L. Each time I say "Ready. K.", press K.
+When both are down, let go of L and stay there. The bridge comes up after about 8 seconds.
+When I say "Go", hold Shift and W at once. You run over to Ashley. Don't wait: the Regenerador comes from behind.
+Two more soldiers come. Fight them next to her, close up.
+Never step on the bridge while soldiers are near her. If they grab her, it drops and you die.
+If I say the shotgun would hit Ashley, press 1 for the handgun.
+If it goes wrong, press Continue. You start again at the lever.
+
+4. THE LOCK COMPUTER AND THE MERCHANT
+I tell you every key for the lock. Then a low passage. Run, three enemies come from behind.
+The Merchant and a typewriter are in the next room.
+
+5. THE CRANE
+Drop down, then press F to catch Ashley. At the crane press F. She gets in.
+She hits the wall for about 4 minutes. Stay near the crane and shoot whoever comes.
+When I say "Enemy on the crane", shoot that one first. Only he damages the crane.
+I say the crane's health at 75, 50, 25 and 10 percent.
+When I say the wall is broken, press N.
+
+6. THE LIFT AND THE STOREROOM
+Call the lift, wait until I say it is here, press N. After the second button don't press F
+again, or it goes back down. I say when you are at the top.
+At the big block of amber a scene of two and a half minutes plays. It is described.
+
+7. THE CAMP AND THE LAST MERCHANT
+Leon is alone now. Four soldiers. Then the last Merchant and a typewriter.
+Buy ammo and healing, and save. After the drop you can't come back.
+
+8. KRAUSER
+Shoot from close, 2 to 5 meters. Press E when I say Evade, Space when I say Lunge,
+and tap F when I say Break free.
+First round: he runs off. Press N. Hold F at the crank until the wheel stops.
+Then tripwire bombs, laser beams and bear traps. Press N for every one. I take you to the
+right spot to shoot each one.
+Second and third round, a dark cellar, a ladder, then the last fight on the tower.
+Afterwards you get his knife. If your case is full, press Alt: the game packs it in.
+Then Escape closes the case. Press N, and the chapter ends.
+
+GOOD TO KNOW
+The chapter was finished with the mod. The fight after the power lever is hard and can take
+several tries. The enemies may stand in different places for you.
