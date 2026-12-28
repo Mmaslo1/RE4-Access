@@ -478,6 +478,9 @@ local function settings_items()
         { text = function() return "Controller buttons: " .. onoff(C.pad.on) .. "." end, act = function() C.toggle_pad() end },
         { text = function() return "F sound, a short ding when you can press F: " .. onoff(RE4Access.fsound and RE4Access.fsound.on) .. "." end,
           act = function() if RE4Access.fsound then RE4Access.fsound.toggle() end end },
+        { text = function() return "Quiet mod, one switch for short messages, only names, quiet combat and no walking reports: " .. onoff(g.is_quiet and g.is_quiet()) .. "." end, act = function() g.toggle_quiet() end },
+        { text = function() return "Aiming at enemies: " .. (g.hand_aim and "by hand, I say what you point at" or "automatic") .. "." end, act = function() g.toggle_hand_aim() end },
+        { text = function() return "Things you can't reach yet: " .. (RE4Access.reach and RE4Access.reach.show_all and "shown in the lists" or "left out of the lists") .. "." end, act = function() g.toggle_show_all() end },
     }
     if RE4Access.owner then
         if RE4Access.private_menu then RE4Access.private_menu(items, onoff, press_action, BY_ID) end

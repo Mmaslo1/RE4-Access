@@ -1352,7 +1352,7 @@ function R.nav_points(from, goal)
     -- and back up, round and round).
     local blocked = false
     pcall(function()
-        for _, gp in ipairs(RE4Access.game.asleep_gate_positions(from, 80)) do
+        for _, gp in ipairs(R.nav_gates or RE4Access.game.asleep_gate_positions(from, 80)) do
             for i, q in ipairs(pts) do
                 if i > 2 and i < #pts and (q.x - gp.x) ^ 2 + (q.z - gp.z) ^ 2 < 1.0 and math.abs(q.y - gp.y) < 2 then blocked = true return end
             end
@@ -3353,6 +3353,8 @@ function R.on_frame(now)
                 else
                     say((s.partial_hop and ("Can't get closer to " .. s.name .. ". Route off.") or ("No walking route found to " .. s.name .. ". It may open later in the story")) .. hint .. ". Question mark: what now.")
                 end
+                -- 0.37.0: the lists leave it out until a way opens (reach.lua)
+                if RE4Access.reach and start_d >= 3.5 and not s.partial_hop then RE4Access.reach.route_failed(s.goal) end
                 search = nil
                 return
             end

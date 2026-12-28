@@ -1,5 +1,5 @@
 RE4 ACCESS MANUAL
-Version 0.36.2. A blind accessibility mod for Resident Evil 4, the 2023 remake, on Steam.
+Version 0.37.0. A blind accessibility mod for Resident Evil 4, the 2023 remake, on Steam.
 
 Move through this file with your screen reader's find command. The parts are:
 PART 1: INSTALLING AND UPDATING
@@ -25,8 +25,8 @@ Start your screen reader, then start the game from Steam. You should hear "RE4 A
 With no screen reader running, a Windows voice speaks.
 
 Updates: when the game starts, the mod checks for a newer version. If there is one, it says so.
-Press Shift+F1 to download it. It installs after you close the game. Windows asks for
-permission: press Alt+Y. Nothing is downloaded unless you press Shift+F1.
+Press Shift+F1 to download it. It installs after you close the game. Windows may ask
+for permission then. Nothing is downloaded unless you press Shift+F1.
 To turn the check off, make an empty file called REAccess_update_off.txt in the folder
 reframework\data in the game folder.
 
@@ -189,6 +189,12 @@ The game is not paused while the menu is open, unless you open it from the pause
    "Only names and distances": routes and facing work, but the mod does not say which key to press
    or what comes next in the story. Warnings, puzzles and fights keep their words.
    "Next loot also turns you to it": next loot nearby turns Leon to the item at once.
+   "Quiet mod": one switch for short messages, only names and distances, quiet combat and no
+   walking reports. Warnings stay. Choose it again for full speech.
+   "Aiming at enemies": automatic, or by hand. See Part 9.
+   "Things you can't reach yet": left out of the lists, or shown. The mod checks this while you
+   play, so a list can be longer for the first seconds. Going to a category says how many were
+   left out. When a door opens, its things come back. If the mod is not sure, it shows the thing.
 2. Keyboard keys: choose an action, then press the new key. If another action had that key, the
    two swap. Keys that the game or your screen reader needs are refused. The first item is for a
    Spanish keyboard. The last item puts the normal keys back.
@@ -248,6 +254,10 @@ On a controller, hold LT and press RT.
 Head or leg shots can stun an enemy. When the mod says it is ready, press F to kick.
 Space gets you free when you are grabbed. It is also the knife.
 With no enemy near, L can aim at a crate you picked in the list.
+Aiming by hand: mod menu, Settings, "Aiming at enemies". Hold aim and move the view yourself with
+the right stick, the mouse or the arrow keys. The mod says what you point at: head, body, arm or
+legs. If you point beside the enemy, it says which way to turn: left, right, up or down. Padlocks,
+bombs, nests and crows are still aimed at for you, and so is a soldier who carries Ashley.
 The words you hear in a fight are explained in FIGHT_GUIDE.txt.
 
 

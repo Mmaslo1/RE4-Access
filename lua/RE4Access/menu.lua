@@ -262,10 +262,12 @@ local last_info
 local pending_info        -- { view =, due = scan_no } : read description a moment later
 local scan_tick = 0
 local scan_no = 0
+M.list_cache = {}         -- screen -> its lists, found in this step of 4 frames
+M.settle = {}             -- list address -> what the last scan saw, not spoken yet
 
 function M.on_draw(el)
     local ok, go = pcall(function() return el:call("get_GameObject") end)
-    if ok and go then drawn[go:get_address()] = go end
+    if ok and go then drawn[go:get_address()] = { go = go, at = scan_tick } end
 end
 
 -- Key Bindings screen (Gui_ui0416): keys are drawn as pictures, so read them from
@@ -450,7 +452,7 @@ local function case_update(go)
         row, col, st = si:get_field("Row"), si:get_field("Column"), grid:call("get_CurrSlotType")
     end
     case_state.seen = scan_no
-    if case_state.tray and scan_no % 10 == 0 then
+    if case_state.tray and scan_no % 10 == 0 and M.new_step then
         local okt, tn = pcall(tray_item)
         -- three empty looks in a row: closing the case empties the tray too (it said "everything
         -- is in the case" while the knife went back to the floor)
@@ -949,7 +951,9 @@ local function build_shop_prices()
                 local buy, sell = -1, -1
                 pcall(function() buy = v:call("getPurchasePrice") end)
                 pcall(function() sell = v:call("getSellingPrice") end)
-                map[nm:lower()] = { buy = buy, sell = sell }
+                -- 12/28 live: the Striker is in the table twice, once without a price
+                local old = map[nm:lower()]
+                if not (old and old.buy and old.buy > 0 and (buy or -1) <= 0) then map[nm:lower()] = { buy = buy, sell = sell } end
             end
         end) end
     end
@@ -972,7 +976,7 @@ local function shop_text(text)
     text = text:gsub(":%s*%a$", "")
     local new = false
     text = text:gsub("NEW:%s*", function() new = true return "" end)
-    if text == "" then return "Item not unlocked yet" end
+    if text == "" then return "Empty row" end   -- 12/28 live: the blank rows under the last item
     -- SELL rows, 11/1: "3,000: Ruby: 0/4" = price, name, marked to sell / owned
     do
         local price, nm, marked, owned = text:match("^([%d,]+):%s*(.-):%s*(%d+)/(%d+)$")
@@ -983,6 +987,23 @@ local function shop_text(text)
     end
     shop_prices = shop_prices or build_shop_prices()
     local pr = shop_prices[text:lower()] or shop_prices[((text:match("^([^:]+)") or text):lower():gsub("%s+$", ""))]
+    -- 12/28 live: "NO SPACE: Blacktail" and "NO SPACE: 38,000: Striker" had no price, and the name
+    -- came last: the name first, then the note. The price on the screen counts.
+    local note
+    if not pr then
+        local pre, nm = text:match("^(.+):%s*([^:]+)$")
+        if nm and shop_prices[nm:lower()] then
+            local known, best, notes = shop_prices[nm:lower()], nil, {}
+            for part in (pre .. ":"):gmatch("%s*([^:]+):") do
+                local n = part:match("^[%d,]+$") and tonumber((part:gsub(",", "")))
+                if n and n >= 100 and not best then best = n else notes[#notes + 1] = part == "NO SPACE" and "no space in the case" or part end
+            end
+            pr = { buy = best or known.buy, sell = not pre:find("Recipe") and known.sell or nil }
+            if #notes > 0 then note = table.concat(notes, ", ") end
+            text = note == "Recipe" and ("Recipe: " .. nm) or nm .. (note and (", " .. note) or "")
+            if note == "Recipe" then note = nil end
+        end
+    end
     local out = text .. (new and ", new" or "")
     if pr then
         local ptas = 0
@@ -990,7 +1011,7 @@ local function shop_text(text)
         if pr.buy and pr.buy > 0 then
             out = out .. ", " .. commas(pr.buy) .. " pesetas"
             -- PurchaseItemListGui.setDecideGauge: buying fills a gauge, so a tap does nothing.
-            if pr.buy > ptas then out = out .. ", you can't afford it" else out = out .. ", hold F to buy" end
+            if pr.buy > ptas then out = out .. ", you can't afford it" elseif not note then out = out .. ", hold F to buy" end
             if pr.sell and pr.sell > 0 then out = out .. ". Sells for " .. commas(pr.sell) end
         elseif pr.sell and pr.sell > 0 then
             out = out .. ", sells for " .. commas(pr.sell) .. " pesetas"
@@ -1105,14 +1126,42 @@ function M.tune_update(nav)
     nav.f_down = f
 end
 
+-- TRADE, 12/28 live: a grid of pictures, 4 in a row; nothing on it was ever read. The game keeps the
+-- chosen item: RewardRootGui._RewardScrollGrid.CurrSelectedItem.
+function M.trade_update(nav, root)
+    local grid = root:get_field("<RewardRootGui>k__BackingField"):get_field("_RewardScrollGrid")
+    local it, i = grid:get_field("<CurrSelectedItem>k__BackingField"), grid:get_field("<CurrSelectedIndex>k__BackingField")
+    local have = sdk.get_managed_singleton("chainsaw.InGameShopManager"):get_field("<CurrSpinelCount>k__BackingField")
+    if not it or not i or i < 0 then return end
+    local set = it:get_field("_Setting")
+    if not set then return end
+    local got = it:call("get_IsRecieved")
+    local key = i .. "|" .. tostring(set:get_field("_RewardId")) .. "|" .. tostring(got) .. "|" .. tostring(have)
+    if key == nav.trade_key then return end
+    local first, traded = nav.trade_key == nil, nav.spinels and have < nav.spinels
+    nav.trade_key, nav.spinels = key, have
+    local mm = sdk.get_managed_singleton("chainsaw.ItemManager"):call("get_ItemMessageManager")
+    local name = M.clean(m_get:call(nil, mm:call("getItemNameMsgId", set:get_field("_RewardItemId"))))
+    local n, cost = set:get_field("_ItemCount") or 1, set:get_field("_SpinelCount") or 0
+    local s = (n > 1 and (n .. " ") or "") .. name .. ", " .. cost .. (cost == 1 and " spinel" or " spinels")
+    if got then s = s .. ", already traded"
+    elseif cost > have then s = s .. ", you need " .. (cost - have) .. " more"
+    else s = s .. ", hold F to trade" end
+    s = s .. ". Row " .. (i // 4 + 1) .. ", column " .. (i % 4 + 1)
+    if first or traded then s = (traded and "Traded. " or "") .. "You have " .. have .. (have == 1 and " spinel. " or " spinels. ") .. s end
+    RE4Access.speak(s, not first)
+end
+
 function M.shop_nav_update()
     local sc = sdk.call_native_func(sdk.get_native_singleton("via.SceneManager"), sdk.find_type_definition("via.SceneManager"), "get_CurrentScene")
     -- 10/27 live: findComponents returns nil every other frame while the shop
     -- is open, so the opening tab (TUNE UP) was never said. Keep the last one.
-    local arr = sc:call("findComponents(System.Type)", sdk.typeof("chainsaw.InGameShopGuiBehavior"))
-    local el = {}
-    pcall(function() el = arr:get_elements() end)
-    if #el > 0 then M.shop_beh = el[1] end
+    if not M.shop_beh or M.new_step and scan_no % 8 == 0 then
+        local arr = sc:call("findComponents(System.Type)", sdk.typeof("chainsaw.InGameShopGuiBehavior"))
+        local el = {}
+        pcall(function() el = arr:get_elements() end)
+        if #el > 0 then M.shop_beh = el[1] end
+    end
     if not M.shop_beh then return end
     local root = M.shop_beh:get_field("<InGameShopRootGui>k__BackingField")
     local tl = root:get_field("<TabGui>k__BackingField"):get_field("_TabListGui")
@@ -1154,7 +1203,7 @@ function M.shop_nav_update()
             .. (tab == 0 and cat and cat >= 0 and (" Category " .. tostring(nav.cat_names[cat] or cat) .. ". A and D change the category, W and S the items.") or "")
             .. (nav.tab == nil and (" Tabs: " .. table.concat(list, ", ") .. ". Q and E switch tabs.") or ""), true)
         RE4Access.speak_hold = true
-        nav.hold_until = os.clock() + 2
+        nav.hold_until, nav.held = os.clock() + 2, nil
         log.info(string.format("[RE4Access] shop tab %s -> %s keys %s", tostring(nav.tab), tostring(tab), keys_down()))
         nav.tab = tab
     end
@@ -1162,7 +1211,7 @@ function M.shop_nav_update()
         local name = nav.cat_names[cat] or tostring(cat)
         RE4Access.speak("Category " .. name .. (CAT_HELP[name] and (", " .. CAT_HELP[name]) or "") .. ".", true)
         RE4Access.speak_hold = true
-        nav.hold_until = os.clock() + 1.5
+        nav.hold_until, nav.held = os.clock() + 1.5, nil
         log.info(string.format("[RE4Access] shop category %s -> %s keys %s", tostring(nav.cat), tostring(cat), keys_down()))
     end
     nav.cat = cat
@@ -1187,6 +1236,7 @@ function M.shop_nav_update()
         log.info(string.format("[RE4Access] shop money %s -> %s keys %s", tostring(nav.ptas), tostring(ptas), keys_down()))
     end
     nav.ptas = ptas
+    if tab == 3 then M.trade_update(nav, root) else nav.trade_key = nil end
     if tab == 1 then M.tune_update(nav) else nav.tune_said, nav.tune_weapon, nav.tune_seen = nil, nil, nil end
 end
 
@@ -1331,9 +1381,17 @@ local function options_update(go)
 end
 
 local function scan()
-    local guis = drawn
-    drawn = {}
-    scan_no = scan_no + 1
+    -- 0.37.0: menus are read every frame. Some screens are not drawn on every frame, so a screen
+    -- counts as open for 4 frames after it was drawn, and scan_no still counts steps of 4 frames
+    -- (all the waiting times below are in those steps). new_step = the first scan in a step.
+    local guis = {}
+    for a, d in pairs(drawn) do
+        if scan_tick - d.at < 4 then guis[a] = d.go else drawn[a] = nil end
+    end
+    local step = math.floor(scan_tick / 4)
+    local new_step = step ~= scan_no
+    scan_no = step
+    M.new_step = new_step
     -- The Options list stays drawn behind the Key Bindings screen; read only the front one.
     local front_keys = false
     for _, go in pairs(guis) do
@@ -1389,11 +1447,11 @@ local function scan()
     -- loading a save passes through the same state for about a second
     for _, go in pairs(guis) do pcall(function() if go:call("get_Name") == "Gui_ui0610" then M.load_list_at = os.clock() end end) end
     if plain and os.clock() - (M.load_list_at or -100) < 8 then plain = false end
-    if plain then M.plain_n = (M.plain_n or 0) + 1 else
+    if plain then if new_step then M.plain_n = (M.plain_n or 0) + 1 end else
         if M.plain_said then RE4Access.speak("Going on.", true) end
         M.plain_n, M.plain_said = 0, nil
     end
-    if M.plain_n == 6 then M.plain_said = true RE4Access.speak("Paused. Press Escape to go on.", true) end
+    if M.plain_n == 6 and not M.plain_said then M.plain_said = true RE4Access.speak("Paused. Press Escape to go on.", true) end
     if pic and control then
         if not M.item_picture then
             M.item_picture = pic
@@ -1559,7 +1617,12 @@ local function scan()
     end)
     -- 10/22: neither check above saw the open shop (CurrPhase -1); the shop
     -- GUI behaviour's own phase is Active (2) while it is open, Deactive (6) after.
-    if not shop_now then
+    -- 0.37.0: this looks through the whole scene and ran on every scan, shop or not: 3 times a second
+    if not shop_now and M.in_shop and M.shop_beh then
+        pcall(function() if M.shop_beh:get_field("<_Phase>k__BackingField") == 2 then shop_now = true end end)
+    end
+    if not shop_now and os.clock() - (M.shop_look or -1) > 0.33 then
+        M.shop_look = os.clock()
         pcall(function()
             local sc = sdk.call_native_func(sdk.get_native_singleton("via.SceneManager"), sdk.find_type_definition("via.SceneManager"), "get_CurrentScene")
             local arr = sc:call("findComponents(System.Type)", sdk.typeof("chainsaw.InGameShopGuiBehavior"))
@@ -1627,7 +1690,23 @@ local function scan()
             if not gui then return end
             local view = gui:call("get_View")
             if not view then return end
-            local lists = find_lists(view, {}, 0)
+            -- 12/28 live: looking through a big screen (the map tab) for its lists took 7 ms. The full
+            -- look runs once in 4 frames; between those only the lists it found are read.
+            local va = view:get_address()
+            local lc = M.list_cache[va]
+            if not lc or lc.step ~= scan_no then
+                lc = { step = scan_no, lists = find_lists(view, {}, 0) }
+                -- 12/28 live: the Merchant's first menu (Buy, Tune Up, Sell, Trade) is another kind of list: it was silent
+                if gname == "Gui_ui3510" then
+                    pcall(function()
+                        local b = go:call("getComponent(System.Type)", sdk.typeof("chainsaw.InGameShopSelectGuiBehavior"))
+                        local l = b and b:get_field("_SelectList")
+                        if l then lc.lists[#lc.lists + 1] = l end
+                    end)
+                end
+                M.list_cache[va] = lc
+            end
+            local lists = lc.lists
             if #lists == 0 then return end
 
             local header
@@ -1641,7 +1720,7 @@ local function scan()
                 end
             end
             for _, list in ipairs(lists) do
-                local item = list:call("get_SelectedItem")
+                local item = list:call("get_Visible") and list:call("get_SelectedItem")
                 if item then
                     local laddr = list:get_address()
                     local st = lists_state[laddr]
@@ -1670,13 +1749,44 @@ local function scan()
                         if text:find("Lv%. %d") then goto next_list end
                         -- TUNE UP is read by M.tune_update
                         if M.shop_nav and M.shop_nav.tab == 1 and (gname == "Gui_ui3500" or gname == "Gui_ui3540") then goto next_list end
+                        -- the category's own row: M.shop_nav_update has just said it
+                        if list:call("get_Name") == "sl_purchase_category" then goto next_list end
+                        if gname == "Gui_ui3540" and M.shop_nav and (M.shop_nav.tab == 0 or M.shop_nav.tab == 2) then
+                            -- BUY, SELL: the weapon's perk. 12/28 live: it cut off the weapon's name, and with no perk
+                            -- it said "Item not unlocked yet". Now it follows the name.
+                            local perk = text:gsub("{%d}:?%s*", ""):gsub("\227\129\130", ""):gsub("^[%-%s:]+", ""):gsub("[:%s]+$", "")
+                            if #perk < 2 then perk = "" end
+                            if perk ~= M.perk_text then M.perk_text, M.perk_due = perk, scan_tick + 4 end
+                            goto next_list
+                        end
                         local oks, st2 = pcall(shop_text, text)
                         if oks then text = st2 end
+                        -- 12/28 live: the numbers of a SELL row come a moment after the tab opens ("Wrench: /")
+                        if text:find(": /", 1, true) then
+                            M.row_wait = M.row_wait or scan_tick
+                            if scan_tick - M.row_wait < 90 then goto next_list end
+                            text = text:gsub(": /", "", 1)
+                        else
+                            M.row_wait = nil
+                        end
+                        -- the empty twin of the list being read
+                        if text == "Empty row" and M.said and M.said.list ~= laddr and os.clock() - M.said.at < 0.5 then goto next_list end
                     end
                     local pv = picture_value(go, item)
                     if pv then text = text .. ": " .. pv end
                     local iaddr = item:get_address()
-                    if not st or st.item ~= iaddr then
+                    -- 0.37.0: long lists use the same row object again: the number tells the move
+                    local idx
+                    pcall(function() idx = list:call("get_SelectedIndex") end)
+                    -- the words follow the cursor a frame later: speak what is the same on two scans
+                    local sig = tostring(iaddr) .. "|" .. tostring(idx) .. "|" .. text
+                    if M.fast and not (st and st.item == iaddr and st.idx == idx and st.text == text) and M.settle[laddr] ~= sig then
+                        M.settle[laddr] = sig
+                        if st then st.seen = scan_no end
+                        goto next_list
+                    end
+                    M.settle[laddr] = nil
+                    if not st or st.item ~= iaddr or st.idx ~= idx then
                         local say = text
                         header = header or header_of(view)
                         -- Yes/No/OK prompts: say the question too, once (10/31: exit
@@ -1707,8 +1817,13 @@ local function scan()
                         end
                         -- Two lists showing the same row in one screen: once is enough.
                         local now = os.clock()
-                        local dup = M.said and M.said.list ~= laddr and now - M.said.at < 1.2 and (M.said.text == text or M.said.say == say)
+                        local dup = M.said and M.said.list ~= laddr and now - M.said.at < 0.5 and (M.said.text == text or M.said.say == say)
                         if text ~= "" and not dup then
+                            -- 0.37.0: rows after a tab name wait for it; moving on ends the wait
+                            local nv = M.shop_nav
+                            if nv and nv.hold_until then
+                                if nv.held and scan_tick - nv.held > 8 then RE4Access.speak_hold, nv.hold_until = nil, nil else nv.held = nv.held or scan_tick end
+                            end
                             RE4Access.speak(say, true)
                             M.said = { list = laddr, text = text, say = say, at = now }
                         end
@@ -1727,12 +1842,13 @@ local function scan()
                     end
                     -- still on the same prompt: moving from No to Yes does not repeat the question
                     if text == "Yes" or text == "No" or text == "OK" or gname == "Gui_ui0210" then M.prompt_seen = scan_no end
-                    lists_state[laddr] = { item = iaddr, text = text, seen = scan_no }
+                    lists_state[laddr] = { item = iaddr, idx = idx, text = text, seen = scan_no }
                     ::next_list::
                 end
             end
         end)
-        if not ok then log.info("[RE4Access] menu scan error: " .. tostring(err)) end
+        -- a screen that closed between two looks: look for its lists again
+        if not ok then M.list_cache = {} log.info("[RE4Access] menu scan error: " .. tostring(err)) end
         ::next_gui::
     end
     for k in pairs(read_once_seen) do if not once_now[k] then read_once_seen[k] = nil end end
@@ -1742,6 +1858,11 @@ local function scan()
     if combine_state.seen ~= scan_no then combine_state.item = nil combine_state.sel = nil combine_state.price = nil combine_state.slots = nil end
     if command_state.seen ~= scan_no then command_state.key = nil end
     if option_state.seen ~= scan_no then option_state.key, option_state.menu, option_state.text, option_state.group = nil, nil, nil, nil end
+    if M.perk_due and scan_tick >= M.perk_due then
+        M.perk_due = nil
+        if M.in_shop and M.perk_text ~= "" then RE4Access.speak(M.perk_text, false) end
+    end
+    if not M.in_shop then M.perk_text, M.perk_due = nil, nil end
     if pending_info and scan_no >= pending_info.due then
         local pv, want_guide = pending_info.view, pending_info.guide
         pending_info = nil
@@ -1755,7 +1876,8 @@ local function scan()
     end
     -- Forget lists that have been gone for a while (about 2 seconds), so a
     -- menu that comes back is announced again.
-    if scan_no % 25 == 0 then
+    if scan_no % 25 == 0 and new_step then
+        M.settle, M.list_cache = {}, {}
         for k, st in pairs(lists_state) do
             if scan_no - st.seen > 25 then lists_state[k] = nil end
         end
@@ -1774,7 +1896,33 @@ end
 
 function M.on_frame()
     scan_tick = scan_tick + 1
-    if scan_tick % 4 == 0 then scan() end
+    -- 0.37.0 (player comment: slow menus, missed rows). Every frame while the game is paused or in
+    -- the shop; every 4 frames while playing. Every 4th frame is a full look, as before; the
+    -- frames between are quick looks. A slow PC: fewer of those when one takes over 4 ms.
+    local menu = M.in_shop
+    if not menu then
+        local G = RE4Access.game
+        local ok, p = pcall(function() return G.is_paused() or G.state_text ~= "In control" or G.halted() end)
+        menu = not ok or p
+    end
+    local every = 4
+    if menu then every = math.max(1, math.min(4, math.ceil((M.cost or 0) / 0.004))) end
+    M.fast = every < 3
+    if scan_tick % every ~= 0 then return end
+    local t0 = os.clock()
+    scan()
+    local c = os.clock() - t0
+    if M.new_step then M.cost_full = (M.cost_full or c) * 0.9 + c * 0.1
+    else M.cost = (M.cost or c) * 0.95 + c * 0.05 end
+    if M.new_step and every == 4 then M.cost = (M.cost or 0) * 0.98 end   -- try again after a while
+    if menu then
+        M.cost_max = math.max(M.cost_max or 0, c)
+        if t0 - (M.cost_at or -100) > 20 then
+            M.cost_at = t0
+            log.info(string.format("[RE4Access] menu scan: every %d frames, quick %.2f ms, full %.2f ms, longest %.2f ms", every, (M.cost or 0) * 1000, (M.cost_full or 0) * 1000, M.cost_max * 1000))
+            M.cost_max = 0
+        end
+    end
 end
 
 -- Hooks are registered once; they always call the newest module, so the

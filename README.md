@@ -4,7 +4,7 @@ A blind accessibility mod for **Resident Evil 4 (2023 remake)**, Steam PC versio
 Made by a totally blind player, built with Claude Code.
 
 ## How to install (the easy way)
-1. Download the installer: [RE4Access_Setup_0.36.2.exe](https://github.com/Mmaslo1/RE4-Access/releases/latest/download/RE4Access_Setup_0.36.2.exe).
+1. Download the installer: [RE4Access_Setup_0.37.0.exe](https://github.com/Mmaslo1/RE4-Access/releases/latest/download/RE4Access_Setup_0.37.0.exe).
    If your browser asks whether to keep the file, choose Keep.
 2. Close the game if it is running. Press Enter on the downloaded file.
 3. If Windows says "Windows protected your PC": press Tab to "More info", Enter, then Tab to "Run anyway", Enter.
@@ -16,15 +16,24 @@ Made by a totally blind player, built with Claude Code.
 
 **Updates:** from version 0.29.0 on, the mod checks for a new version each time the game starts.
 If there is one it says so; press **Shift+F1** to download it. It installs by itself after you close the game
-(Windows asks for permission once: Alt+Y). Players on 0.28.0 or older install 0.29.0 once by hand.
+(Windows may ask for permission then). Players on 0.28.0 or older install 0.29.0 once by hand.
 
 To remove the mod: Windows Settings, Apps, Installed apps, "RE4 Access", Uninstall.
 
-Prefer copying files by hand? Download [RE4Access_Share_0.36.2.zip](https://github.com/Mmaslo1/RE4-Access/releases/latest/download/RE4Access_Share_0.36.2.zip)
+Prefer copying files by hand? Download [RE4Access_Share_0.37.0.zip](https://github.com/Mmaslo1/RE4-Access/releases/latest/download/RE4Access_Share_0.37.0.zip)
 and follow the file "01 START HERE - HOW TO INSTALL.txt" inside it.
 All downloads: the [Releases page](https://github.com/Mmaslo1/RE4-Access/releases).
 
 **Read the [manual](MANUAL.txt)** for all keys and controller buttons.
+
+## New in 0.37.0
+- **Lists show what you can reach.** Items, documents, lockers, typewriters and Merchants behind a locked door are left out of the lists until there is a way. The category says how many were left out. If the mod is not sure, it still shows them. A setting shows everything.
+- **Faster menus**: options, the case, the typewriter and the shop keep up when you move quickly.
+- **Merchant**: the first menu and the Trade page are now spoken, with spinel prices. Missing prices are fixed, and nothing cuts off a weapon's name any more.
+- **Aiming**: the mod no longer locks onto an enemy behind a wall.
+- **New setting, aim by hand**: you move the view, the mod says head, body, arm or legs, or which way to turn. Off at first.
+- **New setting, Quiet mod**: one switch for much less talking. Warnings stay on.
+- The update message no longer tells you to press Alt+Y.
 
 ## New in 0.36.2
 - **Changing weapons**: the new weapon is now spoken also when Leon's hands were empty before, for example after a grenade.

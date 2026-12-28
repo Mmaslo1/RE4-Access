@@ -21,7 +21,7 @@ local function read_status()
     return parts[1] or "", parts
 end
 
-local READY = "Update downloaded. It installs by itself after you close the game. Windows asks for permission once: press Alt+Y."
+local READY = "Update downloaded. It installs by itself after you close the game. Windows may ask for permission then."
 
 local function announce(st, p)
     if st == "available" then

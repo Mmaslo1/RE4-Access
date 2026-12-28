@@ -711,7 +711,7 @@ function G.with_known(all, pos)
     table.sort(all, function(a, b) return (a.dist or 0) < (b.dist or 0) end)
     return all
 end
-local function current_list(pos)
+function G.full_list(pos)
     local c = CATEGORIES[cat_index]
     if c.enemies then
         local l = enemies(pos, FAR_RANGE)
@@ -779,6 +779,14 @@ local function current_list(pos)
     return all
 end
 
+-- 0.37.0: without the things there is no way to yet (reach.lua). Second value: how many were left out.
+local function current_list(pos)
+    local l = G.full_list(pos)
+    local V = RE4Access.reach
+    if not V then return l, 0 end
+    return V.filter(l, selected and selected.key)
+end
+
 -- Doors in lists say more than "Door" (10/13 user: "it has to give the player an
 -- idea that this may be the exit they want"): its state, whether you came
 -- through it, and whether the way to the objective goes through it.
@@ -834,7 +842,9 @@ local function switch_category(step)
     cat_index = (cat_index - 1 + step) % #CATEGORIES + 1
     selected = nil
     local pos = G.player_pos()
-    local n = pos and #current_list(pos) or 0
+    local shown, left = {}, 0
+    if pos then shown, left = current_list(pos) end
+    local n = #shown
     local c = CATEGORIES[cat_index]
     local s = c.name .. ", " .. n .. (n == 1 and " thing" or " things")
     if c.buildings then s = c.name .. ", " .. n .. (n == 1 and " building" or " buildings") end
@@ -842,14 +852,15 @@ local function switch_category(step)
         local note = RE4Access.places.note(c.inside)
         if note then s = s .. ". " .. note end
     end
+    if left > 0 then s = s .. ", " .. left .. " more you can't reach yet" end
     say(s)
 end
 
 local function cycle(step)
     local pos = G.player_pos()
     if not pos then return end
-    local things = current_list(pos)
-    if #things == 0 then say("Nothing nearby in " .. CATEGORIES[cat_index].name) selected = nil return end
+    local things, left = current_list(pos)
+    if #things == 0 then say(left > 0 and ("Nothing you can reach yet in " .. CATEGORIES[cat_index].name .. ", " .. left .. " left out") or ("Nothing nearby in " .. CATEGORIES[cat_index].name)) selected = nil return end
     local idx = 0
     if selected then
         for i, t in ipairs(things) do if t.key == selected.key then idx = i break end end
@@ -902,8 +913,10 @@ G.walk_reports = (fs.read(SETTINGS_FILE) or ""):find("walkreport=0", 1, true) ==
 G.unlimited_ammo = RE4Access.owner and (fs.read(SETTINGS_FILE) or ""):find("ammo=1", 1, true) ~= nil
 local function save_settings()
     fs.write(SETTINGS_FILE, "bare=" .. (G.bare and 1 or 0) .. "\nlootface=" .. (G.loot_face and 1 or 0) .. "\nspoken=" .. (G.spoken and 1 or 0) .. "\nshort=" .. (G.short and 1 or 0) .. "\nammo=" .. (G.unlimited_ammo and 1 or 0) .. "\nwalkreport=" .. (G.walk_reports and 1 or 0) .. (G.private_settings and G.private_settings() or "")
-        .. "\ncombatquiet=" .. (G.combat_quiet and 1 or 0) .. "\nfightsound=" .. (G.fight_sound and 1 or 0) .. "\nhitsound=" .. (G.hit_sound and 1 or 0) .. "\nlistrange=" .. tostring(G.list_range) .. "\naimpart=" .. tostring(G.aim_part or "body"))
+        .. "\ncombatquiet=" .. (G.combat_quiet and 1 or 0) .. "\nfightsound=" .. (G.fight_sound and 1 or 0) .. "\nhitsound=" .. (G.hit_sound and 1 or 0) .. "\nlistrange=" .. tostring(G.list_range) .. "\naimpart=" .. tostring(G.aim_part or "body")
+        .. "\nhandaim=" .. (G.hand_aim and 1 or 0) .. "\nshowall=" .. (RE4Access.reach and RE4Access.reach.show_all and 1 or 0))
 end
+G.save_settings = save_settings
 -- 0.23.0 settings on function keys (tester 11/1). Quiet combat: only danger and "Enemy down".
 do
     local st = fs.read(SETTINGS_FILE) or ""
@@ -912,6 +925,8 @@ do
     G.hit_sound = st:find("hitsound=1", 1, true) ~= nil
     G.list_range = tonumber(st:match("listrange=(%d+)")) or (RE4Access.owner and 300 or 100)
     G.aim_part = st:match("aimpart=(%a+)") or "body"
+    G.hand_aim = st:find("handaim=1", 1, true) ~= nil
+    G.show_all_saved = st:find("showall=1", 1, true) ~= nil   -- reach.lua loads later and reads this
 end
 -- 12/20 body-part aiming (idea from gvendony's RE4 Access, MIT: enemies have a
 -- "Head" joint on their body transform). T chooses where L aims: body, head,
@@ -4361,8 +4376,19 @@ local function pick_aim_target(pos)
     -- the wall. In the cult leader's room only enemies within 6 m count.
     local hid_range = 15
     pcall(function() if G.summoner(pos, 60) then hid_range = 6 end end)
+    -- 0.37.0 (player comment): "locked onto legs, no enemy around": it was somebody behind a solid
+    -- wall. Now some part of him must be in view (over a fence, under a table), or he is right here.
     for _, e in ipairs(enemies(pos, hid_range)) do
-        if math.abs(e.pos.y - pos.y) < 3 then e.hidden = true return e end
+        if math.abs(e.pos.y - pos.y) < 3 then
+            local seen = e.dist < 2.5
+            for _, h in ipairs({ 1.7, 0.9, 0.4 }) do
+                if seen then break end
+                local q = { x = e.pos.x, y = e.pos.y + h, z = e.pos.z }
+                local _, d = G.clear_shot(eye, q)
+                seen = not d or d > math.sqrt((q.x - eye.x) ^ 2 + (q.y - eye.y) ^ 2 + (q.z - eye.z) ^ 2) - 0.5
+            end
+            if seen then e.hidden = true return e end
+        end
     end
     -- A tripwire bomb within 15 m: shoot it from a distance.
     for _, b in ipairs(G.laser_bombs(pos, 25)) do   -- 25 m: the fishing-village bomb is 18 m from the autosave
@@ -4510,6 +4536,106 @@ function G.check_aim_keys(pc, aiming, l_down, k_down, now)
     end
 end
 
+-- 0.37.0 (player comment): aim yourself. The mod does not move the view; it says what the middle
+-- of the screen is on. Only for enemies: locks, bombs, nests and crows are still aimed at for you.
+G.HAND_PARTS = { { "head", "Head", 0.17 }, { "arms", "Arm", 0.14 }, { "legs", "Legs", 0.2 } }
+function G.hand_look(pos)
+    local cam, f
+    local ok = pcall(function()
+        local tr = sdk.get_primary_camera():call("get_GameObject"):call("get_Transform")
+        cam = tr:call("get_Position")
+        local q, yaw = tr:call("get_Rotation"), YAW_SIGN * player_camera():get_field("_Yaw")
+        local best
+        for _, sgn in ipairs({ -1, 1 }) do
+            local v = rotate(q, { x = 0, y = 0, z = sgn })
+            local dh = math.abs((math.atan(v.x, v.z) - yaw + math.pi) % (2 * math.pi) - math.pi)
+            if not best or dh < best then best, f = dh, v end
+        end
+    end)
+    if not (ok and cam and f) then return nil end
+    local near
+    for _, e in ipairs(enemies(pos, AIM_RANGE)) do
+        local chest = { x = e.pos.x, y = e.pos.y + 1.2, z = e.pos.z }
+        if visible_from({ x = pos.x, y = pos.y + 1.4, z = pos.z }, chest) then
+            -- how far the line of the view passes from a point, in metres
+            local function miss(q)
+                local dx, dy, dz = q.x - cam.x, q.y - cam.y, q.z - cam.z
+                local along = dx * f.x + dy * f.y + dz * f.z
+                if along <= 0 then return nil end
+                local mx, my, mz = dx - f.x * along, dy - f.y * along, dz - f.z * along
+                return math.sqrt(mx * mx + my * my + mz * mz)
+            end
+            local on, om
+            for _, part in ipairs(G.HAND_PARTS) do
+                local pp = G.part_pos(e.ctx, part[1], cam)
+                local m = pp and miss(pp)
+                if m and m < part[3] and (not om or m / part[3] < om) then on, om = part[2], m / part[3] end
+            end
+            if not on then
+                for _, h in ipairs({ 0.9, 1.1, 1.3, 1.45 }) do
+                    local m = miss({ x = e.pos.x, y = e.pos.y + h, z = e.pos.z })
+                    if m and m < 0.24 then on = "Body" break end
+                end
+            end
+            if on then return { on = on, dist = e.dist, key = e.key } end
+            local side = (math.atan(chest.x - cam.x, chest.z - cam.z) - math.atan(f.x, f.z) + math.pi) % (2 * math.pi) - math.pi
+            local fl = math.sqrt((chest.x - cam.x) ^ 2 + (chest.z - cam.z) ^ 2)
+            local up = math.atan(chest.y - cam.y, fl) - math.asin(math.max(-1, math.min(1, f.y)))
+            local off = math.sqrt(side * side + up * up)
+            if not near or off < near.off then near = { off = off, side = side, up = up, dist = e.dist, key = e.key, fl = fl } end
+        end
+    end
+    return near or {}
+end
+function G.hand_words(s)
+    if not s then return nil end
+    if s.on then return s.on end
+    if not s.off then return "No enemy in sight" end
+    local w = {}
+    local half = math.atan(0.24, math.max(1, s.fl))     -- half the width of a body at that distance
+    if math.abs(s.side) > half then
+        w[1] = (math.abs(s.side) > math.rad(25) and "Far " or math.abs(s.side) > math.rad(8) and "" or "A little ") .. (s.side > 0 and "right" or "left")
+    end
+    if #w == 0 or math.abs(s.up) > math.rad(8) then w[#w + 1] = s.up > 0 and "up" or "down" end
+    local t = table.concat(w, ", ")
+    return (t:gsub("^%l", string.upper))
+end
+function G.hand_aim_frame(now, pos)
+    if now - (aim.hand_at or -1) < 0.08 then return end
+    aim.hand_at = now
+    local s = G.hand_look(pos)
+    local t = G.hand_words(s)
+    if not t then return end
+    local new_enemy = s.key and s.key ~= aim.hand_key
+    -- on a part: at once; a direction: at most every 0.8 s, or the words never end
+    if t == aim.hand_said and not new_enemy and (s.on or not s.off or now - (aim.hand_say_at or -9) < 2) then return end
+    if not s.on and now - (aim.hand_say_at or -9) < 0.8 then return end
+    aim.hand_said, aim.hand_say_at, aim.hand_key = t, now, s.key
+    -- the unshortened way: in a fight the same words twice within 4 s would be left out
+    RE4Access.speak_unshortened(t .. (new_enemy and s.dist and string.format(", %d meters", math.floor(s.dist + 0.5)) or ""), true)
+end
+function G.toggle_hand_aim()
+    G.hand_aim = not G.hand_aim
+    G.save_settings()
+    say(G.hand_aim and "Aiming by hand. You move the view, I say what it points at: head, body, arm or legs, or which way to turn. Locks, bombs and nests are still aimed at for you."
+        or "Automatic aiming. The mod aims at the enemy for you.", true)
+end
+function G.toggle_show_all()
+    local v = RE4Access.reach
+    if not v then return end
+    v.show_all = not v.show_all
+    G.save_settings()
+    say(v.show_all and "Lists show everything, also what you can't reach yet." or "Lists leave out what you can't reach yet.", true)
+end
+-- One switch for the four settings that make the mod talk less.
+function G.is_quiet() return G.short and G.bare and G.combat_quiet and not G.walk_reports end
+function G.toggle_quiet()
+    local on = not G.is_quiet()
+    G.short, G.bare, G.combat_quiet, G.walk_reports = on, on, on, not on
+    G.save_settings()
+    say(on and "Quiet mod on: short messages, only names and distances, quiet combat, no walking reports. Warnings stay." or "Quiet mod off: full speech again.", true)
+end
+
 local function aim_lock_frame(now)
     local cm = sdk.get_managed_singleton("chainsaw.CharacterManager")
     local pc = cm and cm:call("getPlayerContextRef")
@@ -4604,6 +4730,7 @@ local function aim_lock_frame(now)
         aim.target, aim.said, aim.started = nil, nil, nil
         aim.settled, aim.frozen, aim.fire_said = nil, nil, nil
         aim.part_said_key, aim.part_on = nil, nil
+        aim.hand_said, aim.hand_key, aim.hand_say_at = nil, nil, nil
         return
     end
     aim.started = aim.started or now
@@ -4625,6 +4752,9 @@ local function aim_lock_frame(now)
             and #enemies(pos, 25) == 0 then   -- a villager coming in beats the trap (10/27)
             aim.target = prev
         end
+        -- 0.37.0: aiming by hand: nothing here moves the view while the target is an enemy
+        local h = aim.target
+        aim.hand = G.hand_aim and not (h and (h.fixed or h.crow or h.carrier)) and not RE4Access.is_ashley()
         local key = aim.target and aim.target.key or false
         -- 12/22: the crow you aimed at was hit, or it flew off
         if aim.crow_go and not (aim.target and aim.target.go == aim.crow_go) then
@@ -4635,7 +4765,7 @@ local function aim_lock_frame(now)
             if cs == 3 then say("Got the crow. Press Comma to find what it dropped.", true) aim.said = key
             elseif cs == 2 then say("The crow flew away.", true) aim.said = key end
         end
-        if key ~= aim.said then
+        if not aim.hand and key ~= aim.said then
             aim.said = key
             if aim.target then
                 if aim.target.fixed then
@@ -4700,6 +4830,7 @@ local function aim_lock_frame(now)
             ::announced::
         end
     end
+    if aim.hand then aim.said = nil G.hand_aim_frame(now, pos) return end
     local e = aim.target
     if not e then return end
     if e.crow then e.pos = G.crow_point(e.go) or e.pos aim.crow_go = e.go end
@@ -6711,6 +6842,7 @@ local function loot_next(next_one)
         local l = {}
         -- locked ones (need a key item) can't be looted yet
         for _, t in ipairs(items(pos, LOOT_RANGE)) do if not t.locked then l[#l + 1] = t end end
+        if RE4Access.reach then l = RE4Access.reach.filter(l) end   -- 0.37.0
         table.sort(l, function(a, b)
             return a.dist + math.abs(a.pos.y - pos.y) * 10 < b.dist + math.abs(b.pos.y - pos.y) * 10
         end)

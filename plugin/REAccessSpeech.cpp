@@ -1,4 +1,5 @@
 // REAccessSpeech - REFramework plugin that speaks text through the player's screen reader.
+// 0.7.2 (2026-12-28): speech file read every 8 ms (was 25); older lines are skipped when a newer one cuts them off.
 // 0.7.1 (2026-12-27): enemy sound louder and higher (218 Hz at half volume was lost under the game).
 // 0.7.0 (2026-12-26): enemy sound: "ENEMY" instead of "END" in the beacon file = a lower, rougher knock.
 // 0.6.0 (2026-12-22): direction sound (see "beacon" below), asked for on the forum.
@@ -343,7 +344,7 @@ static bool StartInstallWhenGameCloses(const std::wstring& setup, const std::str
         L"Start-Sleep -Seconds 3\r\n"
         L"Add-Type -AssemblyName System.Speech\r\n"
         L"$v = New-Object System.Speech.Synthesis.SpeechSynthesizer\r\n"
-        L"$v.Speak('Installing the RE4 Access update, version " + wver + L". Windows will ask for permission. Press Alt plus Y.')\r\n"
+        L"$v.Speak('Installing the RE4 Access update, version " + wver + L". Windows may ask for permission.')\r\n"
         L"$p = Start-Process -FilePath '" + q(setup) + L"' -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/DIR=\"" + q(g_gameDir) + L"\"' -Verb RunAs -Wait -PassThru\r\n"
         L"if ($p -and $p.ExitCode -eq 0) { $v.Speak('RE4 Access update installed. Start the game when you are ready.') }\r\n"
         L"else { $v.Speak('The RE4 Access update was not installed. You can install it later from the RE4 Access page on GitHub.') }\r\n";
@@ -602,7 +603,7 @@ static DWORD WINAPI Worker(LPVOID) {
 
     HWND lastFg = nullptr;
     for (;;) {
-        Sleep(25);
+        Sleep(8);   // 0.37.0: was 25, menus felt slow
         HWND fg = GetForegroundWindow();
         if (fg != lastFg) {
             DWORD pid = 0; GetWindowThreadProcessId(fg, &pid);
@@ -617,9 +618,13 @@ static DWORD WINAPI Worker(LPVOID) {
         if (!ReadChannel(session, msgs)) continue;   // incomplete; retry next poll
         lastTime = ft;
         if (session != lastSession) { lastSession = session; lastId = 0; }
+        // 0.37.0: a newer message that cuts speech off makes the waiting older ones pointless
+        long long lastCut = 0;
+        for (auto& m : msgs) if (m.id > lastId && m.interrupt && m.text.rfind("#sound ", 0) != 0) lastCut = m.id;
         for (auto& m : msgs) {
             if (m.id <= lastId) continue;
             lastId = m.id;
+            if (m.id < lastCut && m.text.rfind("#sound ", 0) != 0) { Log("skipped, newer speech: " + m.text); continue; }
             // "#sound <name>": play reframework\data\REAccess_<name>.wav (warning cues).
             if (m.text.rfind("#sound ", 0) == 0) {
                 std::wstring wav = g_gameDir + L"\\reframework\\data\\REAccess_" + Utf8ToWide(m.text.substr(7)) + L".wav";
@@ -645,7 +650,7 @@ static void Start() {
     // keep the previous run's log (10/12: an earlier fight's log was lost on restart)
     MoveFileExW(g_logFile.c_str(), (g_gameDir + L"\\REAccess_speech_log_prev.txt").c_str(), MOVEFILE_REPLACE_EXISTING);
     { std::ofstream f(g_logFile, std::ios::trunc); }
-    Log("REAccessSpeech 0.7.1 loaded");
+    Log("REAccessSpeech 0.7.2 loaded");
     g_dataDir = g_gameDir + L"\\reframework\\data";
     HANDLE h = CreateThread(nullptr, 0, Worker, nullptr, 0, nullptr);
     if (h) CloseHandle(h);
