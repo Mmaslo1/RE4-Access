@@ -1,5 +1,5 @@
 RE4 ACCESS MANUAL
-Version 0.37.0. A blind accessibility mod for Resident Evil 4, the 2023 remake, on Steam.
+Version 0.37.1. A blind accessibility mod for Resident Evil 4, the 2023 remake, on Steam.
 
 Move through this file with your screen reader's find command. The parts are:
 PART 1: INSTALLING AND UPDATING
@@ -284,6 +284,11 @@ PART 11: ITEMS, SHOP AND DOCUMENTS
 - If you can't reach an item yet, the mod tells you why.
 - Some items open a picture, and Leon can't move. Press F to close it.
 - Money goes to your wallet, not to your case.
+- Sort the case: Alt, or click the left stick (L3). The mod says how many squares are free, and if an
+  item found no room. Then use or combine something, or choose Send to Storage, and sort again.
+- Move one item: Shift, or X (square). Then W A S D or the D-pad. Space or A (cross) puts it down,
+  Escape or B (circle) takes it back, Q or LB (L1) turns it, Ctrl or LT (L2) moves it to the tray
+  beside the case and back. Put it down before you sort.
 - Shop: Q and E change the tab. Hold F for 1 or 2 seconds to buy. A quick tap does nothing.
 - Tune Up: W and S choose the upgrade, A and D the weapon. Hold F to upgrade.
 - Documents are read in full when you open them.

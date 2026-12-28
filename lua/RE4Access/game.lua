@@ -4644,6 +4644,8 @@ local function aim_lock_frame(now)
     -- the game, so say so instead of talking about targets.
     local paused = false
     pcall(function() paused = sdk.get_managed_singleton("chainsaw.GuiManager"):call("get_hasOccupiedPauseMenuSystemLock") end)
+    -- 12/28 live: the case too. LT and RT change between the case and the tray there.
+    if not paused and RE4Access.menu and RE4Access.menu.case_open and RE4Access.menu.case_open() then paused = true end
     if paused then
         local l_now = RE4Access.is_down(0x4C)
         
@@ -7307,6 +7309,8 @@ local function update_walk(now)
     local fz = G.frozen()
     if fz ~= 0 then
         walk.anchor, walk.still_since, walk.blocked_said = nil, nil, false
+        -- 12/28 live: W taps through the case added up to "held", and the long full-case text came again
+        if not RE4Access.is_down(0x57) then G.frz.w = nil end
         if fz ~= G.PLAIN_PAUSE and not G.frz.said and G.player_pos() and RE4Access.is_down(0x57) then
             G.frz.w = G.frz.w or now
             if now - G.frz.w > 0.6 then

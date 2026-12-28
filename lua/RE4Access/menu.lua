@@ -418,15 +418,271 @@ local function tray_item()
     end
     return nil
 end
+-- 12/28 (player comment: "a full case can't be sorted"), live with 96 of 96 squares used: Alt does
+-- sort, but the mod said nothing about it, and nothing at all while an item is carried: the game
+-- keeps the carried item's place in Temp fields, the normal cursor stands still.
+-- The keys as the player's own device has them (each one read from the game's help line).
+local CASE_KEYS = {
+    keyboard = { sort = "Alt", lift = "Shift", put = "Space", turn = "Q", tray = "Ctrl", back = "Escape" },
+    pad = { sort = "the left stick click (L3)", lift = "X (square)", put = "A (cross)", turn = "LB (L1)", tray = "LT (L2)", back = "B (circle)" },
+}
+local function case_keys()
+    local c = RE4Access.controls
+    return CASE_KEYS[c and c.last_input == "pad" and "pad" or "keyboard"]
+end
+local move = {}   -- what is carried now
+M.case_move = move
+local function row_col(si) return si:get_field("Row"), si:get_field("Column") end
+local function case_parts()
+    local am = sdk.get_managed_singleton("chainsaw.AttacheCaseManager")
+    local gui, cursor
+    for _, e in ipairs(am:get_field("_AcControlBehaviorTable"):get_field("_entries"):get_elements()) do
+        local b = e:get_field("value")
+        local n = b and b:get_type_definition():get_full_name()
+        if n == "chainsaw.AttacheCaseGuiController" then gui = b elseif n == "chainsaw.AcCursorController" then cursor = b end
+    end
+    return gui, cursor, am:call("get_AttacheCaseGuiDataHolder")
+end
+-- the second kind of cursor (CursorGuiType.DupMove = 2) has the focus only while an item is carried
+local function carrying(cursor)
+    local all = cursor and cursor:get_field("_CursorAllGui")
+    local lst = all and all:get_field("_AllCursors")
+    for i = 0, (lst and lst:call("get_Count") or 0) - 1 do
+        local c = lst:call("get_Item", i)
+        if c and c:get_field("<CursorType>k__BackingField") == 2 then
+            local p = c:get_field("_CursorPanel")
+            return p ~= nil and p:call("get_PlayState") == "FOCUS"
+        end
+    end
+    return false
+end
+local function place_words(st, row, col)
+    return (st == 1 and "Tray, row " or "Row ") .. (row + 1) .. ", column " .. (col + 1)
+end
+local function cells_of(it)
+    local out = {}
+    for _, x in ipairs(RE4Access.elements(it:get_field("<ConnectedSlotIndexes>k__BackingField"))) do
+        local r, c = row_col(x)
+        out[#out + 1] = { r, c }
+    end
+    return out
+end
+-- The carried item among the case's working copy: it starts where the Temp cursor stands. After a
+-- swap the item put down can start on the same square: the game has then noted one more operation.
+-- An item is known by its number in the list: the list gives a new copy of it at every look.
+local function carried_item(items, tt, tr, tc, ops)
+    local found = {}
+    for i = 0, items:call("get_Count") - 1 do
+        local it = items:call("get_Item", i)
+        if it:get_field("<CurrSlotType>k__BackingField") == tt then
+            local r, c = row_col(it:get_field("<SlotIndex>k__BackingField"))
+            if r == tr and c == tc then found[#found + 1] = { it = it, id = i } end
+        end
+    end
+    -- the game itself said which item it moved last: that is the one in hand
+    for _, f in ipairs(found) do
+        if f.id == RE4Access.case_held then return f.it, f.id end
+    end
+    local pick = found[1]
+    if #found > 1 then
+        local old, other
+        for _, f in ipairs(found) do
+            if f.id == move.id then old = f else other = f end
+        end
+        pick = old and move.ops == ops and old or other
+    end
+    if pick then return pick.it, pick.id end
+end
+-- 12/28 live: put on a fitting herb, a herb is combined at once; it is no swap. The herbs in each
+-- item, and the mixtures the game has (item numbers 114400000 to 114414400).
+local HERBS = { [114400000] = "G", [114401600] = "R", [114403200] = "Y", [114404800] = "GG", [114406400] = "GGG",
+    [114408000] = "GR", [114409600] = "GY", [114411200] = "RY", [114412800] = "GRY", [114414400] = "GGY" }
+local MIXES = { GG = true, GGG = true, GR = true, GY = true, RY = true, GRY = true, GGY = true }
+local function on_one(held, other, name)
+    local a, b = held:get_field("<Item>k__BackingField"), other:get_field("<Item>k__BackingField")
+    local ia, ib = a:get_field("_ItemId"), b:get_field("_ItemId")
+    if HERBS[ia] and HERBS[ib] then
+        local l = {}
+        for ch in (HERBS[ia] .. HERBS[ib]):gmatch(".") do l[#l + 1] = ch end
+        table.sort(l)
+        if MIXES[table.concat(l)] then return "Combines with " .. name end
+    end
+    if ia == ib and b:call("get_StackMax") > 1 and b:call("get_RemainingStackableCount") > 0 then return "Adds to " .. name end
+    return "Swaps with " .. name
+end
+-- What lies under the carried item: names, and whether part of it sticks out
+local function under_it(items, held, id, tt, size)
+    local mine, out, names, one = {}, false, {}, nil
+    for _, c in ipairs(cells_of(held)) do
+        mine[c[1] * 100 + c[2]] = true
+        if c[1] < 0 or c[2] < 0 or c[1] >= size:get_field("h") or c[2] >= size:get_field("w") then out = true end
+    end
+    for i = 0, items:call("get_Count") - 1 do
+        local it = items:call("get_Item", i)
+        if i ~= id and it:get_field("<CurrSlotType>k__BackingField") == tt then
+            for _, c in ipairs(cells_of(it)) do
+                if mine[c[1] * 100 + c[2]] then names[#names + 1] = item_display_name(it:get_field("<Item>k__BackingField")) one = it break end
+            end
+        end
+    end
+    return names, out, one
+end
+local function free_squares()
+    local ctrl = inventory_controller()
+    local inv = ctrl:get_field("<_CsInventory>k__BackingField")
+    local used, lst = 0, ctrl:call("getInventoryItemList()")
+    for i = 0, lst:call("get_Count") - 1 do
+        local it = lst:call("get_Item", i)
+        if it:get_field("<CurrSlotType>k__BackingField") == 0 then used = used + #cells_of(it) end
+    end
+    return inv:call("get_CurrRowSize") * inv:call("get_CurrColumnSize") - used
+end
+-- true while an item is carried: the normal case reading then stays quiet
+local function move_update(gui, cursor, holder)
+    if not carrying(cursor) then
+        if move.id then
+            move.id, move.ops, move.pend, move.count, move.try = nil, nil, nil, nil, nil
+            move.done = true
+        end
+        return false
+    end
+    local tt = gui:get_field("<TempCurrSlotType>k__BackingField")
+    local tr, tc = row_col(gui:get_field("<TempCurrSlotIndex>k__BackingField"))
+    local items = holder:get_field("_Inventory"):call("getInventoryItems")
+    local ops = holder:get_field("_CurrOperationList"):call("get_Count")
+    local held, id = carried_item(items, tt, tr, tc, ops)
+    if not held then return true end
+    local dir = held:get_field("<CurrDirection>k__BackingField")
+    local new = id ~= move.id
+    local count = held:call("get_ItemCount")
+    local added = not new and move.count and count < move.count
+    -- for a moment a combined item looks swapped: a swap counts when it lasts
+    if new and move.id then
+        if move.pend ~= id then move.pend, move.pend_at = id, os.clock() end
+        if os.clock() - move.pend_at < 0.15 then return true end
+    end
+    move.pend = nil
+    local where = tt .. ":" .. tr .. "," .. tc .. "," .. dir
+    -- the full look through the case only when something moved
+    if new or added or where ~= move.where or ops ~= move.ops then
+        local moved = new or added or where ~= move.where   -- putting it down also counts as an operation: not news
+        local names, out, one = under_it(items, held, id, tt, holder:call("getCurrentSize", tt))
+        local r0, r1, c0, c1 = 999, -1, 999, -1
+        for _, c in ipairs(cells_of(held)) do
+            r0, r1, c0, c1 = math.min(r0, c[1]), math.max(r1, c[1]), math.min(c0, c[2]), math.max(c1, c[2])
+        end
+        local size = (c1 - c0 + 1) .. " wide, " .. (r1 - r0 + 1) .. " high"
+        -- where it was lifted from: the game's own list still has the old place then
+        if new then
+            move.from = nil
+            local lst = not move.id and inventory_controller():call("getInventoryItemList()")
+            local old = lst and id < lst:call("get_Count") and lst:call("get_Item", id)
+            if old and old:call("get_ItemId") == held:call("get_ItemId") then
+                local r, c = row_col(old:get_field("<SlotIndex>k__BackingField"))
+                move.from, move.from_dir = old:get_field("<CurrSlotType>k__BackingField") .. ":" .. r .. "," .. c, dir
+            end
+        end
+        local fit
+        if out then fit = "Sticks out, doesn't fit"
+        elseif #names == 0 and not new and dir ~= move.from_dir and tt .. ":" .. tr .. "," .. tc == move.from then
+            fit = "Can't be turned on its old place, move it one square"   -- the game refuses it (live 12/28)
+        elseif #names == 0 then fit = "Free"
+        elseif #names == 1 then fit = on_one(held, one, names[1])
+        else fit = "Doesn't fit, on " .. table.concat(names, ", ", 1, math.min(3, #names)) .. (#names > 3 and (" and " .. (#names - 3) .. " more") or "") end
+        local text = place_words(tt, tr, tc) .. ". " .. fit .. "."
+        local k = case_keys()
+        if new then
+            local name = item_display_name(held:get_field("<Item>k__BackingField"))
+            text = (move.id and "Swapped. Now you hold " or "You hold ") .. name .. ", " .. size .. ". " .. text
+            if not move.id then
+                text = text .. " " .. k.put .. " puts it down, " .. k.back .. " takes it back."
+                if not M.move_help then
+                    M.move_help = true
+                    text = text .. " " .. k.turn .. " turns it, " .. k.tray .. " moves it to the tray beside the case and back."
+                end
+            end
+        elseif added then
+            text = "Added. You still hold " .. count .. " " .. item_display_name(held:get_field("<Item>k__BackingField")) .. ". " .. text
+        elseif move.dir ~= dir then
+            text = "Turned, " .. size .. ". " .. text
+        end
+        move.id, move.where, move.ops, move.dir, move.count = id, where, ops, dir, count
+        move.bad, move.taken = out or #names > 1, out or #names > 0
+        if moved then RE4Access.speak(text, true) end
+    end
+    local c = RE4Access.controls
+    local pad = c and c.last_input == "pad" and c.pad_key or {}
+    local press = reframework:is_key_down(0x20) or reframework:is_key_down(0x0D) or pad[0x46] == true
+    -- Nothing moved half a second after the press: the game refused it. The tray key needs a free
+    -- place on the other side.
+    local tray = reframework:is_key_down(0x11) or pad[0x4C] == true or pad[0x4B] == true
+    if press and not move.press and not new then
+        if move.bad then RE4Access.speak("It doesn't fit here.", true)
+        else move.try, move.try_at, move.try_where = "It can't be put down here.", os.clock(), where .. ops .. count end
+    elseif tray and not move.tray and not new then
+        move.try, move.try_at, move.try_where = tt == 1 and "No free place for it in the case." or "No free place for it in the tray.", os.clock(), where .. ops .. count
+    end
+    move.press, move.tray = press, tray
+    if new or move.try_where ~= where .. ops .. count then move.try = nil end
+    if move.try and os.clock() - move.try_at > 0.5 then
+        RE4Access.speak(move.try, true)
+        move.try = nil
+    end
+    -- After a swap the item's old place can be taken: Escape then does nothing and the case can't be
+    -- sorted or closed (live 12/28). Say the way out.
+    local esc = reframework:is_key_down(0x1B) or pad[0x45] == true
+    if esc and not move.esc then move.esc_at, move.esc_where = os.clock(), where end
+    move.esc = esc
+    if where ~= move.esc_where or new then move.esc_at = nil end
+    if move.esc_at and os.clock() - move.esc_at > 0.7 then
+        move.esc_at = nil
+        local k = case_keys()
+        if move.taken then RE4Access.speak("You still hold it, its old place is taken. Find a free place, or use the tray: " .. k.tray .. ", then " .. k.put .. ". Then you can sort with " .. k.sort .. ".", true) end
+    end
+    return true
+end
+-- the item the game moves (12/28: two items on one square, the place alone named the wrong one)
+if not RE4Access.case_move_hooked then
+    RE4Access.case_move_hooked = true
+    pcall(function()
+        for _, m in ipairs(sdk.find_type_definition("chainsaw.AttacheCaseGuiDataHolder"):get_methods()) do
+            if m:get_name() == "move" then
+                sdk.hook(m, function(args)
+                    pcall(function()
+                        local guid = sdk.to_valuetype(args[3], "System.Guid")
+                        local items = sdk.to_managed_object(args[2]):get_field("_Inventory"):call("getInventoryItems")
+                        for i = 0, items:call("get_Count") - 1 do
+                            if items:call("get_Item", i):call("isSameId", guid) then RE4Access.case_held = i break end
+                        end
+                    end)
+                end, function(r) return r end)
+            end
+        end
+    end)
+end
+-- the game's own sorting, by key or by button
+if not RE4Access.case_sort_hooked then
+    RE4Access.case_sort_hooked = true
+    pcall(function()
+        for _, m in ipairs(sdk.find_type_definition("chainsaw.CsInventoryController"):get_methods()) do
+            if m:get_name() == "sort" then
+                sdk.hook(m, function() RE4Access.case_sorted = true end, function(r) return r end)
+            end
+        end
+    end)
+end
+
 function M.tray_text()
     local ok, n = pcall(tray_item)
     if not ok or not n then return nil end
-    return "Your case is full. " .. n .. " lies in the tray beside it. Press Alt: the game sorts the case and packs it in, if there is room. "
-        .. "If I don't say that everything is in the case, use or combine something, or choose Send to Storage in an item's menu, then press Alt again. Escape closes the case; what is still in the tray stays on the floor."
+    local k = case_keys()
+    return "Your case is full. " .. n .. " lies in the tray beside it. To sort the case and pack it in: " .. k.sort .. ". "
+        .. "If there is still no room, use or combine something, or choose Send to Storage in an item's menu, then sort again. "
+        .. "To move one item yourself: " .. k.lift .. ". To close the case: " .. k.back .. ". What you just found then stays on the floor."
 end
 function M.case_open()
     if not case_state.key or scan_no - (case_state.seen or -99) > 6 then return nil end
-    return M.tray_text() or "The case is open, Leon can't move. Escape closes it."
+    return M.tray_text() or "The case is open, Leon can't move. To close it: " .. case_keys().back .. "."
 end
 
 local function case_update(go)
@@ -452,6 +708,14 @@ local function case_update(go)
         row, col, st = si:get_field("Row"), si:get_field("Column"), grid:call("get_CurrSlotType")
     end
     case_state.seen = scan_no
+    local okp, gui, cursor, holder = pcall(case_parts)
+    if okp and gui and holder then
+        local okm, busy = pcall(move_update, gui, cursor, holder)
+        if not okm and not move.err then move.err = true log.info("[RE4Access] case move error: " .. tostring(busy)) end
+        if okm and busy then return end
+    end
+    local sorted = RE4Access.case_sorted
+    RE4Access.case_sorted = nil
     if case_state.tray and scan_no % 10 == 0 and M.new_step then
         local okt, tn = pcall(tray_item)
         -- three empty looks in a row: closing the case empties the tray too (it said "everything
@@ -459,20 +723,32 @@ local function case_update(go)
         case_state.tray_n = okt and not tn and (case_state.tray_n or 0) + 1 or 0
         if case_state.tray_n >= 3 then
             case_state.tray, case_state.tray_n = nil, nil
-            RE4Access.speak("Everything is in the case now. Escape closes it.", false)
+            RE4Access.speak("Everything is in the case now. To close it: " .. case_keys().back .. ".", false)
         end
     end
     local key = row .. "," .. col .. "," .. st
     local text = case_slot_text(row, col, st) or ""
-    if key ~= case_state.key or text ~= case_state.text then
+    local done = move.done
+    move.done = nil
+    if key ~= case_state.key or text ~= case_state.text or done or sorted then
         local just_opened = case_state.key == nil
         if just_opened then case_state.tray = nil end
         case_state.key, case_state.text = key, text
-        RE4Access.speak(text .. ". Row " .. (row + 1) .. ", column " .. (col + 1), true)
+        local lead = ""
+        if sorted then
+            local okf, n = pcall(free_squares)
+            local okt, left = pcall(tray_item)
+            if okt and not left then case_state.tray, case_state.tray_n = nil, nil end
+            lead = "Sorted. " .. (okt and left and (left .. " still found no room, it lies in the tray. ") or "")
+                .. (okf and (n > 0 and (n .. (n == 1 and " square" or " squares") .. " free. ") or "No free squares. ") or "")
+        elseif done then lead = "Put down. " end
+        -- 12/28 live: a moment after a pick-up the cursor jumps to the tray and cut the explanation off
+        local explaining = case_state.told_at and os.clock() - case_state.told_at < 1.5 and not sorted and not done
+        RE4Access.speak(lead .. text .. ". " .. place_words(st, row, col), not explaining)
         if just_opened then
             local tray = M.tray_text()
             local okh, hs = pcall(heal_summary)
-            if tray then RE4Access.speak(tray, false) case_state.tray, case_state.tray_n = true, 0
+            if tray then RE4Access.speak(tray, false) case_state.told_at = os.clock() case_state.tray, case_state.tray_n = true, 0
             elseif okh and hs then RE4Access.speak(hs, false) end
         end
     end
@@ -1853,7 +2129,7 @@ local function scan()
     end
     for k in pairs(read_once_seen) do if not once_now[k] then read_once_seen[k] = nil end end
     -- Case closed: forget the slot, so opening it again reads the current item.
-    if case_state.seen ~= scan_no then case_state.key = nil end
+    if case_state.seen ~= scan_no then case_state.key, move.id, move.done = nil, nil, nil end
     if keywin_state.seen ~= scan_no then keywin_state.key = nil keywin_state.intro = nil keywin_state.want = nil keywin_state.inv = nil end
     if combine_state.seen ~= scan_no then combine_state.item = nil combine_state.sel = nil combine_state.price = nil combine_state.slots = nil end
     if command_state.seen ~= scan_no then command_state.key = nil end
