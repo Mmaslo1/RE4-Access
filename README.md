@@ -4,7 +4,7 @@ A blind accessibility mod for **Resident Evil 4 (2023 remake)**, Steam PC versio
 Made by a totally blind player, built with Claude Code.
 
 ## How to install (the easy way)
-1. Download the installer: [RE4Access_Setup_0.37.2.exe](https://github.com/Mmaslo1/RE4-Access/releases/latest/download/RE4Access_Setup_0.37.2.exe).
+1. Download the installer: [RE4Access_Setup_0.37.3.exe](https://github.com/Mmaslo1/RE4-Access/releases/latest/download/RE4Access_Setup_0.37.3.exe).
    If your browser asks whether to keep the file, choose Keep.
 2. Close the game if it is running. Press Enter on the downloaded file.
 3. If Windows says "Windows protected your PC": press Tab to "More info", Enter, then Tab to "Run anyway", Enter.
@@ -20,11 +20,24 @@ If there is one it says so; press **Shift+F1** to download it. It installs by it
 
 To remove the mod: Windows Settings, Apps, Installed apps, "RE4 Access", Uninstall.
 
-Prefer copying files by hand? Download [RE4Access_Share_0.37.2.zip](https://github.com/Mmaslo1/RE4-Access/releases/latest/download/RE4Access_Share_0.37.2.zip)
+Prefer copying files by hand? Download [RE4Access_Share_0.37.3.zip](https://github.com/Mmaslo1/RE4-Access/releases/latest/download/RE4Access_Share_0.37.3.zip)
 and follow the file "01 START HERE - HOW TO INSTALL.txt" inside it.
 All downloads: the [Releases page](https://github.com/Mmaslo1/RE4-Access/releases).
 
 **Read the [manual](MANUAL.txt)** for all keys and controller buttons.
+
+## New in 0.37.3
+- **The timed run under the shutter in Chapter 2** has a shorter way: over a low wall, then through the window. The mod tells you when to tap F again and again. It no longer leads you into a gap where Leon gets stuck.
+- **Running on a controller**: if Leon only walks during that run, the mod says to click the left stick in.
+- **Ladder at the Valley entrance**: N now stops at the ladder itself, no longer beside it.
+- **The farm in Chapter 1**: N now leads to the Wooden Cog, then to the machine and the lever that opens the gate. Before, it could lead to a dead end.
+- **By the lake in Chapter 1**: N goes around the fence instead of through the gap with the bear trap.
+- **Using a key item**: the mod no longer says "press Escape to go on" while you are putting an item in a machine or a lock. That closed the page before the item was used.
+- **Items behind a locked door**: if there is a way in through a window or by a ladder close by, N takes it.
+- **Windows without glass**: when Leon runs, the mod turns him to the window earlier.
+- **Shelves and carts you push in Chapter 1**: N turns Leon to the right side every time.
+- **End of a chapter**: N on the results screen says which button goes on.
+- **Fewer wrong messages**: no "Locked door" at the wheel, no "still loading" while an item picture is open, and more messages name the right controller buttons.
 
 ## New in 0.37.2
 - **Chapter 2, from the cellar to the Hexagonal Emblem**: N now leads the whole way: the wheel, the shutter, your weapons, the barred door, the Valley, and the ladder to the emblem.

@@ -955,6 +955,7 @@ function C.pad_words(text)
     text = text:gsub("Shift F2 walks you to the Merchant, Shift F3 to the typewriter", function() return C.pad_go_words(true) end)
         :gsub("Shift F2 walks you to the Merchant", function() return C.pad_go_words(false) end)
     for _, r in ipairs({
+        { "Sprint now: hold Shift and W%.", "Sprint now: hold the left stick forward, and click it in as soon as Leon moves." },
         { "([Hh]old) W and Shift%f[%A]", "%1 the left stick forward and click it in" },
         { "([Hh]olding) Shift and W%f[%A]", "%1 the left stick forward" },
         { "([Pp]ress) Left Control ONCE", "%1 the right stick in ONCE" }, { "([Pp]ress) Left Control", "%1 the right stick in" },
@@ -993,6 +994,11 @@ function C.pad_words(text)
         { "Arrows move, F picks up and puts down, Q turns", "The left stick moves, \1A\2 picks up and puts down, \1LB\2 turns" },
         { "W goes forward, left and right on the left stick steer", "The left stick goes forward and steers" },
         { "%f[%w]S stops it", "The left stick back stops it" }, { "^W, A, S, D$", "Left stick" },
+        -- 12/29 live with the controller: "Lunge ahead right, A" (there A picks things up), "40, wrong way, D"
+        { "^(Lunge.-), A or D%f[%W]", "%1, stick left or right" }, { "^(Lunge.-), A%f[%W]", "%1, stick left" }, { "^(Lunge.-), D%f[%W]", "%1, stick right" }, { "^(Lunge.-), W%f[%W]", "%1, stick forward" },
+        { "Dodge: A or D%f[%W]", "Dodge: stick left or right" }, { "Dodge: A%f[%W]", "Dodge: stick left" }, { "Dodge: D%f[%W]", "Dodge: stick right" }, { "Dodge: W%f[%W]", "Dodge: stick forward" },
+        { "wrong way, A%f[%W]", "wrong way, stick left" }, { "wrong way, D%f[%W]", "wrong way, stick right" },
+        { "press the key I name", "do what I name" },
         { "Shift and A or D%f[%A]", "the left stick left or right, clicked in" }, { "Shift and W%f[%A]", "the left stick forward, clicked in" },
     }) do text = text:gsub(r[1], r[2]) end
     text = " " .. text
@@ -1048,6 +1054,9 @@ function C.pad_words(text)
         text = text:gsub("\1", "")
     end
     text = text:gsub("([Ll]et go of the left stick) %l+", "%1")
+    text = text:gsub("([%.!%?:] )click the ", function(a) return (a == ": " and a .. "click the " or a .. "Click the ") end):gsub("^click the ", "Click the ")
+    text = text:gsub("the left stick left or the left stick right", "the left stick left or right")
+        :gsub("the left stick (%l+) and the left stick (%l+) together", "the left stick %1 and %2")
     -- the hint named a key of the mod, but the mod's controller buttons are off: say once how to turn them on
     local G = RE4Access.game
     if named_mod_key and not C.pad_off_hint and not (G and G.in_fight and select(2, pcall(G.in_fight)) == true) then

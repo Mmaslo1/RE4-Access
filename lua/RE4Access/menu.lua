@@ -890,6 +890,11 @@ local function keywin_update(go)
     local beh = go:call("getComponent(System.Type)", t_keywin)
     if not beh then return false end
     keywin_state.seen = scan_no
+    M.key_page_at = os.clock()
+    if not keywin_state.intro then
+        local okn, cnt = pcall(function() return beh:get_field("CurrUsableItemIds"):call("get_Count") end)
+        M.key_page_none = okn and (cnt == 0 or M.none_fits(beh))
+    end
     if not keywin_state.intro then
         -- 10/13: a locked drawer opened this window and only "Empty, row 1" was read.
         keywin_state.intro = true

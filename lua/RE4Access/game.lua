@@ -1721,6 +1721,11 @@ local function rotate(q, v)
     local cz = q.x * v.y - q.y * v.x + q.w * v.z
     return { x = v.x + 2 * (q.y * cz - q.z * cy), y = v.y + 2 * (q.z * cx - q.x * cz), z = v.z + 2 * (q.x * cy - q.y * cx) }
 end
+function G.grab_words(hold)
+    if hold <= 0 then return "Press F to grab it" end
+    local n = math.max(1, math.floor(hold + 0.5))
+    return "Hold F for " .. n .. (n == 1 and " second" or " seconds") .. " to grab it"
+end
 function G.cart_handle(go)
     local out
     pcall(function()
@@ -3051,9 +3056,10 @@ local function update_reach(pos, now)
                     if d < 1.2 and dy < 2 then
                         st.said = true
                         face_point(h.center)
-                        local secs = h.hold > 0 and string.format("Hold F for %d seconds to grab it", math.floor(h.hold + 0.5)) or "Press F to grab it"
+                        local secs = G.grab_words(h.hold)
                         local shelf = G.is_shelf(t.go)
-                        say((shelf and "Bookshelf here. " or "Cart handle here. ") .. G.turned(shelf and "toward the shelf" or "toward the cart") .. ". " .. secs .. ", then hold W to push.", false)
+                        -- led here by N: the arrival says the same
+                        if not (G.cart_key == t.key and RE4Access.route and RE4Access.route.active()) then say((shelf and "Bookshelf here. " or "Cart handle here. ") .. G.turned(shelf and "toward the shelf" or "toward the cart") .. ". " .. secs .. ", then hold W to push.", false) end
                     else
                         st.said = false
                     end
@@ -5473,6 +5479,15 @@ local function puzzle_step(pos)
                     G.wayshrine_told[t.key] = true
                     RE4Access.speak("Optional: a Wayshrine, " .. describe_position(t.pos, pos, G.facing()) .. ", takes your " .. item_name_by_id(found) .. " for a treasure. To go there, find it in the list with the bracket keys and press Backslash.", false)
                 end
+            elseif not found and t.name == "Machine slot" and t.dist < 60 then
+                -- 12/29 live, Ch1 farm: the Wooden Cog lay 7 m away and N led to a cart behind the shut gate (dead end)
+                local nm, id = G.slot_need(t.go)
+                for _, it in ipairs(id and items(pos, 60) or {}) do
+                    if it.id == id and not it.locked then
+                        it.name = nm .. ", the machine here needs it"
+                        return it
+                    end
+                end
             elseif found then
                 return { name = t.name .. ", put in the " .. item_name_by_id(found), pos = t.pos, dist = t.dist, key = t.key, go = t.go }
             end
@@ -5539,7 +5554,15 @@ local function puzzle_step(pos)
         end
         if best.name == "Cart, push it" then
             local h = G.cart_handle(best.go)
-            if h then target = h.pos end
+            -- 12/29 live (Ch1 boathouse shelf): N led to the spot but only the first arrival turned Leon to the
+            -- shelf; after a slip he faced the wall and N said "Arrived" for ever. Now an exact spot with a face.
+            if h then
+                local shelf = G.is_shelf(best.go)
+                G.cart_key = best.key
+                return { name = what, pos = h.pos, dist = math.sqrt((h.pos.x - pos.x) ^ 2 + (h.pos.z - pos.z) ^ 2), key = best.key, go = best.go,
+                    face = { x = h.center.x, y = h.center.y + 1.0, z = h.center.z }, latch = true, fname = shelf and "Bookshelf" or "Cart handle",
+                    spoken = shelf and "bookshelf" or "cart handle", after = G.grab_words(h.hold) .. ", then hold W to push." }
+            end
         end
         -- Trapdoor with its F icon at one edge (10/18 barn: the typewriter 2 m
         -- away kept the F): stand just outside the icon edge, face the icon, HOLD F.
@@ -5639,6 +5662,11 @@ function G.cellar_step(pos)
     local top = pos.y >= -1.5 and pos.y < 0.5 and pos.x > 8 and pos.x < 14 and pos.z > 192.9 and pos.z < 202
     if not (low or top) then return G.factory_step(pos) end
     local q = G.CELLAR_DOOR
+    -- 12/29 live: at the door itself N said "the top of the cellar stairs, 1 meter" again and again
+    if top and (q.x - pos.x) ^ 2 + (q.z - pos.z) ^ 2 < 4 then
+        local s = G.factory_step(pos)
+        if s then return s end
+    end
     return { name = "the top of the cellar stairs", tip = low and "Through the cellar, then up the stairs. Behind the door there are villagers, and you have no gun: crouch and go slowly." or "Go through the door.",
         pos = q, dist = math.sqrt((q.x - pos.x) ^ 2 + (q.z - pos.z) ^ 2), key = "cellar_door", walk_point = true }
 end
@@ -7405,7 +7433,8 @@ local function update_state(now)
         announced_cam = busy
         local text = STATE_NAMES[busy]
         -- 10/31: the title screen has this camera too, with no Leon yet: not "You have control"
-        if text == "You have control" and not G.player_pos() then
+        -- 12/29: nor the end-of-chapter screen; it is said when that has closed
+        if text == "You have control" and (not G.player_pos() or RE4Access.endscreen and RE4Access.endscreen.on) then
             announced_cam = nil
         elseif text then
             G.state_text = text == "You have control" and "In control" or text
@@ -7446,6 +7475,12 @@ local function update_walk(now)
         walk.anchor, walk.still_since, walk.blocked_said = nil, nil, false
         -- 12/28 live: W taps through the case added up to "held", and the long full-case text came again
         if not RE4Access.is_down(0x57) then G.frz.w = nil end
+        -- 12/29 live: "Press F to close it" was cut off by "The game is still loading, wait": wait for ever
+        if RE4Access.menu and RE4Access.menu.item_picture then
+            G.frz.w, G.frz.on = nil, true
+            if RE4Access.is_down(0x57) then RE4Access.menu.picture_block() end
+            return
+        end
         if fz ~= G.PLAIN_PAUSE and not G.frz.said and G.player_pos() and RE4Access.is_down(0x57) then
             G.frz.w = G.frz.w or now
             if now - G.frz.w > 0.6 then
@@ -7816,6 +7851,8 @@ end
 -- 12/29 live: with the item case or the map open N looked for a way with the game standing still and said
 -- "No walking route found. It may open later in the story".
 function G.case_open()
+    -- 12/29 live: on the end-of-chapter screen N said "I'm not sure of the next step here"
+    if RE4Access.endscreen and RE4Access.endscreen.on then say("This is the end of the chapter. Press Enter to go on to the next one.", true) return true end
     if G.cam_busy ~= "chainsaw.InventoryCameraController" then return false end
     if os.clock() - (G.case_said or -9) < 1 then return true end
     G.case_said = os.clock()
@@ -7843,17 +7880,26 @@ end
 
 -- 12/29 live: F at the grating by the shutter shows a close view (the camera stands still there); the mod
 -- said "The game is still loading". Puzzles have their own words.
-function G.look_view()
-    if G.cam_busy ~= "chainsaw.GimmickFixCameraController" or RE4Access.in_puzzle then return nil end
+function G.look_view(tick)
+    if G.cam_busy ~= "chainsaw.GimmickFixCameraController" or RE4Access.in_puzzle then G.look_page = nil return nil end
+    -- 12/29 live, windmill machine: with the key items open this said "Press Escape to go on", and Escape shut the
+    -- page before the Wooden Cog was in. The page has its own words; N says how to use the item.
+    local M = RE4Access.menu
+    if M and M.key_page_at and os.clock() - M.key_page_at < 1.0 then G.look_page = os.clock() end
+    if G.look_page then
+        if tick then return nil end
+        if M.key_page_none then return "Your key items are open, but nothing you carry fits here. Press Escape to close." end
+        return "Your key items are open. Move to the one that says can be used here, press Enter, then press Enter again on Use."
+    end
     if RE4Access.hex and RE4Access.hex.hint and RE4Access.hex.hint() then return nil end
     local p = G.player_pos()
     if p and math.abs(p.x - 0.05) < 2 and math.abs(p.z - 191.9) < 2 and p.y < 1 then
         return "You look through a grating into a locked room: your knife and your handgun lie on a table there. Nothing to do here. Press Escape, then press N for the way on."
     end
-    return "A close view is open, Leon can't move. Press Escape to go on."
+    return "A close view is open, Leon can't move. If it does not end by itself, press Escape."
 end
 function G.look_tick(now)
-    local t = G.look_view()
+    local t = G.look_view(true)
     if not t then G.look_at0, G.look_said = nil, nil return end
     G.look_at0 = G.look_at0 or now
     if now - G.look_at0 > 1.5 and not G.look_said and G.frozen() ~= 0 then G.look_said = true say(t, true) end
@@ -8167,10 +8213,11 @@ local function update_timed_shutter(pos, now)
             timed.run, timed.said_pct = false, -1
         end
         if v >= 0.97 and not timed.run then
-            timed.run, timed.rate, timed.faced, timed.done, timed.walk_said = true, nil, false, false, false
-            say("Wheel fully turned! Let go of F. Sprint now: hold Shift and W. Out of this room, along the corridor, up the hall, jump through the window with F, then walk under the shutter. You have about 20 seconds.", true)
+            timed.run, timed.rate, timed.faced, timed.done, timed.walk_said, timed.tap = true, nil, false, false, false, nil
+            say("Wheel fully turned! Let go of F. Sprint now: hold Shift and W. Out of this room, along the corridor, up the hall, over a low wall with F, through the window with F, then walk under the shutter. You have about 20 seconds.", true)
             if timed.shutter and RE4Access.route then
                 RE4Access.speak_hold = true
+                RE4Access.route.no_block_until = os.clock() + 4
                 RE4Access.route.go({ name = "the shutter", pos = timed.shutter })
                 RE4Access.speak_hold = nil
             end
@@ -8207,8 +8254,32 @@ local function update_timed_shutter(pos, now)
                 timed.said_at = now
             end
         end
+        -- 12/29 live: waiting for "Press F" at the wall and at the window cost 2 seconds each time; tapping F while
+        -- running into them takes him over at once. So say it 3 m before.
+        if timed.run then
+            local a = RE4Access.route and RE4Access.route.current_action and RE4Access.route.current_action()
+            if a and a.kind == "window" and timed.tap ~= a.entry.x and (pos.x - a.entry.x) ^ 2 + (pos.z - a.entry.z) ^ 2 < 9 then
+                timed.tap = a.entry.x
+                say((a.plane and "Low wall" or "Window") .. " ahead. Keep going and tap F again and again.", true)
+            end
+        end
+        -- 12/29 live with the controller: the stick click does nothing while Leon still lets go of the wheel, and
+        -- he only walked (1.5 m/s, sprinting 3 to 4). Say it again when he is not sprinting.
+        local ct = RE4Access.controls
+        if timed.run and ct and ct.last_input == "pad" and not timed.walk_said and not timed.faced then
+            if not timed.sp_at or now - timed.sp_at > 0.5 then
+                local v2 = timed.sp_at and now - timed.sp_at < 0.8 and math.sqrt((pos.x - timed.sx) ^ 2 + (pos.z - timed.sz) ^ 2) / (now - timed.sp_at) or 0
+                timed.sp_at, timed.sx, timed.sz = now, pos.x, pos.z
+                local walks = RE4Access.is_down(0x57) and v2 > 0.6 and v2 < 2.2
+                timed.slow = walks and (timed.slow or 0) + 1 or 0
+                if timed.slow >= 2 and now - (timed.sp_said or -9) > 3 then
+                    timed.sp_said, timed.slow = now, 0
+                    say("You are walking. Hold Shift to run.", true)
+                end
+            end
+        end
         -- Two bear traps 2 m apart before the shutter: walking he passes between them, sprinting he was caught (12/29)
-        if timed.run and not timed.walk_said and pos.x < -7.7 and pos.z > 186.2 and pos.z < 191 then
+        if timed.run and not timed.walk_said and pos.x < -7.7 and pos.z > 188.6 and pos.z < 191.5 then   -- 12/29: from 186.2 on he walked 6 m for nothing
             timed.walk_said = true
             for _, t in ipairs(scan_things(pos, 9)) do
                 if t.name == "Bear trap" and G.trap_live(t.go) then
@@ -8241,7 +8312,8 @@ local function update_timed_shutter(pos, now)
             and math.sqrt((pos.x - timed.shutter.x) ^ 2 + (pos.z - timed.shutter.z) ^ 2) > 3 then
             timed.run, timed.done = false, true
         end
-        if timed.run and now - timed.said_at > 7 and timed.rate > 0 then
+        -- 12/29: while the wheel is still held the time does not run ("67 seconds left")
+        if timed.run and now - timed.said_at > 7 and timed.rate > 0 and (v - G.SHUTTER_LOW) / timed.rate < 26 then
             timed.said_at = now
             say(string.format("%d seconds left to the shutter.", math.max(1, math.floor((v - G.SHUTTER_LOW) / timed.rate))), false)
         end
@@ -10513,7 +10585,7 @@ function G.bridge_step(pos)
         elseif open == true then
             local st = G.cannon_step(pos)
             if st then return st end
-            return { name = "Stop here", no_route = true, tip = "Tell Claude you are here." }
+            return { name = "Stop here", no_route = true, tip = "I do not know the way from here. Look around with Semicolon and the brackets, walk on a little and press N again." }
         end
     end
     if pos.x > 60 and pos.x < 95 and pos.z > -60 and pos.z < 10 then
@@ -10543,7 +10615,7 @@ function G.bridge_step(pos)
             if not (pos.y < 24.5 and pos.z > -72) then
                 return { name = "the drop down off the wall", pos = E, dist = d2(E, pos), key = "ch8_walldrop", walk_point = true, tip = "Run, Shift and W." }
             end
-            return { name = "Stop here", no_route = true, tip = "Tell Claude you are here." }
+            return { name = "Stop here", no_route = true, tip = "I do not know the way from here. Look around with Semicolon and the brackets, walk on a little and press N again." }
         end
     end
     -- 11/9 5:35AM bottom-floor west room (after vaulting down): the way out is a
@@ -10588,7 +10660,7 @@ function G.bridge_step(pos)
             return { name = "the gate lock", pos = NP, face = { x = 50.84, y = 24.15, z = -114.30 }, dist = d2(NP, pos), key = lock.key, go = lock.go,
                 tip = "" }
         end
-        return { name = "Stop here", no_route = true, tip = "Tell Claude you are here." }
+        return { name = "Stop here", no_route = true, tip = "I do not know the way from here. Look around with Semicolon and the brackets, walk on a little and press N again." }
     end
     -- fixed points: the tower is not loaded when you are far away
     local L1 = { x = 13.5, y = 23.0, z = -116.1 }
@@ -10631,14 +10703,14 @@ function G.bridge_step(pos)
             tip = "Press F once." }
     end
     if pos.y < 21 and d2({ x = 6.4, z = -118.2 }, pos) < 4 then
-        return { name = "Stop here", no_route = true, tip = "Tell Claude you are here." }
+        return { name = "Stop here", no_route = true, tip = "I do not know the way from here. Look around with Semicolon and the brackets, walk on a little and press N again." }
     end
     if d2(L3, pos) > 3 then
         return { name = "the second lever room", pos = L3, dist = d2(L3, pos), key = "ch8_l3_back", walk_point = true,
             tip = "" }
     end
     return { name = "Stop here", no_route = true,
-        tip = "Tell Claude you are here." }
+        tip = "I do not know the way from here. Look around with Semicolon and the brackets, walk on a little and press N again." }
 end
 
 function G.moon_open()
@@ -11273,7 +11345,7 @@ function G.ch9_step(pos)
                 return { name = "the upstairs door to the south rooms", walk_point = true, pos = { x = 105.5, y = 30.25, z = 31.0 },
                     dist = d({ x = 105.5, z = 31.0 }), tip = "Upstairs. Hold W into the door." }
             end
-            return { name = "Stop here", no_route = true, tip = "The Lion Head is not loaded yet. Walk on south through these rooms, then press N again. Or tell Claude." }
+            return { name = "Stop here", no_route = true, tip = "The Lion Head is not loaded yet. Walk on south through these rooms, then press N again." }
         end
         -- 11/11 live (Claude hands-on): castle doors open by HOLDING W into them (OpenSideAStick), F does nothing.
         -- Dining hall past door (4): chair puzzle GmPuzzleChair2Control, correct chairs = (6) (142.60,18.26)
@@ -11316,7 +11388,7 @@ function G.ch9_step(pos)
             return { name = "the door at the end of the hall", pos = { x = 131.9, y = 27.25, z = 33.3 }, face = { x = 131.91, y = 28.23, z = 32.5 },
                 dist = d({ x = 131.9, z = 33.3 }), key = dr and dr.key, go = dr and dr.go, latch = true, fname = "Door", spoken = "door", after = "Hold W into it.", tip = "" }
         end
-        return { name = "Stop here", no_route = true, tip = "End of my map. Tell Claude." }
+        return { name = "Stop here", no_route = true, tip = "I do not know the way from here. Look around with Semicolon and the brackets, walk on a little and press N again." }
     end
     -- healing first
     for _, it in ipairs(G.items(pos, 120)) do
@@ -11388,7 +11460,7 @@ function G.ch9_step(pos)
                 latch = true, no_f = true, fname = "Lever", spoken = "lever", after = "Do not press F. Hold Left Control for 1 second, until Ashley answers. She walks to the lever and holds it. Then press N.",
                 tip = "Ashley holds this lever, not you. Stand beside it, not on her spot." }
         end
-        return { name = "Stop here", no_route = true, tip = left .. " flags left, no way found. Tell Claude." }
+        return { name = "Stop here", no_route = true, tip = left .. " flags left, no way found. Walk a few steps and press N again." }
     end
     if door and not G.gimmick_done(door.go) then
         local st = reach(pos, 74.2, 24.1, 40.5)
@@ -11397,7 +11469,7 @@ function G.ch9_step(pos)
     end
     local st = reach(pos, 77.4, 24.1, 40.5)
     if st then return { name = "through the flag door", pos = st, dist = d(st), tip = "" } end
-    return { name = "Stop here", no_route = true, tip = "The flags are done. Tell Claude." }
+    return { name = "Stop here", no_route = true, tip = "The flags are done. Walk on a little and press N again." }
 end
 -- the Ashley gate has no F: no F-angle search there
 if not G.want_f_before_ch9gate and G.want_f then
@@ -11836,13 +11908,13 @@ function A.step(pos)
             end
             return { name = "the upstairs of the library", pos = { x = 134.2, y = 31.4, z = 100.6 },
                 tip = "You have the keys.",
-                arrive = "You are upstairs in the library. Tell Claude: I read the way to the insignia slot from here." }
+                arrive = "You are upstairs in the library. Press N." }
         end
         if pos.x < 127.0 and pos.y > 25 then
             if not (pos.x > 122.5 and pos.z > 80.2) then
                 return { name = "the broken bookshelf at the end of the corridor", pos = { x = 124.0, y = 27.3, z = 79.4 }, face = { x = 124.0, y = 27.8, z = 81.5 },
                     tip = "Back to the corridor that ends at the library door. Guides: Ashley crawls through a broken bookshelf on the left there. If the corridor with the deer heads blocks you, crouch with E.",
-                    arrive = "The bookshelf is in front of you. Press E to crouch, then hold W to crawl through. If you cannot get through, tell Claude." }
+                    arrive = "The bookshelf is in front of you. Press E to crouch, then hold W to crawl through. If it does not work, step back with S and try again." }
             end
             local barred = true
             pcall(function() local d = find_gimmick("gm80_505_00_0"); if d then barred = G.door_locked(d) end end)
@@ -11865,7 +11937,7 @@ function A.step(pos)
         if pos.y > 25 and pos.y < 30 and pos.z < 100 then
             return { name = "the stairs up in the library", pos = { x = 134.2, y = 31.4, z = 100.6 },
                 tip = "Through the library to the stairs on the far side, then up. Armor knights may be here: keep moving.",
-                arrive = "You are upstairs in the library. Tell Claude: I read the way to the insignia slot from here." }
+                arrive = "You are upstairs in the library. Press N." }
         end
     end
     local ls = lantern_on_stand()
@@ -11946,7 +12018,7 @@ function A.step(pos)
         if pot and not G.gimmick_done(pot) and pos.x < 130.2 and pos.z > 74.5 and pos.z < 80.5 and pos.y < 29 and not A.reached.south_gap then
             return { name = "the low gap to the south", pos = { x = 129.6, y = 27.3, z = 71.8 }, short = true,
                 tip = "The shelf with the pots blocks the way ahead. There is a low passage to the south: crouch with E and hold W.",
-                arrive = "You are through the low passage. Press E to stand up, then press N and tell Claude where it leads." }
+                arrive = "You are through the low passage. Press E to stand up, then press N." }
         end
         if pos.z < 72.5 then A.reached.south_gap = true end
         -- 5:45PM live: through the south gap Ashley is in the elevator lobby (129.6,72.2). The
@@ -12007,8 +12079,8 @@ function A.step(pos)
     end
     if not has_keys and A.try_bar then
         return { name = "the barred door in the first room", pos = { x = 126.6, y = 27.3, z = 56.5 }, face = { x = 128.0, y = 28.4, z = 56.6 },
-            tip = "Test: the way into the library may be through the study, behind the barred door in the first room.",
-            arrive = "The bar is in front of you. Press F. If the bar lifts, hold W into the door. Tell Claude what happened." }
+            tip = "The way into the library may be through the study, behind the barred door in the first room.",
+            arrive = "The bar is in front of you. Press F. If the bar lifts, hold W into the door, then press N." }
     end
     if clk and not G.gimmick_done(clk) and not has_keys and not A.allow_clock then
         -- 16:20: the game uses camera LookAt checks here (復路アルマ起動前_LookAt, 隠し扉開く_LookAt):
@@ -12017,7 +12089,7 @@ function A.step(pos)
         return { name = "the library door at the end of the corridor", pos = { x = 123.8, y = 27.3, z = 79.2 },
             look = { { x = 126.6, y = 28.7, z = 79.0 }, { x = 126.0, y = 28.7, z = 81.5 }, { x = 126.0, y = 28.7, z = 76.5 }, { x = 128.5, y = 28.9, z = 79.0 }, { x = 126.6, y = 28.7, z = 79.0 } },
             tip = "Through the opened wall, the corridor with the deer heads, the clock room and the door beside the clock, to the corridor that ends at the library door. Crouch with E where it is low.",
-            arrive = "You are at the library door. Hold still: I turn the camera to look at the door and around it, the way a sighted player would. Then tell Claude what happened." }
+            arrive = "You are at the library door. Hold still: I turn the camera to look at the door and around it, the way a sighted player would. Then press N." }
     end
     -- 6PM: with the keys, next is the lobby elevator (gm81_519 書斎のエレベーター, GmElevatorTrouble):
     -- key lock "Keys" (130.8,28.4,65.5, 3rd key), then its button, up; the lift sticks short of
@@ -12300,7 +12372,7 @@ function A.step(pos)
             end
             return { name = "the room with the three lanterns", pos = { x = 44.0, y = 9.4, z = 94.8 },
                 tip = "On through the hall and down to the mausoleum room. Armor knights may follow: hold L at one to freeze it.",
-                arrive = "You are in the room with the lanterns. Tell Claude: I read this puzzle live." }
+                arrive = "You are in the room with the lanterns. Press N." }
         end
         -- car (child "Box" of gm81_512) up here: walk in. The entrance faces west at
         -- x 92.36 (outer doors gm80_564 at 107.2-107.7); inside flag (90.65,19.03,108.26).
@@ -12360,7 +12432,7 @@ function A.step(pos)
     if clock and not G.gimmick_done(clock) then
         return { name = "the grandfather clock", pos = { x = 111.2, y = 27.3, z = 91.7 }, face = { x = 111.2, y = 28.3, z = 92.7 },
             tip = "The clock is a puzzle that opens a door behind it.",
-            arrive = "You are at the grandfather clock. Tell Claude: I read the puzzle and tell you the time to set." }
+            arrive = "You are at the grandfather clock. Press F to look at it." }
     end
     return nil
 end
@@ -12392,7 +12464,7 @@ if not G.next_step_ashley then
                 return
             end
             if not ok then log.info("[RE4Access] ashley step error: " .. tostring(t)) end
-            say("Ashley's part: I have not mapped this spot yet. Tell Claude where you are, and look around with Semicolon.", true)
+            say("Ashley's part: I do not know the way from this spot. Look around with Semicolon and the brackets, walk on a little and press N again.", true)
             return
         end
         return orig(...)

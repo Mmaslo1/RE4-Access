@@ -87,6 +87,7 @@ re.on_frame(function()
         if at_end and RE4Access.menu then RE4Access.menu.chapter_at = os.clock() end
         if at_end and not active then
             active = true
+            E.on = true
             seen = { Gui_ui5010 = true, Gui_ui0200 = true }
             local ct = RE4Access.controls
             -- 12/27 (Discord): only keyboard keys were named. Buttons checked live 12/27 with a virtual controller.
@@ -98,6 +99,7 @@ re.on_frame(function()
             log.info("[RE4Access] end of chapter screen")
         elseif not at_end and active then
             active = false
+            E.on = false
             seen = {}
             log.info("[RE4Access] end of chapter screen closed")
         end

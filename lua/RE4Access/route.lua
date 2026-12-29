@@ -191,7 +191,17 @@ R.blocked_world = {}   -- spots where Leon got stuck (avoided on replan)
 -- way" 8 times with the SAME path, because the navmesh ignores blocked spots and N cleared
 -- them. Stuck marks: spots just in front of Leon where he could not pass; kept 3 minutes
 -- (N does not clear them); routes that cross one are re-planned through a detour point.
-R.stuck_marks = R.stuck_marks or {}
+-- 12/29: low walls the navmesh leads straight through. Leon stops there, and F (no prompt shown) takes him over,
+-- only from side a and only within 0.3 m of the spot. The other way he can't get over: `via` = the way round.
+-- ax points from the wall to side a; look = where to face for the F. Ch2 factory hall, on the timed run:
+-- 7 of 8 live, walking and sprinting; from side b 0 of 18.
+R.LOW_WALLS = { { kind = "window", open = true, wall = true, face = { x = -10.7, y = -0.7, z = 181.4 }, ax = { x = -0.56, z = -0.83 },
+    a = { x = -11.15, y = -0.7, z = 180.65 }, b = { x = -10.1, y = -0.7, z = 182.2 }, look = { x = -9.75, y = -0.7, z = 181.6 },
+    via = { x = -16.6, y = -0.8, z = 184.4 } } }
+-- 12/29 live, Ch1 lakeside: a bear trap lies in the only gap of a fence (stuck or caught 8 of 14). The way round the
+-- fence's north end is free.
+R.stuck_marks = R.stuck_marks or { { x = 183.1, y = -5.8, z = -107.4, t = math.huge, via = { x = 180.6, y = -5.8, z = -104.5 } } }
+for _, w in ipairs(R.LOW_WALLS) do R.stuck_marks[#R.stuck_marks + 1] = { x = w.face.x, y = w.face.y, z = w.face.z, t = math.huge, via = w.via, ax = w.ax } end
 local function live_marks()
     local now, keep = os.clock(), {}
     for _, m in ipairs(R.stuck_marks) do if now - m.t < 180 then keep[#keep + 1] = m end end
@@ -216,7 +226,7 @@ function R.path_hits_stuck(pts)
         local dx, dz = b.x - a.x, b.z - a.z
         local l2 = dx * dx + dz * dz
         for _, m in ipairs(marks) do
-            if math.abs((m.y or a.y) - a.y) < 2 then
+            if math.abs((m.y or a.y) - a.y) < 2 and not (m.ax and dx * m.ax.x + dz * m.ax.z <= 0) then   -- a low wall counts only on the way back
                 local t = l2 > 0 and math.max(0, math.min(1, ((m.x - a.x) * dx + (m.z - a.z) * dz) / l2)) or 0
                 local px, pz = a.x + dx * t, a.z + dz * t
                 if (px - m.x) ^ 2 + (pz - m.z) ^ 2 < 0.25 then return true, m end
@@ -435,10 +445,12 @@ local function ladder_spot(pos, a)
         if not best then return end
         local spots = {}
         for _, b in ipairs(best.boxes) do
-            if math.abs(b.y - a.entry.y) < 0.8 then spots[#spots + 1] = b end
+            -- 12/29 live: the ladder at the Valley entrance has one more box 2.7 m beside it; Leon was led there and F did nothing
+            if math.abs(b.y - a.entry.y) < 0.8 and math.min(dist2d(b, best.a), dist2d(b, best.b)) < 1.5 then spots[#spots + 1] = b end
         end
         -- the outer box first: that is where Leon can stand (the inner one is on the rungs)
         table.sort(spots, function(p, q) return dist2d(p, best.b) + dist2d(p, best.a) > dist2d(q, best.b) + dist2d(q, best.a) end)
+        if #spots == 0 then return end
         local stand = { x = spots[1].x, y = a.entry.y, z = spots[1].z }
         a.spots, a.face = spots, best.face
         local np = R.nav_points({ x = pos.x, y = pos.y, z = pos.z }, stand)
@@ -598,7 +610,7 @@ local function follow(pos, now)
         if a.kind == "window" and a.face then
             local nx, nz = a.exit.x - a.entry.x, a.exit.z - a.entry.z
             local nl = math.sqrt(nx * nx + nz * nz)
-            if nl > 0.01 then past = ((pos.x - a.face.x) * nx + (pos.z - a.face.z) * nz) / nl > 0.3 end
+            if nl > 0.01 then past = ((pos.x - (a.plane or a.face).x) * nx + (pos.z - (a.plane or a.face).z) * nz) / nl > 0.3 end
         end
         if past and dist2d(pos, a.exit) < 1.6 and math.abs(pos.y - a.exit.y) < 1.2 then
             local goal, name = route.goal, route.name
@@ -737,6 +749,13 @@ local function follow(pos, now)
     -- Drops need the exact spot (10/14: the lookout jump works within about
     -- 0.45 m; the route stopped 1.1 m short and F did nothing).
     local arrive_r = (a and a.kind == "drop") and 0.4 or (a and a.open) and 0.55 or GOAL_RADIUS   -- 12/29: F over an open sill came at 0.5 m, not at 1.3 m
+    -- 12/29 live: sprinting, he shot 1 m past the window before the turn (1 of 10 jumps took 2.5 s more): turn earlier
+    if a and a.open and not a.plane then
+        local lp = route.sp_pos
+        if lp and now - route.sp_at > 0.15 then route.sp = dist2d(lp, pos) / (now - route.sp_at) end
+        if not lp or now - route.sp_at > 0.15 then route.sp_pos, route.sp_at = { x = pos.x, y = pos.y, z = pos.z }, now end
+        if (route.sp or 0) > 2.5 then arrive_r = 1.0 end
+    end
     -- 11/28 Ch12 clock tower: Leon stood right under a ladder top 10 m above and the route
     -- "arrived" (flat distance only) and said "Ladder, hold F" over and over. Height counts too.
     if a and dist2d(pts[#pts], pos) < arrive_r and math.abs((pts[#pts].y or pos.y) - pos.y) < 2.5
@@ -1169,11 +1188,21 @@ end
 
 function R.fix_corners(pts, max_fix)
     if not pts or #pts < 2 then return pts end
+    -- 12/29 live (Ch2 factory hall): the navmesh puts some points up to 0.6 m under the real floor. Their legs
+    -- looked like stairs, were not checked, and Leon hung on the end of a broken wall in the middle of the timed run.
+    for k = 2, #pts - 1 do
+        local q = pts[k]
+        if q.y and not (q.kind or q.action) then
+            local gy = ground(q.x, q.y, q.z)
+            if gy and gy - q.y > 0.15 and gy - q.y < 0.7 then q.y = gy end
+        end
+    end
     local out, fixes, i = { pts[1] }, 0, 1
     while i < #pts do
         local a, b = pts[i], pts[i + 1]
         local flat = math.abs((a.y or 0) - (b.y or 0)) < 0.15
         if fixes < (max_fix or 4) and flat and wall_between(a.x, a.y, a.z, b.x, b.y, b.z) then
+            local function try(a)
             local best, bj, bc
             -- farthest reachable later point first: the points next to the cut corner
             -- hug the wall (first try went back to a point 0.2 m from the corner)
@@ -1201,6 +1230,16 @@ function R.fix_corners(pts, max_fix)
                     end
                     if best then break end
                 end
+            end
+            return best, bj
+            end
+            local best, bj = try(a)
+            -- 12/29: the point before the corner can be too near the wall for any way round it. Then from the one
+            -- before that, and the near one goes (Ch2 factory hall).
+            local prev = out[#out - 1]
+            if not best and prev and not (a.crouch or a.trap or a.kind or a.action or prev.kind or prev.action) and math.abs((prev.y or 0) - (a.y or 0)) < 0.3 and dist2d(prev, a) < 4 then
+                best, bj = try(prev)
+                if best then table.remove(out) end
             end
             if best then
                 fixes = fixes + 1
@@ -1592,6 +1631,23 @@ R.plan_via = plan_via
 -- and from there to the goal, neither crossing a stuck mark; the shortest wins.
 function R.stuck_detour(from, goal)
     local best, bt
+    for _, m in ipairs(R.stuck_marks) do
+        if m.via and dist2d(m, from) < 60 then
+            local ok1, p1, t1 = pcall(R.nav_points, from, m.via)
+            local ok2, p2, t2 = pcall(R.nav_points, m.via, goal)
+            if ok1 and ok2 and p1 and p2 and #p1 > 0 and #p2 > 0 and dist2d(p1[#p1], m.via) < 0.7 and dist2d(p2[#p2], goal) < 1.5
+                and not R.path_hits_stuck(p1) and not R.path_hits_stuck(p2) then
+                local _, l1 = R._split_at_link(p1)
+                local _, l2 = R._split_at_link(p2)
+                if not l1 and not l2 then
+                    local all = {}
+                    for _, q in ipairs(p1) do all[#all + 1] = q end
+                    for i = 2, #p2 do all[#all + 1] = p2[i] end
+                    return all, t1 + t2
+                end
+            end
+        end
+    end
     for _, r in ipairs({ 1.5, 2.5, 3.5, 4.5, 6 }) do
         for k = 0, 15 do
             local a = k * math.pi / 8
@@ -1644,6 +1700,7 @@ local function split_at_link(pts)
             if c.kind == "window" and not seen[k] then seen[k] = true windows[#windows + 1] = c end
         end
     end
+    for _, w in ipairs(R.LOW_WALLS) do windows[#windows + 1] = w end
     local function window_crossed(a, b)
         for _, w in ipairs(windows) do
             local sa = (a.x - w.face.x) * w.ax.x + (a.z - w.face.z) * w.ax.z
@@ -1651,7 +1708,7 @@ local function split_at_link(pts)
             if sa * sb < 0 and math.abs(a.y - w.face.y) < 1.5 then
                 local t = sa / (sa - sb)
                 local cx, cz = a.x + (b.x - a.x) * t, a.z + (b.z - a.z) * t
-                if math.sqrt((cx - w.face.x) ^ 2 + (cz - w.face.z) ^ 2) < 1.0 then
+                if math.sqrt((cx - w.face.x) ^ 2 + (cz - w.face.z) ^ 2) < 1.0 and not (w.wall and sa < 0) then
                     return w, sa > 0 and w.a or w.b, sa > 0 and w.b or w.a
                 end
             end
@@ -1663,7 +1720,9 @@ local function split_at_link(pts)
         if w then
             local head = {}
             for j = 1, i do head[j] = pts[j] end
+            if w.wall and #head > 1 and dist2d(head[#head], entry) < 0.7 then head[#head] = nil end
             head[#head + 1] = { x = entry.x, y = entry.y, z = entry.z }
+            if w.wall then return head, { kind = "window", open = true, face = w.look, plane = w.face, entry = entry, exit = exit, text = "Low wall. Press F to climb over it." } end
             return head, { kind = "window", open = w.open, face = w.face, entry = entry, exit = exit, text = "Window. Press F to jump through it." }
         end
         -- Stairs: the floor between the two points rises evenly (10/14 9PM: Chief's
@@ -2302,6 +2361,14 @@ function nav_route(from, goal, name, quiet)
         return true
     end
     local lasers
+    -- 12/29: closed gaps first. avoid_traps moved the points off the mark, so the gap was never noticed.
+    if R.path_hits_stuck(pts) then
+        local okd, det, dt = pcall(R.stuck_detour, from, goal)
+        if okd and det then
+            log.info(string.format("[RE4Access] stuck mark before traps: detour %.1f m (was %.1f m)", dt, total))
+            pts, total = det, dt
+        end
+    end
     pts, lasers = avoid_traps(pts)
     if #lasers > 0 and not R.laser_fallback then
         -- A tripwire laser across the navmesh path: block the laser for the grid
@@ -2774,6 +2841,17 @@ function R.go(target)
             end
             -- No floor spot: what cuts it off?
             local okb, bd = pcall(R.blocking_door, from, goal)
+            -- 12/29 live, Ch1 farm: a window beside him led to it while N only named the padlocked door.
+            -- From one place only once in 90 s, so a wrong guess can't send him round in circles.
+            if okb and bd then
+                local vk = string.format("%s %.0f %.0f %.0f", tostring(target.key), from.x / 3, from.y / 2, from.z / 3)
+                R.via_tried = R.via_tried or {}
+                if os.clock() - (R.via_tried[vk] or -999) > 90 then
+                    R.via_tried[vk] = os.clock()
+                    local okv, vp, _, va = pcall(plan_via, from, goal)
+                    if okv and vp and va and nav_route(from, goal, target.name, false) then return end
+                end
+            end
             if okb and bd then
                 say(target.name .. " is behind a locked door, " .. RE4Access.game.describe_position(bd.name == "Auto Door" and bd.pos or RE4Access.game.door_center_of(bd), from, RE4Access.game.facing())
                     .. ". " .. (R.door_opener_text(bd) or "It is locked, and I can't tell what opens it.") .. " Question mark: what now.", true)
@@ -3093,6 +3171,15 @@ function R.trap_block(pos)
     local G = RE4Access.game
     for _, t in ipairs(G.scan_things(pos, 3)) do
         if t.name == "Bear trap" and G.trap_live(t.go) and math.abs(t.pos.y - pos.y) < 2 then
+            -- 12/29: once per trap look for a way that does not pass it at all, before giving up
+            R.trap_tried = R.trap_tried or {}
+            if route and not R.trap_tried[t.key] then
+                R.trap_tried[t.key] = true
+                R.stuck_marks[#R.stuck_marks + 1] = { x = t.pos.x, y = t.pos.y, z = t.pos.z, t = os.clock() }
+                R.replan(pos, "A bear trap is in the way. Finding another way")
+                log.info(string.format("[RE4Access] trap (%.1f,%.1f) marked, new way", t.pos.x, t.pos.z))
+                return true
+            end
             R.stop(true)
             local dir = G.describe_position and G.describe_position(t.pos, pos, G.facing()) or ""
             local g = G.gun_info and G.gun_info()
@@ -3113,6 +3200,8 @@ end
 function R.on_blocked(pos)
     if RE4Access.menu and RE4Access.menu.picture_block and RE4Access.menu.picture_block() then return end
     if not route then return end
+    -- 12/29 live: W is held while Leon still lets go of the wheel: no "Locked door" in the middle of the timed run
+    if os.clock() < (R.no_block_until or 0) then return end
     -- A closed door in the way: open it rather than looking for another way.
     local ok, door, locked, asleep = pcall(RE4Access.game.door_in_front, pos)
     -- A gate the story keeps shut is a wall like any other (routes avoid it);
