@@ -36,6 +36,53 @@
 13480 | Leon gets out of the car.
 14255 | Leon walks alone down the dark forest path.
 
+[1_10008] Chapter 1: the man with the chainsaw
+10 | A tall wooden gate in the village wall.
+230 | A man steps in, an orange chainsaw in his hands.
+470 | His shirt is soaked in blood. A sack is tied over his head.
+600 | Bloodshot eyes stare through two torn holes.
+
+[1_10011] Chapter 1: the bell rings, the villagers leave
+10 | The villagers stop and stare up, their faces empty.
+610 | An axe comes to rest on the ground.
+980 | A boot steps through the mud.
+1240 | They turn their backs and walk off.
+1600 | An old woman in a headscarf passes Leon without a glance.
+1980 | So does a man with a beard.
+2220 | Leon stands alone by the burning stake.
+2360 | From above: a few villagers walk away through the mist.
+
+[1_10012] End of Chapter 1: the man in the sack
+10 | Leon shines his flashlight on a big sack.
+110 | He bends down to it.
+230 | A man with long dark hair looks out, his mouth taped shut.
+390 | Leon pulls off the tape.
+1733 | A huge man with a long beard and a hat stands there.
+1840 | He hurls Leon across the room.
+2070 | Leon lies on the floor, dazed.
+2210 | The bearded man holds up a large syringe.
+2470 | He puts the needle to Leon's neck.
+2690 | In the syringe floats a pale egg, something dark inside it.
+
+[1_10013] Chapter 2 opening: chained to Luis
+452 | A hooded man with glowing eyes leans in.
+740 | Leon wakes up in the dark.
+960 | His hands are cuffed above his head.
+1670 | The man from the sack is chained up too.
+1818 | A bare room under one lamp.
+2742 | One chain over a pulley ties them together.
+3944 | Leon pulls the chain and hoists Luis up.
+5254 | Luis is down on the floor.
+5480 | Leon jerks the chain. Luis is dragged off his feet.
+5740 | A bald villager attacks with an axe.
+5960 | Leon throws his weight on the chain. It tightens around the villager's neck.
+6400 | The villager struggles between the two of them.
+6640 | He falls.
+6780 | Luis bends over the body.
+7020 | He gets up, his hands free, and smiles.
+7340 | He spreads his arms and backs away.
+7500 | Luis is gone. Leon stands alone beside the dead villager.
+
 [1_10092] Chapter 10 opening: Ada on the castle wall
 30 | Night. Ada Wong, in a red sweater, walks along the castle battlements. Fires burn in metal braziers.
 330 | She stops and raises a radio to her ear.

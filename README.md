@@ -4,7 +4,7 @@ A blind accessibility mod for **Resident Evil 4 (2023 remake)**, Steam PC versio
 Made by a totally blind player, built with Claude Code.
 
 ## How to install (the easy way)
-1. Download the installer: [RE4Access_Setup_0.37.1.exe](https://github.com/Mmaslo1/RE4-Access/releases/latest/download/RE4Access_Setup_0.37.1.exe).
+1. Download the installer: [RE4Access_Setup_0.37.2.exe](https://github.com/Mmaslo1/RE4-Access/releases/latest/download/RE4Access_Setup_0.37.2.exe).
    If your browser asks whether to keep the file, choose Keep.
 2. Close the game if it is running. Press Enter on the downloaded file.
 3. If Windows says "Windows protected your PC": press Tab to "More info", Enter, then Tab to "Run anyway", Enter.
@@ -20,11 +20,21 @@ If there is one it says so; press **Shift+F1** to download it. It installs by it
 
 To remove the mod: Windows Settings, Apps, Installed apps, "RE4 Access", Uninstall.
 
-Prefer copying files by hand? Download [RE4Access_Share_0.37.1.zip](https://github.com/Mmaslo1/RE4-Access/releases/latest/download/RE4Access_Share_0.37.1.zip)
+Prefer copying files by hand? Download [RE4Access_Share_0.37.2.zip](https://github.com/Mmaslo1/RE4-Access/releases/latest/download/RE4Access_Share_0.37.2.zip)
 and follow the file "01 START HERE - HOW TO INSTALL.txt" inside it.
 All downloads: the [Releases page](https://github.com/Mmaslo1/RE4-Access/releases).
 
 **Read the [manual](MANUAL.txt)** for all keys and controller buttons.
+
+## New in 0.37.2
+- **Chapter 2, from the cellar to the Hexagonal Emblem**: N now leads the whole way: the wheel, the shutter, your weapons, the barred door, the Valley, and the ladder to the emblem.
+- **Emblem puzzle**: N gives the next hint.
+- **When something blocks the way**, such as an open item case, N says so and tells you what to press.
+- **Emblem and several other story items** are no longer looked for by their English names, so N should find them in other languages too.
+- **Mod menu on a controller**: left and right now only change the setting. Only B goes back.
+- **Mod button choices** no longer erase commands. If some buttons do nothing, choose Controller, "Put the controller layout back to normal".
+- **Controller words**: about 45 more messages name the right buttons.
+- **Audio description** for more scenes of Chapter 1 and the start of Chapter 2.
 
 ## New in 0.37.1
 - **Sorting the case** (Alt, or a click of the left stick) is now spoken, with the free squares and any item that found no room.

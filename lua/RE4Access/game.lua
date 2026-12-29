@@ -374,6 +374,42 @@ local FALLBACK_NAMES = { { "イエローハーブ", "Yellow Herb" }, { "レッ�
     { "ハンドガンの弾", "Handgun Ammo" }, { "ショットガンの弾", "Shotgun Shells" }, { "ライフルの弾", "Rifle Ammo" },
     { "火薬", "Gunpowder" }, { "素材", "Resources" }, { "ナイフ", "Knife" }, { "手榴弾", "Grenade" }, { "ペセタ", "Pesetas" } }
 local item_name_cache = {}
+-- 12/29 (forum): N looked for the Hexagonal Emblem by its English name, so with the game in another
+-- language it was never found. Story items are now known by their number, or by the English text.
+do   -- (this file is at Lua's limit of 200 locals: nothing new at the top level)
+local item_en_cache = {}
+local msg_get_lang
+function G.item_id_of(di)
+    local id
+    pcall(function() id = di:get_field("_ItemData"):get_field("ItemID") end)
+    if not id or id == 0 or id == -1 then pcall(function() id = di:get_field("_Item"):get_field("_ItemId") end) end
+    return id
+end
+local function item_en(id)
+    if not id then return nil end
+    local c = item_en_cache[id]
+    if c == nil then
+        c = false
+        pcall(function()
+            if msg_get_lang == nil then msg_get_lang = sdk.find_type_definition("via.gui.message"):get_method("get(System.Guid, via.Language)") or false end
+            if not msg_get_lang then return end
+            local mm = sdk.get_managed_singleton("chainsaw.ItemManager"):call("get_ItemMessageManager")
+            local t = RE4Access.menu.clean(msg_get_lang:call(nil, mm:call("getItemNameMsgId", id), 1))   -- 1 = English
+            if t and t ~= "" then c = t end
+        end)
+        item_en_cache[id] = c
+    end
+    return c or nil
+end
+G.item_en = item_en
+end
+-- is this list entry the story item with that English name (in any game language)?
+function G.is_item(it, english, exact)
+    for _, n in ipairs({ it.name or "", it.en or "" }) do
+        if exact and n == english or not exact and n:find(english, 1, true) then return true end
+    end
+    return false
+end
 local function item_name(di, go)
     local addr = di:get_address()
     if item_name_cache[addr] then return item_name_cache[addr] end
@@ -633,7 +669,8 @@ local function items(pos, range)
                     if G.near_laser and G.near_laser(p) then nm = nm .. ", next to a tripwire bomb, shoot the bomb first" end
                     if G.near_bear_trap and G.near_bear_trap(p) then nm = nm .. ", next to a bear trap, walk in slowly" end
                     if RE4Access.lasers and RE4Access.lasers.near(p, 2.0) then nm = nm .. ", next to a laser beam" end
-                    out[#out + 1] = { name = nm, pos = p, dist = d, key = go:get_address(), item = true, go = go, inside = (r == 3), locked = needs, shoot = shoot or nil, hold = r == 3 and not shoot and G.container_hold(ikey) or nil }
+                    local id = G.item_id_of(di)
+                    out[#out + 1] = { name = nm, id = id, en = G.item_en(id), pos = p, dist = d, key = go:get_address(), item = true, go = go, inside = (r == 3), locked = needs, shoot = shoot or nil, hold = r == 3 and not shoot and G.container_hold(ikey) or nil }
                 end
             end)
         end
@@ -750,7 +787,7 @@ function G.full_list(pos)
     if c.money then
         local out = {}
         for _, t in ipairs(items(pos, G.list_range or FAR_RANGE)) do
-            if t.name:find("Pesetas", 1, true) or t.name:find("ペセタ", 1, true) then out[#out + 1] = t end
+            if G.is_item(t, "Pesetas") or t.name:find("ペセタ", 1, true) then out[#out + 1] = t end
         end
         return out
     end
@@ -1039,8 +1076,10 @@ function G.toggle_hit_sound()
     if G.hit_sound and RE4Access.sound then RE4Access.sound("hit") end
     say(G.hit_sound and "Hit sound on. It plays when you lose health." or "Hit sound off.", true)
 end
-function G.next_list_range()
-    G.list_range = G.list_range == 300 and 100 or G.list_range == 100 and 60 or 300
+function G.next_list_range(d)
+    if d == 1 then G.list_range = G.list_range == 60 and 100 or 300
+    elseif d == -1 then G.list_range = G.list_range == 300 and 100 or 60
+    else G.list_range = G.list_range == 300 and 100 or G.list_range == 100 and 60 or 300 end
     save_settings()
     say("Lists reach " .. G.list_range .. " meters.", true)
 end
@@ -2749,7 +2788,8 @@ local function update_reach(pos, now)
                 if along > 1.5 and lat < 1.0 and now - (G.trap_early[t.key] or -100) > 15 then
                     G.trap_early[t.key] = now
                     RE4Access.sound("trap")   -- 12/27 (Discord): the words alone were missed in a fight
-                    say(string.format("Bear trap in your way, %d meters.", math.floor(along + 0.5)), true)
+                    -- 12/29 live: the route passes beside it, but a sprint shoots past the bend and into the next trap
+                    say(string.format("Bear trap in your way, %d meters.", math.floor(along + 0.5)) .. (sp > 3.5 and RE4Access.route and RE4Access.route.active() and " Slow down: let go of everything, then hold W again." or ""), true)
                     break
                 end
             end
@@ -2796,7 +2836,17 @@ local function update_reach(pos, now)
                 local along, lat = dx * hx + dz * hz, dx * rx + dz * rz
                 -- 0.75 m (was 0.9): a route passing 0.9 m beside the trap at the
                 -- Resources (S) lane (189.8,-117.1) was stopped every time (10/12 PM).
-                if along > -0.2 and along < 2.2 and math.abs(lat) < 0.75 and now - (G.guard_at or -10) > 0.5 then
+                -- 12/29 factory shutter, measured: the route had him in the middle between two traps, this guard took
+                -- the steering for 1 s and turned him into the second one. Walking a route through such a pair: the
+                -- route steers (it knows both), the guard only for a trap right before his feet.
+                local pair = false
+                if RE4Access.route and RE4Access.route.active() and RE4Access.is_down(0x57) then
+                    for _, o in ipairs(scan_things(pos, 5)) do
+                        if o.name == "Bear trap" and o.key ~= t.key and G.trap_live(o.go) and math.abs(o.pos.y - pos.y) < 1.5
+                            and math.sqrt((o.pos.x - t.pos.x) ^ 2 + (o.pos.z - t.pos.z) ^ 2) < 3 then pair = true break end
+                    end
+                end
+                if along > -0.2 and along < (pair and 0.9 or 2.2) and math.abs(lat) < (pair and 0.4 or 0.75) and now - (G.guard_at or -10) > 0.5 then
                     G.guard_at, G.guard_until = now, now + 1.0
                     local side = lat > 0 and -1 or 1     -- trap on the right -> pass it on the left
                     -- Pass 1.3 m away, or closer (0.95 m) when a wall leaves no room
@@ -2825,7 +2875,18 @@ local function update_reach(pos, now)
                         end
                         break
                     end
-                    face_point({ x = t.pos.x + rx * side * off + hx * 0.3, y = pos.y, z = t.pos.z + rz * side * off + hz * 0.3 }, true, true)
+                    local ax, az = t.pos.x + rx * side * off + hx * 0.3, t.pos.z + rz * side * off + hz * 0.3
+                    -- 12/29 live, two traps 2 m apart before the factory shutter: steered round the first one,
+                    -- into the second. Then go for the middle between them.
+                    for _, o in ipairs(scan_things(pos, 5)) do
+                        if o.name == "Bear trap" and o.key ~= t.key and G.trap_live(o.go) and math.abs(o.pos.y - pos.y) < 1.5
+                            and math.sqrt((o.pos.x - ax) ^ 2 + (o.pos.z - az) ^ 2) < 1.3 then
+                            ax, az = (t.pos.x + o.pos.x) / 2, (t.pos.z + o.pos.z) / 2
+                            G.guard_until = now + 0.3   -- the route takes over again at once: a full second is 3 m
+                            break
+                        end
+                    end
+                    face_point({ x = ax, y = pos.y, z = az }, true, true)
                     local k = "trap" .. tostring(t.key)
                     if not laser_said[k] then
                         laser_said[k] = { at = now }
@@ -2843,7 +2904,8 @@ local function update_reach(pos, now)
     -- "Padlock here, turned you toward it" or box talk that turns your camera away
     -- from the enemies (10/14 Valley).
     local okf, fighting = pcall(G.in_fight)
-    if okf and fighting then
+    -- 12/29 live: on the run to the factory shutter "Kitchen Knife is inside a lid. Turned you toward it" cost seconds
+    if okf and fighting or G.timed_target and G.timed_target() then
         local keep = {}
         for _, t in ipairs(near) do
             if selected and selected.key == t.key then keep[#keep + 1] = t end
@@ -4631,9 +4693,13 @@ end
 function G.is_quiet() return G.short and G.bare and G.combat_quiet and not G.walk_reports end
 function G.toggle_quiet()
     local on = not G.is_quiet()
-    G.short, G.bare, G.combat_quiet, G.walk_reports = on, on, on, not on
+    -- 12/29: switching it off again gives back what the player had before, not full speech
+    if on then G.quiet_before = { G.short or false, G.bare or false, G.combat_quiet or false, G.walk_reports or false } end
+    local b = not on and G.quiet_before
+    if b then G.short, G.bare, G.combat_quiet, G.walk_reports = b[1], b[2], b[3], b[4]
+    else G.short, G.bare, G.combat_quiet, G.walk_reports = on, on, on, not on end
     G.save_settings()
-    say(on and "Quiet mod on: short messages, only names and distances, quiet combat, no walking reports. Warnings stay." or "Quiet mod off: full speech again.", true)
+    say(on and "Quiet mod on: short messages, only names and distances, quiet combat, no walking reports. Warnings stay." or b and "Quiet mod off: your settings are as they were before." or "Quiet mod off: full speech again.", true)
 end
 
 local function aim_lock_frame(now)
@@ -5534,18 +5600,62 @@ end
 -- the bars, so N walked to them and got "Blocked". While those bars are shut, N
 -- leads to the emblem first: Valley entrance -> the emblem -> back to the stand.
 local HEX_EMBLEM = 119203200
+G.HEX_POS, G.HEX_LADDER = { x = 76.5, y = -1.8, z = 223.5 }, { x = 73.52, y = -7.7, z = 228.73 }   -- roof; foot of the ladder in its house (10/14)
+-- 12/29 live, start of Chapter 2: the cellar and the rooms above are two pieces of the walking map (a shut
+-- door between them), so N at the dead end of the cellar said "No walking route found" for good (forum
+-- player). First up the stairs to that door; from there the way on is known.
+G.CELLAR_DOOR = { x = 8.0, y = -0.8, z = 192.3 }
+-- The rooms above the cellar, until the barred door of the room with Leon's things is open: the wheel, the
+-- shutter (its own step says the sprint), then the bar on the inside. In that room N said "bolted from the
+-- other side" and wanted to go back to the wheel, with the door shut (12/29 live).
+G.GEAR_ROOM, G.WHEEL_ROOM = { x = -3.1, y = -0.8, z = 189.7 }, { x = 0, y = -0.8, z = 187 }
+-- Inside that room? By its walls, from the shutter (12/29: a path inside it is never found, the room is too small)
+function G.in_gear_room(pos)
+    local dx, dz = pos.x + 4.85, pos.z - 191.24
+    local u, v = dx * 0.82 - dz * 0.57, dx * 0.57 + dz * 0.82
+    return pos.y > -1.5 and pos.y < 1 and u > 0.3 and u < 4.8 and v > -1.9 and v < 2.1
+end
+function G.factory_step(pos)
+    if pos.y < -1.5 or pos.y > 1 or pos.x < -18 or pos.x > 10 or pos.z < 175 or pos.z > 203 then return nil end
+    local function walk(a, b)
+        local ok, pts, tot = pcall(RE4Access.route.nav_points, a, b)
+        return ok and pts and tot or 999
+    end
+    if walk(G.WHEEL_ROOM, G.GEAR_ROOM) < 12 then return nil end   -- the barred door is open
+    local function d(q) return math.sqrt((q.x - pos.x) ^ 2 + (q.z - pos.z) ^ 2) end
+    if G.in_gear_room(pos) then
+        local q = { x = -1.45, y = -0.8, z = 189.5 }
+        return { name = "Barred door", tip = "The bar is on your side: press F to take it off, then go through.", pos = q, dist = d(q), key = "gear_door", face = { x = -0.4, y = 0.3, z = 189.3 },
+            latch = true, fname = "Barred door", spoken = "barred door", after = "Press F to take the bar off, then hold W to go through. Then press N." }
+    end
+    if walk({ x = pos.x, y = pos.y, z = pos.z }, G.WHEEL_ROOM) > 200 then return nil end
+    local q = { x = -0.4, y = -0.8, z = 186.85 }
+    return { name = "the wheel", tip = "It opens the shutter to the room with your knife and your guns. Hold F until I say it is fully turned, then sprint to the shutter: I lead you.",
+        pos = q, dist = d(q), key = "factory_wheel", face = { x = -0.6, y = 0.3, z = 187.7 },
+        latch = true, fname = "Wheel", spoken = "wheel", after = "Hold F and keep holding, until I say the wheel is fully turned." }
+end
+function G.cellar_step(pos)
+    local low = pos.y < -1.5 and pos.y > -9 and pos.x < 30 and pos.x > -10 and pos.z > 194 and pos.z < 245
+    local top = pos.y >= -1.5 and pos.y < 0.5 and pos.x > 8 and pos.x < 14 and pos.z > 192.9 and pos.z < 202
+    if not (low or top) then return G.factory_step(pos) end
+    local q = G.CELLAR_DOOR
+    return { name = "the top of the cellar stairs", tip = low and "Through the cellar, then up the stairs. Behind the door there are villagers, and you have no gun: crouch and go slowly." or "Go through the door.",
+        pos = q, dist = math.sqrt((q.x - pos.x) ^ 2 + (q.z - pos.z) ^ 2), key = "cellar_door", walk_point = true }
+end
 local function hex_detour(pos)
     local stand
     for _, t in ipairs(scan_things(pos, 150)) do
         local ok, hex = pcall(function() return t.go:call("getComponent(System.Type)", sdk.typeof("chainsaw.CustomGmCrankHexCrest2")) end)
         if ok and hex then
             for _, g in ipairs(doors_near(t.pos, 5)) do
-                if g.name == "Gate" and gate_asleep(g.go) then stand = t break end
+                if g.name == "Gate" and gate_asleep(g.go) then stand = t stand.hex = hex break end
             end
         end
         if stand then break end
     end
     if not stand then return nil end
+    local up = G.cellar_step(pos)
+    if up then return up end
     if G.has_item(HEX_EMBLEM) then
         -- Still in the Valley with its entrance shutter down: the way out is the
         -- crank on the hill by the Ruby chest (gm84_891 渓谷入り口柵のハンドル).
@@ -5572,15 +5682,33 @@ local function hex_detour(pos)
         for _, q in ipairs(G.closed_shutters(pos, 80)) do
             pcall(function() if q.go:call("get_Name"):find("木製格子シャッター", 1, true) then shut = true end end)
         end
-        if fence and shut and math.sqrt((fence.x - pos.x) ^ 2 + (fence.z - pos.z) ^ 2) < 60 then
+        if fence and shut and math.sqrt((stand.pos.x - pos.x) ^ 2 + (stand.pos.z - pos.z) ^ 2) > 30 and math.sqrt((fence.x - pos.x) ^ 2 + (fence.z - pos.z) ^ 2) < 60 then
             local d = math.sqrt((fence.x - pos.x) ^ 2 + (fence.z - pos.z) ^ 2)
-            return { name = "Valley fence crank", tip = "It is up on a hill by a chest. The only way up is the long path around the northeast side, so the walk is much longer than the straight distance. At the crank: clear enemies, then hold F to turn it; it opens the way out.", pos = { x = fence.x, y = fence.y, z = fence.z }, dist = d, key = "valley_fence_crank", face_at = fence.crank }
+            return { name = "Valley fence crank", tip = d < 2.5 and math.abs(fence.y - pos.y) < 1.5 and "Hold F and keep holding, until the way out is open. Then press N." or "It is up on a hill by a chest. The only way up is the long path around the northeast side, so the walk is much longer than the straight distance. At the crank: clear enemies, then hold F to turn it; it opens the way out.", pos = { x = fence.x, y = fence.y, z = fence.z }, dist = d, key = "valley_fence_crank", face_at = fence.crank }
         end
         return { name = "Crank stand", tip = "Press F there and choose the Hexagonal Emblem.", pos = stand.pos, dist = stand.dist, key = stand.key, go = stand.go }
     end
+    -- 12/29 live: the emblem was already in the stand, only the crank was left, and N led back into the Valley
+    local set = false
+    pcall(function()
+        local m = stand.hex:get_field("_ManiRno")
+        set = m == 21 or m == 22 or stand.hex:get_field("_CrestFlip") == true and stand.hex:get_field("_CrestRoll") == 5
+    end)
+    if set then
+        return { name = "Crank stand", tip = "The emblem is in. Hold F and keep holding: the crank opens the iron bars.", pos = stand.pos, dist = stand.dist, key = stand.key, go = stand.go }
+    end
     local emblem
     for _, it in ipairs(items(pos, 150)) do
-        if it.name:find("Hexagonal Emblem", 1, true) then emblem = it break end
+        if it.id == HEX_EMBLEM or G.is_item(it, "Hexagonal Emblem") then emblem = it break end
+    end
+    -- Not in the game's item list (a player got only a description here, 12/29): the bars are still shut
+    -- and it is not in the case, so it lies where it always lies. N always has a place to lead to.
+    if not emblem then
+        local d = math.sqrt((G.HEX_POS.x - pos.x) ^ 2 + (G.HEX_POS.z - pos.z) ^ 2)
+        if d < 150 then
+            emblem = { name = "Hexagonal Emblem", pos = G.HEX_POS, dist = d, key = "hex_emblem", item = true }
+            log.info(string.format("[RE4Access] hex emblem not in the item list, known spot used, %.0f m", d))
+        end
     end
     local gm = sdk.get_managed_singleton("chainsaw.GimmickManager")
     local entrance
@@ -5601,25 +5729,30 @@ local function hex_detour(pos)
     -- Valley entrance first while you are further from the emblem than it is.
     -- Far from the emblem: first the ladder inside its house (the roof has no
     -- other way up; 10/14 from the lookout platform no route reached the roof).
-    if emblem and math.abs(pos.y - emblem.pos.y) > 2.5 then   -- below the roof: ladder first (10/14: right under the emblem)
+    -- 12/29: the entrance and the lookout platform are about as high as the roof: there too, the ladder first.
+    local before_entrance = emblem and entrance and d2(pos, entrance) > 8 and d2(pos, emblem.pos) > d2(entrance, emblem.pos)
+    if emblem and (math.abs(pos.y - emblem.pos.y) > 2.5 or d2(pos, emblem.pos) > 12 and not before_entrance) then   -- below the roof: ladder first (10/14: right under the emblem)
         local foot
         pcall(function()
             for _, c in ipairs(RE4Access.route.connectors(emblem.pos)) do
                 if c.kind == "ladder" and d2(c.b, emblem.pos) < 9 and math.abs(c.b.y - (emblem.pos.y - 1.4)) < 1.5 then foot = c.a break end
             end
         end)
+        if not foot and d2(emblem.pos, G.HEX_POS) < 3 then foot = G.HEX_LADDER log.info("[RE4Access] hex ladder not found, known spot used") end
         if foot and d2(pos, foot) > 2 then
-            return { name = "Ladder to the emblem roof", tip = "Inside the house; then press F to climb up. The emblem is at the top.", pos = { x = foot.x, y = foot.y, z = foot.z }, dist = d2(pos, foot), key = "emblem_ladder" }
+            return { name = "Ladder to the emblem roof", tip = "It is inside the large house; its doors are locked, the way in is the window on the southeast side. Then hold F to climb up. The emblem is at the top.", pos = { x = foot.x, y = foot.y, z = foot.z }, dist = d2(pos, foot), key = "emblem_ladder" }
         end
     end
-    if emblem and not (entrance and d2(pos, entrance) > 8 and d2(pos, emblem.pos) > d2(entrance, emblem.pos)) then
-        return { name = "Hexagonal Emblem", tip = "It is on the roof of the building. Way in: jump through the window on its southeast side, then climb the ladder inside.",
+    if emblem and not before_entrance then
+        local up = pos.y > emblem.pos.y - 2.5
+        local at_foot = not up and d2(pos, G.HEX_LADDER) < 4 and math.abs(pos.y - G.HEX_LADDER.y) < 1.5
+        return { name = "Hexagonal Emblem", tip = up and "It is here on the roof." or at_foot and "Climb the ladder here: hold F for 1 second. The emblem is at the top." or "It is on the roof of the building. Way in: jump through the window on its southeast side, then climb the ladder inside.",
             pos = emblem.pos, dist = emblem.dist, key = emblem.key, go = emblem.go, item = emblem.item }
     end
     if entrance then
         local d = d2(entrance, pos)
         if d > 8 then
-            return { name = "Valley entrance", tip = "The Hexagonal Emblem for the iron bars is in the Valley.", pos = entrance, dist = d, key = "valley_entrance" }
+            return { name = "Valley entrance", tip = "The Hexagonal Emblem for the iron bars is in the Valley." .. (stand.dist < 6 and " If the emblem is already in the stand here, hold F to turn the crank instead." or ""), pos = entrance, dist = d, key = "valley_entrance" }
         end
         return { hint = "You are in the Valley. The Hexagonal Emblem is on the roof of the large building on the right. Its doors are locked: go around to its southeast side and jump through the window, then climb the ladder inside to the roof. Comma lists items when you are close." }
     end
@@ -5782,7 +5915,7 @@ local function next_step()
         end
         if okt and ot and ot:lower():find("lake") then
             for _, it in ipairs(items(pos, 400)) do
-                if it.name == "Boat Fuel" then
+                if G.is_item(it, "Boat Fuel", true) then
                     fuel = { name = "Boat Fuel, in the fish farm building", pos = it.pos, dist = it.dist, key = it.key, go = it.go, item = true }
                     for _, t in ipairs(scan_things(pos, 400)) do
                         if t.name == "Padlock" and math.sqrt((t.pos.x - it.pos.x) ^ 2 + (t.pos.z - it.pos.z) ^ 2) < 12 then fuel = t break end
@@ -5976,6 +6109,8 @@ local function next_step()
         if RE4Access.route then RE4Access.speak_hold = true RE4Access.route.go(ps) RE4Access.speak_hold = nil end
         return
     end
+    local hx = RE4Access.hex and RE4Access.hex.hint and RE4Access.hex.hint()
+    if hx then follow.on = false say(hx, true) return end
     local okh, hd = pcall(hex_detour, pos)
     if not okh then log.info("[RE4Access] hex detour error: " .. tostring(hd)) end
     if okh and hd then
@@ -6317,7 +6452,7 @@ end
 function G.trap_positions(pos)
     local out = {}
     for _, t in ipairs(scan_things(pos, 150)) do
-        if (t.name == "Bear trap" or t.name == "Bomb trap") and G.trap_live(t.go) then out[#out + 1] = { x = t.pos.x, z = t.pos.z } end
+        if (t.name == "Bear trap" or t.name == "Bomb trap") and G.trap_live(t.go) then out[#out + 1] = { x = t.pos.x, y = t.pos.y, z = t.pos.z } end
     end
     return out
 end
@@ -6715,7 +6850,7 @@ local function suggestions(pos)
     end
     -- Key items lying around (keys, emblems, cranks) count as puzzle pieces.
     for _, it in ipairs(items(pos, 35)) do
-        local n = it.name:lower()
+        local n = (it.name .. " " .. (it.en or "")):lower()
         if n:find("key") or n:find("emblem") or n:find("crank") or n:find("cog") then
             cands[#cands + 1] = { t = it, rank = 1 }
         end
@@ -7316,7 +7451,7 @@ local function update_walk(now)
             if now - G.frz.w > 0.6 then
                 G.frz.said = true
                 -- 12/26 Ch14: the case was open (Krauser's knife found no room), not a loading game
-                local why = RE4Access.menu and RE4Access.menu.case_open and RE4Access.menu.case_open()
+                local why = RE4Access.menu and RE4Access.menu.case_open and RE4Access.menu.case_open() or G.look_view()
                 say(why or "The game is still loading. Let go of W, and wait until I say Leon can move.", true)
             end
         end
@@ -7678,8 +7813,56 @@ local function update_want(now, on)
     end
 end
 
+-- 12/29 live: with the item case or the map open N looked for a way with the game standing still and said
+-- "No walking route found. It may open later in the story".
+function G.case_open()
+    if G.cam_busy ~= "chainsaw.InventoryCameraController" then return false end
+    if os.clock() - (G.case_said or -9) < 1 then return true end
+    G.case_said = os.clock()
+    say("Your item case or map is open. Press Escape to close it, then I show you the way.", true)
+    return true
+end
+-- 12/29 live: while Hunnigan is on the radio the game shows F crossed out ("On Comms") and F does
+-- nothing: no crank, no jump. Say so when F is pressed, and say when it works again.
+function G.on_call()
+    local ok, v = pcall(function() return sdk.get_managed_singleton("chainsaw.CharacterManager"):call("getPlayerContextRef"):call("get_IsWirelessCall") end)
+    return ok and v == true
+end
+function G.call_tick(now, f)
+    local c = G.call_st or { f = true }
+    G.call_st = c
+    if f and not c.f and G.on_call() then
+        if not c.told then say("Radio call. F works again when it ends.", true) end
+        c.told = true
+    elseif c.told and now - (c.at or 0) > 0.3 then
+        c.at = now
+        if not G.on_call() then c.told = nil say("Radio call over. Press F now.", false) end
+    end
+    c.f = f
+end
+
+-- 12/29 live: F at the grating by the shutter shows a close view (the camera stands still there); the mod
+-- said "The game is still loading". Puzzles have their own words.
+function G.look_view()
+    if G.cam_busy ~= "chainsaw.GimmickFixCameraController" or RE4Access.in_puzzle then return nil end
+    if RE4Access.hex and RE4Access.hex.hint and RE4Access.hex.hint() then return nil end
+    local p = G.player_pos()
+    if p and math.abs(p.x - 0.05) < 2 and math.abs(p.z - 191.9) < 2 and p.y < 1 then
+        return "You look through a grating into a locked room: your knife and your handgun lie on a table there. Nothing to do here. Press Escape, then press N for the way on."
+    end
+    return "A close view is open, Leon can't move. Press Escape to go on."
+end
+function G.look_tick(now)
+    local t = G.look_view()
+    if not t then G.look_at0, G.look_said = nil, nil return end
+    G.look_at0 = G.look_at0 or now
+    if now - G.look_at0 > 1.5 and not G.look_said and G.frozen() ~= 0 then G.look_said = true say(t, true) end
+end
+
 local function update_prompt(now)
+    pcall(G.look_tick, now)
     local on = G.prompt_active()
+    pcall(G.call_tick, now, RE4Access.is_down(0x46))
     -- looking through binoculars: no F talk (10/19: "Finding the F angle" as the view opened)
     if G.bino_active then G.fsearch = nil want = nil prompt.check_at = nil prompt.on = on return end
     if RE4Access.fsound then pcall(RE4Access.fsound.update, on, now) end   -- 12/23: optional ding
@@ -7933,6 +8116,7 @@ end
 -- sprint round through the hall, vault the window, slide under before it shuts.
 -- While turning: "Turning, 60 percent". Fully turned: "Let go, sprint!" and a
 -- route to the shutter starts. While it sinks: seconds left every 4 s.
+G.SHUTTER_LOW = 0.46
 local timed = { at = 0, h = nil, scan_at = -10, last = 0, run = false, said_pct = -1, said_at = 0, rate = nil, shutter = nil }
 local function update_timed_shutter(pos, now)
     if now - timed.at < 0.25 then return end
@@ -7978,12 +8162,16 @@ local function update_timed_shutter(pos, now)
     if v > last + 0.001 then
         -- turning
         local pct = math.floor(v * 10 + 0.5) * 10
+        -- 12/29 live: the wheel taken again before the shutter was quite down: still "running", so nothing was said
+        if timed.run and v < 0.9 and timed.wheel_pos and math.sqrt((pos.x - timed.wheel_pos.x) ^ 2 + (pos.z - timed.wheel_pos.z) ^ 2) < 2.5 then
+            timed.run, timed.said_pct = false, -1
+        end
         if v >= 0.97 and not timed.run then
-            timed.run, timed.rate, timed.faced, timed.done = true, nil, false, false
-            say("Wheel fully turned! Let go of F. Sprint now: hold Shift and W. Out of this room, along the corridor, up the hall, jump through the window, then slide under the shutter with F.", true)
+            timed.run, timed.rate, timed.faced, timed.done, timed.walk_said = true, nil, false, false, false
+            say("Wheel fully turned! Let go of F. Sprint now: hold Shift and W. Out of this room, along the corridor, up the hall, jump through the window with F, then walk under the shutter. You have about 20 seconds.", true)
             if timed.shutter and RE4Access.route then
                 RE4Access.speak_hold = true
-                RE4Access.route.go({ name = "the shutter, press F to slide under", pos = timed.shutter })
+                RE4Access.route.go({ name = "the shutter", pos = timed.shutter })
                 RE4Access.speak_hold = nil
             end
         elseif pct ~= timed.said_pct and now - timed.said_at > 1.2 and not timed.run then
@@ -8001,24 +8189,63 @@ local function update_timed_shutter(pos, now)
         -- 1 m from it with 22 s left, not facing it, F did nothing, "Blocked").
         if timed.run and timed.shutter then
             local ds = math.sqrt((pos.x - timed.shutter.x) ^ 2 + (pos.z - timed.shutter.z) ^ 2)
-            if ds < 2.5 and not timed.faced then
+            local free = ds < 2.5 and not timed.faced
+            if free then   -- not across a trap (12/29: turned to the shutter 2.5 m away, the first trap was between)
+                for _, t in ipairs(scan_things(pos, 4)) do
+                    if t.name == "Bear trap" and G.trap_live(t.go) then
+                        local lx, lz = timed.shutter.x - pos.x, timed.shutter.z - pos.z
+                        local k = math.max(0, math.min(1, ((t.pos.x - pos.x) * lx + (t.pos.z - pos.z) * lz) / math.max(0.01, lx * lx + lz * lz)))
+                        if math.sqrt((pos.x + lx * k - t.pos.x) ^ 2 + (pos.z + lz * k - t.pos.z) ^ 2) < 0.8 then free = false break end
+                    end
+                end
+            end
+            if free then
                 timed.faced = true
                 if RE4Access.route and RE4Access.route.active() then RE4Access.route.stop(true) end
                 face_point({ x = timed.shutter.x, y = timed.shutter.y + 1.0, z = timed.shutter.z }, false, true)
-                say("Shutter in front of you. Let go of W. Press F to slide under.", true)
+                say("Shutter in front of you. Keep holding W, straight under it.", true)
                 timed.said_at = now
             end
+        end
+        -- Two bear traps 2 m apart before the shutter: walking he passes between them, sprinting he was caught (12/29)
+        if timed.run and not timed.walk_said and pos.x < -7.7 and pos.z > 186.2 and pos.z < 191 then
+            timed.walk_said = true
+            for _, t in ipairs(scan_things(pos, 9)) do
+                if t.name == "Bear trap" and G.trap_live(t.go) then
+                    -- letting go of Shift alone does not end a sprint, W has to go up too (measured 12/29: 3.5 m/s, else 1.7)
+                    say("Bear traps ahead! Let go of everything, then hold W again. I walk you between them, there is time.", true)
+                    timed.said_at = now
+                    break
+                end
+            end
+        end
+        -- 12/29 measured: over 46 percent Leon walks under it; lower, neither W nor F gets him through (the
+        -- F the game offers there does nothing). Keep him turned to the opening while W is held.
+        if timed.run and timed.faced and timed.shutter and v >= G.SHUTTER_LOW and not G.in_gear_room(pos)
+            and RE4Access.is_down(0x57) then
+            face_point({ x = timed.shutter.x + 0.41, y = timed.shutter.y + 1.0, z = timed.shutter.z - 0.28 }, false, true)
+        end
+        if timed.run and v < G.SHUTTER_LOW and not G.in_gear_room(pos) then
+            timed.run, timed.done = false, true
+            if RE4Access.route and RE4Access.route.active() then RE4Access.route.stop(true) end
+            say("The shutter is too low now, you do not fit under it. No harm done, you can try again as often as you like, and a trap that caught you stays shut. Press N: I lead you back to the wheel.", true)
+        end
+        -- Through, in the factory room: N must go on from here, not say "the shutter" (12/29 live)
+        if timed.run and timed.shutter and G.in_gear_room(pos) then
+            timed.run, timed.done = false, true
+            if RE4Access.route and RE4Access.route.active() then RE4Access.route.stop(true) end
+            say("You are through the shutter, in the room with your things. Take them from the table, then press N.", false)
         end
         -- Through (or gave up): was at the shutter and is now 3 m away from it.
         if timed.run and timed.faced and timed.shutter
             and math.sqrt((pos.x - timed.shutter.x) ^ 2 + (pos.z - timed.shutter.z) ^ 2) > 3 then
             timed.run, timed.done = false, true
         end
-        if timed.run and now - timed.said_at > 10 and timed.rate > 0 then
+        if timed.run and now - timed.said_at > 7 and timed.rate > 0 then
             timed.said_at = now
-            say(string.format("Shutter closes in %d seconds.", math.floor(v / timed.rate + 0.5)), false)
+            say(string.format("%d seconds left to the shutter.", math.max(1, math.floor((v - G.SHUTTER_LOW) / timed.rate))), false)
         end
-        if not timed.run and v > 0.3 and v < 0.9 and now - timed.said_at > 6 then
+        if not timed.run and not timed.done and v > 0.3 and v < 0.9 and now - timed.said_at > 6 then
             timed.said_at = now
             say("You let go too early; the wheel turns back. Hold F until I say fully turned.", true)
         end
@@ -8036,7 +8263,7 @@ end
 -- While the shutter is open after a full turn: the place to run to.
 function G.timed_target()
     if timed.run and timed.shutter and timed.last > 0.05 then
-        return { name = "the shutter, press F to slide under", pos = timed.shutter, key = "timed_shutter" }
+        return { name = "the shutter", pos = timed.shutter, key = "timed_shutter" }
     end
 end
 
@@ -9671,7 +9898,7 @@ function G.on_frame()
         -- dead on land after the boat branch was added)
         local bs = pressed(VK.BACKSLASH)
         if bs and G.in_boat then G.boat_toggle_drive()
-        elseif bs and not RE4Access.in_puzzle then if shift then toggle_route() else face_selected() end end
+        elseif bs and not RE4Access.in_puzzle then if G.case_open() then elseif shift then toggle_route() else face_selected() end end
         if pressed(VK.QUOTE) then enemy_report() end
         if pressed(VK.SEMICOLON) then switch_category(shift and -1 or 1) end
         if pressed(VK.B) then toggle_back() end
@@ -9682,7 +9909,7 @@ function G.on_frame()
         end
         -- Shift+N = same as J while a route runs. Without a route it stays N, because Shift is also run.
         if pressed(VK.N) then
-            if shift and RE4Access.route and RE4Access.route.active() then route_status() else G.hand_pick = nil RE4Access.n_story_now = true local okn, en = pcall(G.next_step) RE4Access.n_story_now = nil if not okn then log.info("[RE4Access] N error: " .. tostring(en)) end end
+            if G.case_open() then elseif shift and RE4Access.route and RE4Access.route.active() then route_status() else G.hand_pick = nil RE4Access.n_story_now = true local okn, en = pcall(G.next_step) RE4Access.n_story_now = nil if not okn then log.info("[RE4Access] N error: " .. tostring(en)) end end
         end   -- via G so a hot-loaded next_step is used (10/22)
         if pressed(VK.U) then
             if shift and G.private_u then
@@ -11461,7 +11688,7 @@ function A.step(pos)
     --  "taken". The loose item decides now.)
     local loose
     if pos then
-        for _, it in ipairs(G.items(pos, 80) or {}) do if it.name == "Salazar Family Insignia" then loose = it end end
+        for _, it in ipairs(G.items(pos, 80) or {}) do if G.is_item(it, "Salazar Family Insignia", true) then loose = it end end
         if loose then A.reached.insignia = false end
     end
     -- carried? (key items list; 13:20 the hot-reload wiped the remembered flag and N went
@@ -11847,7 +12074,7 @@ function A.step(pos)
         -- 30 degrees away: no prompt.
         local locker = gmn("鍵の束用宝箱")
         local saph
-        for _, it in ipairs(G.items(pos, 6) or {}) do if it.name:find("Sapphire", 1, true) then saph = it end end
+        for _, it in ipairs(G.items(pos, 6) or {}) do if G.is_item(it, "Sapphire") then saph = it end end
         if chest and G.gimmick_done(chest) and saph and not A.skip_chest3 then
             local lid_shut = locker and not G.gimmick_done(locker)
             return { name = lid_shut and "the chest lid" or "the Sapphire in the chest", pos = { x = 123.5, y = 33.2, z = 53.2 }, face = { x = 123.56, y = 34.1, z = 54.05 }, go = locker, short = true,
@@ -12017,7 +12244,7 @@ function A.step(pos)
                     end
                 elseif okc and solved then
                     local ins
-                    for _, it in ipairs(G.items(pos, 15) or {}) do if it.name == "Salazar Family Insignia" then ins = it end end
+                    for _, it in ipairs(G.items(pos, 15) or {}) do if G.is_item(it, "Salazar Family Insignia", true) then ins = it end end
                     if ins then
                         return { name = "the Salazar Family Insignia", pos = { x = 44.0, y = 9.4, z = 79.2 }, face = { x = ins.pos.x, y = ins.pos.y, z = ins.pos.z }, go = ins.go, short = true,
                             tip = "The lantern puzzle is solved. The insignia lies in the middle.",

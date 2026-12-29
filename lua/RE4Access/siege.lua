@@ -108,7 +108,7 @@ function S.step(pos)
     end
     local plank
     for _, it in ipairs(RE4Access.game.items(pos, 30)) do
-        if it.name:find("Wooden Plank", 1, true) and math.abs(it.pos.y - pos.y) < 3 and (not plank or it.dist < plank.dist) then plank = it end
+        if RE4Access.game.is_item(it, "Wooden Plank") and math.abs(it.pos.y - pos.y) < 3 and (not plank or it.dist < plank.dist) then plank = it end
     end
     if plank then
         return { name = "Wooden Planks", pos = plank.pos, dist = plank.dist, key = plank.key, go = plank.go, item = true,

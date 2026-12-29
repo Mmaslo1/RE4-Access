@@ -1717,17 +1717,23 @@ local function scan()
     -- "Paused". Nothing was said and every key seemed dead.
     local plain = false
     pcall(function()
-        plain = sdk.get_managed_singleton("share.PauseManager"):get_field("_CurrentTargetPauseUpdate") == 14693343
+        -- 12/29: a scene adds the bits 3072 of its own (14696415): the pause was silent there
+        plain = (math.tointeger(sdk.get_managed_singleton("share.PauseManager"):get_field("_CurrentTargetPauseUpdate")) or 0) | 3072 == 14693343 | 3072
             and not RE4Access.game.is_paused()
     end)
     -- loading a save passes through the same state for about a second
     for _, go in pairs(guis) do pcall(function() if go:call("get_Name") == "Gui_ui0610" then M.load_list_at = os.clock() end end) end
     if plain and os.clock() - (M.load_list_at or -100) < 8 then plain = false end
+    if plain and os.clock() - (M.chapter_at or -100) < 25 and RE4Access.game.state_text ~= "Cutscene" then plain = false end
     if plain then if new_step then M.plain_n = (M.plain_n or 0) + 1 end else
         if M.plain_said then RE4Access.speak("Going on.", true) end
         M.plain_n, M.plain_said = 0, nil
     end
-    if M.plain_n == 6 and not M.plain_said then M.plain_said = true RE4Access.speak("Paused. Press Escape to go on.", true) end
+    if M.plain_n == 6 and not M.plain_said then M.plain_said = true
+        local c, sc = RE4Access.controls, RE4Access.game and RE4Access.game.state_text == "Cutscene"
+        local pad = c and c.last_input == "pad" and not (RE4Access.lang and RE4Access.lang.loaded)
+        RE4Access.speak("Paused. Press Escape to go on." .. (sc and (pad and " The Y button skips the scene." or " Tab skips the scene.") or ""), true)
+    end
     if pic and control then
         if not M.item_picture then
             M.item_picture = pic

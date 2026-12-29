@@ -14,10 +14,15 @@ B.level = (fs.read(SET) or ""):match("%a+") or "off"
 if not VOL[B.level] then B.level = "off" end
 
 local function say(t) RE4Access.speak(t, true) end
-function B.next_level()
+-- d = 1 louder, -1 quieter, both stop at the end; without d round and round (A, Enter)
+local function step(level, d)
     local i = 1
-    for k, v in ipairs(B.LEVELS) do if v == B.level then i = k end end
-    B.level = B.LEVELS[i % #B.LEVELS + 1]
+    for k, v in ipairs(B.LEVELS) do if v == level then i = k end end
+    if d then return B.LEVELS[math.max(1, math.min(#B.LEVELS, i + d))] end
+    return B.LEVELS[i % #B.LEVELS + 1]
+end
+function B.next_level(d)
+    B.level = step(B.level, d)
     pcall(fs.write, SET, B.level)
     if B.level == "off" then say("Direction sound off.")
     else say("Direction sound " .. B.level .. ". It knocks from the side where your route or the picked thing is. Two knocks in the middle: you face it. Faster: you are closer.") end
@@ -44,10 +49,8 @@ end
 local ASET = "REAccess_attacksound_set.txt"
 B.attack = (fs.read(ASET) or ""):match("%a+") or "off"
 if not VOL[B.attack] then B.attack = "off" end
-function B.next_attack_level()
-    local i = 1
-    for k, v in ipairs(B.LEVELS) do if v == B.attack then i = k end end
-    B.attack = B.LEVELS[i % #B.LEVELS + 1]
+function B.next_attack_level(d)
+    B.attack = step(B.attack, d)
     pcall(fs.write, ASET, B.attack)
     if B.attack == "off" then say("Attack sound off.")
     else say("Attack sound " .. B.attack .. ". Fast knocks from the side an enemy runs at you from. Duller means behind you.") end
@@ -57,10 +60,8 @@ end
 local ESET = "REAccess_enemysound_set.txt"
 B.enemy = (fs.read(ESET) or ""):match("%a+") or "off"
 if not VOL[B.enemy] then B.enemy = "off" end
-function B.next_enemy_level()
-    local i = 1
-    for k, v in ipairs(B.LEVELS) do if v == B.enemy then i = k end end
-    B.enemy = B.LEVELS[i % #B.LEVELS + 1]
+function B.next_enemy_level(d)
+    B.enemy = step(B.enemy, d)
     pcall(fs.write, ESET, B.enemy)
     if B.enemy == "off" then say("Enemy sound off.")
     else say("Enemy sound " .. B.enemy .. ". A low knock from the nearest enemy, up to 15 meters. Faster means closer, duller means behind you.") end

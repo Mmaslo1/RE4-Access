@@ -83,6 +83,8 @@ re.on_frame(function()
     drawn = {}
     pcall(function()
         local at_end = guis.Gui_ui5010 ~= nil
+        -- the next chapter loads after this screen: that is no pause (menu.lua "Paused")
+        if at_end and RE4Access.menu then RE4Access.menu.chapter_at = os.clock() end
         if at_end and not active then
             active = true
             seen = { Gui_ui5010 = true, Gui_ui0200 = true }

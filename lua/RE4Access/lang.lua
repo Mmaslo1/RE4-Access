@@ -131,10 +131,12 @@ function L.check_language()
     L.current = lang
     if lang == "English" then
         L.load_table({})
+        L.loaded = false
     else
         local data
         pcall(function() data = json.load_file("REAccess_lang_" .. lang .. ".json") end)
         L.load_table(data)
+        L.loaded = data ~= nil   -- 12/29: without a file the mod still speaks English, controller words stay on
         log.info("[RE4Access] language " .. lang .. ": " .. (data and "file loaded" or "no file, staying in English"))
     end
 end

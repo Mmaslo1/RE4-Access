@@ -413,7 +413,7 @@ local function castle_step(pos)
         local sw
         pcall(function()
             for _, it in ipairs(G.items(pos, 30)) do
-                if it.name:find("Bloodied Sword", 1, true) then sw = it break end
+                if G.is_item(it, "Bloodied Sword") then sw = it break end
             end
         end)
         if sw then
@@ -509,7 +509,7 @@ local function castle_step(pos)
         local wheel, small, big, small_st, big_st
         pcall(function()
             for _, it in ipairs(G.items(pos, 60)) do
-                if it.name:find("Halo Wheel", 1, true) then wheel = it break end
+                if G.is_item(it, "Halo Wheel") then wheel = it break end
             end
         end)
         pcall(function()
@@ -834,7 +834,7 @@ function F.step(pos)
         local eye
         pcall(function()
             for _, it in ipairs(RE4Access.game.items(pos, 40)) do
-                if it.name:find("False Eye") then eye = it end
+                if RE4Access.game.is_item(it, "False Eye") then eye = it end
             end
         end)
         if eye then

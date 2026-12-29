@@ -614,6 +614,15 @@ local function follow(pos, now)
             R.replan(pos, "Off route, finding a new way")
             return
         end
+        -- 12/29 live: came to the window running, F a moment late: with W held Leon slid along the wall and
+        -- off the route (3 of 7 runs). While W is held, keep him at the window.
+        if a.kind == "window" and a.face and RE4Access.is_down(0x57) and now - (route.win_at or -10) > 0.3 then
+            route.win_at = now
+            local dw = dist2d(pos, a.entry)
+            if dw > 1.5 then route.win_off = true end
+            RE4Access.game.face_point(dw > 1.0 and a.entry or a.face, true)
+            if route.win_off and dw < 0.8 then route.win_off = nil say(a.text, true) end
+        end
         -- A drop the game won't let you take (10/14 6:13PM: factory back stairs,
         -- 'Edge here' 5 times by the Sapphire chest, F did nothing): remember it
         -- and walk the long way round.
@@ -624,7 +633,7 @@ local function follow(pos, now)
             local busy = false
             pcall(function()
                 local GG = RE4Access.game
-                if GG.aim_held() or #GG.enemies(pos, 6) > 0 then busy = true end
+                if GG.aim_held() or GG.on_call() or #GG.enemies(pos, 6) > 0 then busy = true end
             end)
             if busy then route.wait_since = now end
         end
@@ -727,7 +736,7 @@ local function follow(pos, now)
     end
     -- Drops need the exact spot (10/14: the lookout jump works within about
     -- 0.45 m; the route stopped 1.1 m short and F did nothing).
-    local arrive_r = (a and a.kind == "drop") and 0.4 or GOAL_RADIUS
+    local arrive_r = (a and a.kind == "drop") and 0.4 or (a and a.open) and 0.55 or GOAL_RADIUS   -- 12/29: F over an open sill came at 0.5 m, not at 1.3 m
     -- 11/28 Ch12 clock tower: Leon stood right under a ladder top 10 m above and the route
     -- "arrived" (flat distance only) and said "Ladder, hold F" over and over. Height counts too.
     if a and dist2d(pts[#pts], pos) < arrive_r and math.abs((pts[#pts].y or pos.y) - pos.y) < 2.5
@@ -803,7 +812,7 @@ local function follow(pos, now)
         elseif name == "the crank" then
             arrive_f("Stop here, let go of W. Hold F to turn the wheel. Keep holding until I say fully turned.")
         elseif tostring(name):find("shutter", 1, true) then
-            arrive_f("At the shutter. Press F to slide under it. Quick!")
+            arrive_f("At the shutter. Keep holding W and walk under it. Quick!")
         elseif route_face then
             pcall(RE4Access.game.face_item, route_face)
             arrive_f("Stop here, let go of W. " .. (tostring(name):gsub("^%l", string.upper)) .. " is in front of you. " .. (route_after or "Wait for F ready, then press F."))
@@ -1387,7 +1396,33 @@ local function is_bad_ladder(p)
     end
     return false
 end
-local function connectors(near)
+-- 12/29 live, factory in Chapter 2 (windows gm91_508): an opening without glass is a "dummy" window with no
+-- position of its own. The walking map leads straight through, Leon stops at the sill, "Blocked" for ever,
+-- and F takes him over it. Only wanted where a path crosses it (dummies = true), and only with a real sill:
+-- solid at knee height, open above.
+local function open_window(tr, gp)
+    local ax = tr:call("get_AxisZ")
+    local l = math.sqrt(ax.x * ax.x + ax.z * ax.z)
+    if l < 0.5 then return nil end
+    local dx, dz, fy = ax.x / l, ax.z / l, gp.y - 1.0
+    local function hit(h) return R.cast(gp.x + dx * 0.7, fy + h, gp.z + dz * 0.7, gp.x - dx * 0.7, fy + h, gp.z - dz * 0.7) end
+    if not hit(0.45) or hit(1.5) then return nil end
+    -- the object can stand 30 degrees askew to its wall: two rays at the sill give the wall's own direction
+    pcall(function()
+        local function side(o) return R.cast(gp.x + dx * 0.9 - dz * o, fy + 0.45, gp.z + dz * 0.9 + dx * o, gp.x - dx * 0.9 - dz * o, fy + 0.45, gp.z - dz * 0.9 + dx * o) end
+        local h1, h2 = side(-0.25), side(0.25)
+        if not (h1 and h2) then return end
+        local wx, wz = h2.x - h1.x, h2.z - h1.z
+        local wl = math.sqrt(wx * wx + wz * wz)
+        if wl < 0.3 then return end
+        local nx, nz = wz / wl, -wx / wl
+        if nx * dx + nz * dz < 0 then nx, nz = -nx, -nz end
+        if nx * dx + nz * dz > 0.7 then dx, dz = nx, nz end
+    end)
+    return { kind = "window", open = true, face = { x = gp.x, y = fy, z = gp.z }, ax = { x = dx, z = dz },
+        a = { x = gp.x + dx * 0.6, y = fy, z = gp.z + dz * 0.6 }, b = { x = gp.x - dx * 0.6, y = fy, z = gp.z - dz * 0.6 } }
+end
+local function connectors(near, dummies)
     local out = {}
     local gm = sdk.get_managed_singleton("chainsaw.GimmickManager")
     if not gm then return out end
@@ -1400,6 +1435,11 @@ local function connectors(near)
             local gp = tr:call("get_Position")
             if dist2d(gp, near) > CONN_RANGE then return end
             local w = go:call("getComponent(System.Type)", t_win)
+            if w and dummies and w:get_field("_IsDummy") then
+                local c = open_window(tr, gp)
+                if c then c.d = dist2d(c.face, near) out[#out + 1] = c end
+                return
+            end
             if w and not w:get_field("_IsDummy") then
                 -- Locked windows (seen 10/12: the barn's ground-floor windows) can't be used.
                 if RE4Access.game.window_locked(w) then return end
@@ -1599,7 +1639,7 @@ local function split_at_link(pts)
     -- route walked into the barn's upstairs window and got "Blocked" forever).
     local windows, seen = {}, {}
     for _, q in ipairs({ pts[1], pts[#pts] }) do
-        for _, c in ipairs(connectors(q)) do
+        for _, c in ipairs(connectors(q, true)) do
             local k = string.format("%.1f,%.1f", c.face.x, c.face.z)
             if c.kind == "window" and not seen[k] then seen[k] = true windows[#windows + 1] = c end
         end
@@ -1624,7 +1664,7 @@ local function split_at_link(pts)
             local head = {}
             for j = 1, i do head[j] = pts[j] end
             head[#head + 1] = { x = entry.x, y = entry.y, z = entry.z }
-            return head, { kind = "window", face = w.face, entry = entry, exit = exit, text = "Window. Press F to jump through it." }
+            return head, { kind = "window", open = w.open, face = w.face, entry = entry, exit = exit, text = "Window. Press F to jump through it." }
         end
         -- Stairs: the floor between the two points rises evenly (10/14 9PM: Chief's
         -- house stairs, 'Climb up here. Press F' halfway up, F did nothing).
@@ -1677,7 +1717,9 @@ local function split_at_link(pts)
             -- Jump spots found by testing (10/14: Valley lookout platform; F at
             -- (56.38,204.87) facing 85 deg jumped down; the navmesh spot 0.8 m
             -- away did nothing). The game shows no prompt we can read here.
-            local KNOWN_JUMPS = { { x = 56.38, y = -0.16, z = 204.87, heading = 85 } }
+            -- 12/29 live: 85 deg failed every time a step to the side ("press F", "No jump here", again and
+            -- again); F works from 130 to 175 deg all along this edge, 145 passed 10 of 10. He lands at `exit`.
+            local KNOWN_JUMPS = { { x = 56.3, y = -0.16, z = 204.7, heading = 145, exit = { x = 56.75, y = -3.8, z = 202.5 } } }
             local known
             if kind == "drop" then
                 for _, j in ipairs(KNOWN_JUMPS) do
@@ -1687,7 +1729,7 @@ local function split_at_link(pts)
             if known then
                 a = { x = known.x, y = known.y, z = known.z }
                 face = { x = known.x + math.sin(math.rad(known.heading)) * 3, y = known.y, z = known.z + math.cos(math.rad(known.heading)) * 3 }
-                b = { x = face.x, y = b.y, z = face.z }
+                b = known.exit or { x = face.x, y = b.y, z = face.z }
                 text = "Jump spot. Stand still and press F to jump down."
             end
             if kind == "drop" and not known then
@@ -1905,7 +1947,7 @@ function R.door_opener_text(d)
         local found = false
         pcall(function()
             for _, it in ipairs(G.items(d.pos, 30)) do
-                if it.name:find("Crystal Marble", 1, true) then
+                if G.is_item(it, "Crystal Marble") then
                     local cab = R.cabinet_of(it.pos)
                     t = t .. ", which is " .. (cab and cab.dial and "in a cabinet with a dial lock, " or "")
                         .. G.describe_position(it.pos, G.player_pos(), G.facing()) .. ". Pick Crystal Marble in Items and press Backslash"
@@ -1957,11 +1999,28 @@ local function avoid_traps(pts)
     -- Go around each bear trap with two points 1.7 m to the side, before and after
     -- it, on whichever side has floor (10/12: one 1.5 m point wasn't enough, the
     -- straight legs to it still crossed two traps).
-    local CLEAR = 1.7
+    local CLEAR0 = 1.7
+    -- 12/29 factory shutter: two traps 2.1 m apart and the way leads between them. 1.7 m off the one
+    -- was 0.4 m off the other, he was caught every time. Such a pair: through the middle.
+    for i, t1 in ipairs(traps) do
+        for j = i + 1, #traps do
+            local t2 = traps[j]
+            local gap = dist2d(t1, t2)
+            if gap > 1.6 and gap < 3.0 and math.abs(t1.y - t2.y) < 1 then
+                local function side(o, a2, q) return (a2.x - o.x) * (q.z - o.z) - (a2.z - o.z) * (q.x - o.x) end
+                for k = 2, #pts do
+                    local a, b = pts[k - 1], pts[k]
+                    if side(t1, t2, a) * side(t1, t2, b) <= 0 and side(a, b, t1) * side(a, b, t2) < 0 and math.abs(a.y - t1.y) < 1.5 then
+                        t1.clear, t2.clear = math.min(t1.clear or CLEAR0, gap / 2), math.min(t2.clear or CLEAR0, gap / 2)
+                    end
+                end
+            end
+        end
+    end
     local out = { pts[1] }
     -- Starting right next to a trap (10/12: route began 1 m from one and the first
     -- leg went past it; detours only looked at the middle of a leg): step away first.
-    for _, tp in ipairs(traps) do
+    for _, tp in ipairs(traps) do local CLEAR = tp.clear or CLEAR0
         local d = dist2d(pts[1], tp)
         if d < CLEAR then
             local ox, oz = pts[1].x - tp.x, pts[1].z - tp.z
@@ -1974,7 +2033,7 @@ local function avoid_traps(pts)
     for i = 2, #pts do
         local b = pts[i]
         -- a route point sitting on a trap is moved off it first
-        for _, tp in ipairs(traps) do
+        for _, tp in ipairs(traps) do local CLEAR = tp.clear or CLEAR0
             local d = dist2d(b, tp)
             if d < CLEAR and i < #pts then
                 local ox, oz = b.x - tp.x, b.z - tp.z
@@ -1983,9 +2042,15 @@ local function avoid_traps(pts)
             end
         end
         local a = out[#out]
-        for _, tp in ipairs(traps) do
+        for _, tp in ipairs(traps) do local CLEAR = tp.clear or CLEAR0
             local c, t = seg_closest(a, b, tp)
-            if dist2d(c, tp) < CLEAR and t > 0 and t < 1 then
+            if tp.clear and dist2d(c, tp) < CLEAR - 0.1 and t > 0 and t < 1 then
+                -- one of a pair: one point straight beside it, the usual corners reach into the other trap
+                local ox, oz = c.x - tp.x, c.z - tp.z
+                local ol = math.max(0.05, math.sqrt(ox * ox + oz * oz))
+                local q = { x = tp.x + ox / ol * CLEAR, y = c.y, z = tp.z + oz / ol * CLEAR, trap = true }
+                if usable(a, q) then out[#out + 1] = q a = q end
+            elseif not tp.clear and dist2d(c, tp) < CLEAR and t > 0 and t < 1 then
                 local dx, dz = b.x - a.x, b.z - a.z
                 local dl = math.max(0.05, math.sqrt(dx * dx + dz * dz))
                 dx, dz = dx / dl, dz / dl
@@ -3087,7 +3152,7 @@ function R.on_blocked(pos)
                     pcall(function()
                         local go = core:call("get_GameObject")
                         local n = go:call("get_Name")
-                        if n:find("シャッター", 1, true) then
+                        if n:find("シャッター", 1, true) and not n:find("ハンドル", 1, true) then   -- 12/29: the wheel is called "shutter handle", bumping beside it ended the run
                             local q = go:call("get_Transform"):call("get_Position")
                             if dist2d(q, pos) < 2.0 and math.abs(q.y - pos.y) < 2 and not core:call("get_Context"):call("hasDoneForMap") then sh_name = n end
                         end
@@ -3095,6 +3160,16 @@ function R.on_blocked(pos)
                 end
             end
         end)
+        -- 12/29 live, Valley entrance: the way on is the ladder beside the wooden gate. "The story opens it later"
+        -- ended the route three times there, also the one to that ladder.
+        if sh_name and sh_name:find("木製格子", 1, true) then
+            if route and tostring(route.name):find("Valley entrance", 1, true) then
+                say("You are at the Valley entrance. Its wooden gate is still shut; the way on is the ladder beside it. Press N.", true)
+                route = nil
+                return
+            end
+            sh_name = nil
+        end
         if sh_name then
             local when = sh_name:find("ブレーカー", 1, true) and " It opens after you switch on the circuit breaker; press N for the way there." or " The story opens it later; press N for the way on."
             say("A closed shutter blocks the way." .. when, true)

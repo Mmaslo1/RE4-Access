@@ -466,15 +466,18 @@ local function settings_items()
         { text = function() return "Fight sound, a thud when an enemy is close or in your way: " .. onoff(g.fight_sound) .. "." end, act = function() g.toggle_fight_sound() end },
         { text = function() return "Hit sound, a click when you lose health: " .. onoff(g.hit_sound) .. "." end, act = function() g.toggle_hit_sound() end },
         { text = function() return "Direction sound, knocks from the side where your route or picked thing is: " .. (RE4Access.beacon and RE4Access.beacon.level or "off") .. "." end,
-          act = function() if RE4Access.beacon then RE4Access.beacon.next_level() end end },
+          act = function() if RE4Access.beacon then RE4Access.beacon.next_level() end end,
+          adj = function(d) if RE4Access.beacon then RE4Access.beacon.next_level(d) end end },
         { text = function() return "Attack sound, fast knocks from the side an enemy runs at you from: " .. (RE4Access.beacon and RE4Access.beacon.attack or "off") .. "." end,
-          act = function() if RE4Access.beacon then RE4Access.beacon.next_attack_level() end end },
+          act = function() if RE4Access.beacon then RE4Access.beacon.next_attack_level() end end,
+          adj = function(d) if RE4Access.beacon then RE4Access.beacon.next_attack_level(d) end end },
         { text = function() return "Enemy sound, a low knock from the nearest enemy within 15 meters, all the time: " .. (RE4Access.beacon and RE4Access.beacon.enemy or "off") .. "." end,
-          act = function() if RE4Access.beacon then RE4Access.beacon.next_enemy_level() end end },
-        { text = function() return "List range for single categories: " .. tostring(g.list_range) .. " meters." end, act = function() g.next_list_range() end },
+          act = function() if RE4Access.beacon then RE4Access.beacon.next_enemy_level() end end,
+          adj = function(d) if RE4Access.beacon then RE4Access.beacon.next_enemy_level(d) end end },
+        { text = function() return "List range for single categories: " .. tostring(g.list_range) .. " meters." end, act = function() g.next_list_range() end, adj = function(d) g.next_list_range(d) end },
         { text = function() local x = X() return "Explore mode, find the way yourself: " .. onoff(x and x.explore) .. "." end,
           act = function() local x = X() if x then x.set_explore(not x.explore) end end },
-        { text = function() return "Where L aims on an enemy: " .. tostring(g.aim_part or "body") .. ". Head or legs stun them." end, act = function() g.next_aim_part(false) end },
+        { text = function() return "Where L aims on an enemy: " .. tostring(g.aim_part or "body") .. ". Head or legs stun them." end, act = function() g.next_aim_part(false) end, adj = function(d) g.next_aim_part(d < 0) end },
         { text = function() return "Controller buttons: " .. onoff(C.pad.on) .. "." end, act = function() C.toggle_pad() end },
         { text = function() return "F sound, a short ding when you can press F: " .. onoff(RE4Access.fsound and RE4Access.fsound.on) .. "." end,
           act = function() if RE4Access.fsound then RE4Access.fsound.toggle() end end },
@@ -486,6 +489,8 @@ local function settings_items()
         if RE4Access.private_menu then RE4Access.private_menu(items, onoff, press_action, BY_ID) end
         items[#items + 1] = { text = function() return "Unlimited ammo: " .. onoff(g.unlimited_ammo) .. "." end, act = function() press_action(BY_ID.gun, true) end }
     end
+    -- every row here is a setting: left and right change it (12/29, forum); on/off rows just switch
+    for _, it in ipairs(items) do it.adj = it.adj or function() it.act() end end
     return items
 end
 
@@ -526,18 +531,20 @@ local function cancel_text() return by_pad() and "To cancel, press nothing for 8
 local function button_of(c)
     for b, cid in pairs(C.pad.map) do if cid == c.id and not is_modifier_button(b) then return b end end
 end
+local function next_modifier(d)
+    local i = 1
+    for k, m in ipairs(C.MODIFIERS) do if m.id == C.pad.modifier then i = k end end
+    local m = C.MODIFIERS[(i - 1 + d) % #C.MODIFIERS + 1]
+    -- the commands on these buttons stay in the layout: they rest while the button is the mod
+    -- button. (Until 0.37.1 trying out the choices wiped View, LT and RT for good, 12/29.)
+    C.pad.modifier = m.id
+    save_pad()
+    say("Mod button: " .. m.name .. "." .. (m.warn and " " .. m.warn or ""), true)
+end
 local function pad_items()
     local items = {
-        { text = function() return "Controller buttons: " .. onoff(C.pad.on) .. (C.pad_found() and "" or ". No controller read yet") .. "." end, act = function() C.toggle_pad() end },
-        { text = function() return "Mod button: " .. modifier_def().name .. ". Hold it together with the buttons below." end, act = function()
-            local i = 1
-            for k, m in ipairs(C.MODIFIERS) do if m.id == C.pad.modifier then i = k end end
-            local m = C.MODIFIERS[i % #C.MODIFIERS + 1]
-            C.pad.modifier = m.id
-            for _, b in ipairs(m.bits) do C.pad.map[b] = nil end
-            save_pad()
-            say("Mod button: " .. m.name .. "." .. (m.warn and " " .. m.warn or ""), true)
-        end },
+        { text = function() return "Controller buttons: " .. onoff(C.pad.on) .. (C.pad_found() and "" or ". No controller read yet") .. "." end, act = function() C.toggle_pad() end, adj = function() C.toggle_pad() end },
+        { text = function() return "Mod button: " .. modifier_def().name .. ". Hold it together with the buttons below." end, act = function() next_modifier(1) end, adj = next_modifier },
         { text = function() return "Button test." end, act = function()
             menu.capture = { kind = "test", t = os.clock() }
             say("Button test. Press any button and hear its name. It ends when you press nothing for " .. (by_pad() and "5" or "15") .. " seconds.", true)
@@ -586,7 +593,7 @@ local function enter(title, items)
     menu.stack[#menu.stack + 1] = { title = title, items = items, pos = 1 }
 end
 
-local CONTROLS_PAD = "D-pad or left stick moves, A chooses, B goes back, Menu closes. "
+local CONTROLS_PAD = "Up and down move, left and right change a setting, A chooses, B goes back, Menu closes. "
 function C.open_menu(by)
     if C.menu_open then C.close_menu() return end
     menu.by = by or "keys"
@@ -625,6 +632,18 @@ local function choose()
     end
 end
 
+-- 12/29 (forum): left on the controller went back out of the list, right went from the loudest to off.
+-- Now left and right only change a setting; right also opens a list; only B goes back.
+local function adjust(d)
+    local lvl = current()
+    local it = lvl.items[lvl.pos]
+    if it.adj then
+        local ok, e = pcall(it.adj, d)
+        if not ok then log.info("[RE4Access] mod menu: " .. tostring(e)) say("That did not work.", true) end
+    elseif d > 0 and it.sub then choose()
+    else say_item() end
+end
+
 -- a key pressed while choosing a key for an action
 local function capture_key(code)
     local cap = menu.capture
@@ -651,7 +670,8 @@ local function capture_pad(btn)
     cap.t = os.clock()
     if is_modifier_button(btn) then say(pad_spoken(btn) .. " is the mod button. Pick another button, or change the mod button first.", true) return end
     local had
-    for b, cid in pairs(C.pad.map) do if cid == c.id then had = b end end
+    for b, cid in pairs(C.pad.map) do if cid == c.id and not is_modifier_button(b) then had = b end end
+    for b in pairs(PAD_SPOKEN) do if C.pad.map[b] == c.id and b ~= had then C.pad.map[b] = nil end end
     local old = C.pad.map[btn]
     C.pad.map[btn] = c.id
     if had and had ~= btn then C.pad.map[had] = old end
@@ -753,6 +773,14 @@ local function pad_game_keys(d)
     C.pad_key = k
 end
 local rep = { b = nil, at = 0 }   -- a held direction repeats
+local side = nil                  -- a stick pushed left or right: once per push
+local function stick_side(d)
+    local v
+    if math.abs(hid.lx) > 0.7 and math.abs(hid.ly) < 0.5 then v = hid.lx > 0 and 1 or -1
+    elseif d.RSRight then v = 1 elseif d.RSLeft then v = -1 end
+    if v then local new = side == nil side = v return new and v or nil end
+    if math.abs(hid.lx) < 0.35 then side = nil end
+end
 local function menu_dir(d)
     if d.DPadDown or d.RSDown or hid.ly < -0.6 then return "down" end
     if d.DPadUp or d.RSUp or hid.ly > 0.6 then return "up" end
@@ -789,7 +817,10 @@ local function pad_frame(now)
         if cap then rep.wait = true end
         if cap and cap.kind == "pad" then if news[1] then capture_pad(news[1]) end return end
         if cap then return end
+        local lr = stick_side(d)
         local dir = menu_dir(d)
+        if rep.wait and dir == nil and not d.DPadLeft and not d.DPadRight and side == nil then rep.wait = nil end
+        if lr and not rep.wait then adjust(lr) return end
         -- the direction just chosen for a command must not also move the menu
         if rep.wait then if dir then dir = nil else rep.wait = nil end end
         if dir ~= rep.b then
@@ -801,8 +832,10 @@ local function pad_frame(now)
         end
         for _, b in ipairs(news) do
             if not C.menu_open or menu.capture then break end
-            if b == "A" or b == "DPadRight" then choose()
-            elseif b == "B" or b == "DPadLeft" then back()
+            if b == "A" then choose()
+            elseif b == "DPadRight" then adjust(1)
+            elseif b == "DPadLeft" then adjust(-1)
+            elseif b == "B" then back()
             elseif b == "Menu" then C.close_menu()
             elseif b == "Y" then RE4Access.repeat_last()
             elseif b == "X" then
@@ -869,7 +902,7 @@ end)
 -- "the mod button and D-pad up", from the player's own layout.
 local GAME_WORDS = {
     W = "the left stick forward", S = "the left stick back", A = "the left stick left", D = "the left stick right",
-    F = "A", E = "B", R = "X", K = "RT", L = "LT", Space = "LB", Tab = "Y", Enter = "A", Escape = "B", M = "View",
+    F = "A", E = "B", R = "X", K = "RT", L = "LT", Space = "LB", Tab = "Y", Enter = "A", Escape = "B", M = "View", Q = "LB",
 }
 local SPOKEN_KEYS = { Backslash = 0xDC, Comma = 0xBC, Semicolon = 0xBA, Quote = 0xDE, Period = 0xBE, Slash = 0xBF, Equals = 0xBB, Minus = 0xBD }
 local function mod_words(token)
@@ -889,10 +922,17 @@ local function mod_words(token)
         end
     end
 end
-local VERBS = { "[Pp]ress", "PRESS", "[Hh]old", "HOLD", "[Hh]olding", "[Tt]ap", "[Ll]et go of", "with", "[Uu]se" }
+-- walking to the Merchant or a typewriter has no button in the normal layout: the lists always work
+function C.pad_go_words(both)
+    local function btn(id) for b, cid in pairs(C.pad.map) do if cid == id and not is_modifier_button(b) then return "the mod button and " .. pad_spoken(b) end end end
+    local m, t = btn("merchant"), btn("typewriter")
+    if C.pad.on and m and (t or not both) then return "\1" .. m .. "\2 walks you to the Merchant" .. (both and ", \1" .. t .. "\2 to the typewriter" or "") end
+    return "You find " .. (both and "both" or "them") .. " in the lists, under People and places"
+end
+local VERBS = { "[Pp]ress", "PRESS", "[Hh]old", "HOLD", "[Hh]olding", "[Tt]ap", "[Tt]apping", "[Ll]et go of", "with", "[Uu]se" }
 function C.pad_words(text)
-    if C.last_input ~= "pad" or C.menu_open or type(text) ~= "string" then return text end
-    if RE4Access.lang and RE4Access.lang.current ~= "English" then return text end
+    if C.last_input ~= "pad" or C.menu_open and menu.by ~= "pad" or type(text) ~= "string" then return text end
+    if RE4Access.lang and RE4Access.lang.loaded then return text end
     local function word(tok, verb)
         if tok == "I" and verb and verb:find("[Pp]ress$") then return "Y" end   -- the case; elsewhere "I" is the mod speaking
         if GAME_WORDS[tok] then return GAME_WORDS[tok] end
@@ -911,7 +951,27 @@ function C.pad_words(text)
             if text:find("[Pp]ress " .. k .. "%f[^%a]") or text:find("with the " .. k .. "%f[^%a]") then named_mod_key = true end
         end
     end
+    -- 12/29: found by running every sentence of the mod through here (tools/release/padwords_sweep.py)
+    text = text:gsub("Shift F2 walks you to the Merchant, Shift F3 to the typewriter", function() return C.pad_go_words(true) end)
+        :gsub("Shift F2 walks you to the Merchant", function() return C.pad_go_words(false) end)
     for _, r in ipairs({
+        { "([Hh]old) W and Shift%f[%A]", "%1 the left stick forward and click it in" },
+        { "([Hh]olding) Shift and W%f[%A]", "%1 the left stick forward" },
+        { "([Pp]ress) Left Control ONCE", "%1 the right stick in ONCE" }, { "([Pp]ress) Left Control", "%1 the right stick in" },
+        { "[Hh]old Left Control", "hold the right stick pressed in" }, { "with Left Control", "with a click of the right stick" }, { "Left Control once", "Click the right stick once" },
+        { "[Cc]lick the right mouse button", "Press \1B\2" }, { "[Pp]ress the right mouse button, then W to move up to Yes, then Enter", "Press \1B\2, then left stick up to Yes, then \1A\2" },
+        { "yourself with the arrow keys", "yourself with the right stick" }, { "with the arrow keys", "with the D-pad" }, { "with the arrows", "with the D-pad" },
+        { "Up and Down Arrow move", "D-pad up and down move" }, { "W A S D move", "The left stick moves" },
+        { "W goes forward, S backs up, A and D steer", "The left stick steers: forward to go, back to back up" },
+        { "D goes to the next ring, A back", "the left stick right goes to the next ring, left goes back" },
+        { "hold W and D together", "hold the left stick forward and right" }, { "hold W and A together", "hold the left stick forward and left" },
+        { "hold S and D together", "hold the left stick back and right" }, { "hold S and A together", "hold the left stick back and left" },
+        { "A flips it", "the left stick left flips it" }, { "then A to flip", "then the left stick left to flip" }, { "press E and F again", "press \1RB\2 and \1A\2 again" },
+        { "Q once", "\1LB\2 once" }, { "Space when I say", "\1LB\2 when I say" },
+        { "Enter opens it", "\1A\2 opens it" }, { "Enter reads", "\1A\2 reads" }, { "Enter to keep", "\1A\2 to keep" }, { "Enter then Combine", "\1A\2 then Combine" }, { ", Enter%.", ", \1A\2." },
+        { "F10 look around, F11 exits%. F9 turns it off%.", "Look around and Next exit have no button yet: choose one in the mod menu, under Controller. Settings turns it off." },
+        { "F9 turns it off", "The mod menu turns it off, under Settings" },
+        { "Press Shift%+F1", "On the keyboard, press Shift+F1" },
         { "press Space, then Space on Use", "press \1A\2, then \1A\2 on Use" },
         { "[Rr]un with Shift and W%f[%A]", "run with the left stick clicked in" },
         { "([Hh]old) Shift and W%f[%A]", "%1 the left stick forward and click it in" },
@@ -927,6 +987,13 @@ function C.pad_words(text)
         { "F again%f[%W]", "\1A\2 again" }, { "then F to ", "then \1A\2 to " }, { "or F takes ", "or \1A\2 takes " },
         { "Escape goes back", "\1B\2 goes back" }, { "Escape cancels", "\1B\2 cancels" },
         { "Space turns you", "\1LB\2 turns you" }, { "Grabbed! Space$", "Grabbed! \1LB\2" },
+        { "Where L aims", "Where \1LT\2 aims" }, { "Keep L held", "Keep \1LT\2 held" }, { "Lean A%f[%A]", "Lean left" }, { "Lean D%f[%A]", "Lean right" }, { "hold that key until", "hold the left stick that way until" },
+        { "Left and Right arrows turn it", "The right stick turns it, left and right" }, { "Tap Up and Down arrows to raise and lower it", "Push it up and down to raise and lower it" },
+        { "Left and Right arrows turn%. Tap Up and Down%.", "The right stick turns and raises it." },
+        { "Arrows move, F picks up and puts down, Q turns", "The left stick moves, \1A\2 picks up and puts down, \1LB\2 turns" },
+        { "W goes forward, left and right on the left stick steer", "The left stick goes forward and steers" },
+        { "%f[%w]S stops it", "The left stick back stops it" }, { "^W, A, S, D$", "Left stick" },
+        { "Shift and A or D%f[%A]", "the left stick left or right, clicked in" }, { "Shift and W%f[%A]", "the left stick forward, clicked in" },
     }) do text = text:gsub(r[1], r[2]) end
     text = " " .. text
     for _, v in ipairs(VERBS) do
@@ -944,6 +1011,10 @@ function C.pad_words(text)
         end)
     end
     text = text:gsub("[\1\2]", ""):sub(2)
+    -- F, K and L standing alone are always the game's keys here (not "F sound", a setting's name)
+    text = text:gsub("%f[%w]F sound", "A sound"):gsub("an F spot", "an A spot"):gsub("then K%f[%W]", "then RT"):gsub("%f[%w]K does", "RT does"):gsub("%f[%w]L does", "LT does")
+    for _, w in ipairs({ "If F ", "if F ", "no F ", "second F ", "than F ", "that F ", "or F ", "and F ", "then F ", ": F to " }) do text = text:gsub((w:sub(1, 1) == ":" and "" or "%f[%a]") .. w, (w:gsub("F", "A"))) end
+    text = text:gsub("then F([%.,])", "then A%1"):gsub("([%.!?] )F ([jpt]%l+)", "%1A %2")
     -- 12/24 (NVDA + controller log): F and mod keys named without a verb in front
     for _, r in ipairs({
         { "%f[%w]F ready", "A ready" }, { "F spot (%d+ meters?) ahead", "The place to press A is %1 ahead" },
@@ -953,6 +1024,10 @@ function C.pad_words(text)
     }) do text = text:gsub(r[1], r[2]) end
     if C.pad.on then
         text = text:gsub("Shift[%+ ](%a+)", function(k) return mod_words("Shift+" .. k) end)
+        text = text:gsub("Shift%+O ", "Map summary (give it a button in the mod menu, under Controller) ")
+        for _, r in ipairs({ { "([%.;] )(N) (leads)" }, { "([%.;] )(N) (walks)" }, { "([%.;] )(N) (says)" }, { "([%.;] )(J) (tells)" } }) do
+            text = text:gsub(r[1], function(a, k, v) local w = mod_words(k) return w and a .. w .. " " .. v or nil end)
+        end
         for _, k in ipairs({ "Backslash", "Semicolon", "Comma" }) do
             text = text:gsub("%f[%a]" .. k .. "%f[%A]", function() return mod_words(k) end)
         end
@@ -960,6 +1035,17 @@ function C.pad_words(text)
             if cid == "what_now" then text = text:gsub("[Qq]uestion mark", "the mod button and " .. pad_spoken(b)) break end
         end
         text = text:gsub("^the mod button", "The mod button"):gsub("%. the mod button", ". The mod button")
+    end
+    -- 12/29 last net: a lone F, K, W or N that no rule caught ("Ready. K.", "K fires", "Then N."). Not in the
+    -- sentences about the game's own keyboard keys, and not "Building F".
+    if not text:find("Key Bindings", 1, true) then
+        text = text:gsub("Building ([FKWN])%f[%W]", "Building \1%1")
+            :gsub("([^%w\1'%-])F%f[^%w%-']", "%1A"):gsub("^F%f[^%w%-']", "A")
+            :gsub("([^%w\1'%-])K%f[^%w%-']", "%1RT"):gsub("^K%f[^%w%-']", "RT")
+            :gsub("([^%w\1'%-])W%f[^%w%-']", "%1left stick forward")
+        local n = C.pad.on and mod_words("N")
+        if n then text = text:gsub("([^%w\1'%-])N%f[^%w%-']", function(a) return a .. n end) end
+        text = text:gsub("\1", "")
     end
     text = text:gsub("([Ll]et go of the left stick) %l+", "%1")
     -- the hint named a key of the mod, but the mod's controller buttons are off: say once how to turn them on
