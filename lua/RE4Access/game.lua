@@ -7797,8 +7797,12 @@ local function same_thing(ogo, w)
     return okp and p and w.pos and ((p.x - w.pos.x) ^ 2 + (p.y - w.pos.y) ^ 2 + (p.z - w.pos.z) ^ 2) < 0.35 ^ 2 or false
 end
 function G.want_f(t)
-    if not t or not t.pos or G.spoken or t.vault then return end   -- vault: a climb or jump, no F object
+    if not t or not t.pos or t.vault then return end   -- vault: a climb or jump, no F object
     local wp = t.face or t.pos
+    -- 12/30 (forum): "Wait for F ready" was said and then nothing. The mod now owes it, see G.owed_tick.
+    prompt.owed = { go = t.go, pos = { x = wp.x, y = wp.y, z = wp.z }, name = (tostring(t.name or "it"):gsub("^Path point, ", ""):gsub(", in a %a+$", "")),
+        from = os.clock(), until_t = os.clock() + 60 }
+    if G.spoken then return end   -- spoken directions: the mod never turns the camera, so no search
     want = { go = t.go, pos = { x = wp.x, y = wp.y, z = wp.z }, name = (tostring(t.name or "it"):gsub("^Path point, ", ""):gsub(", in a %a+$", "")),
         check_at = os.clock() + 0.6, until_t = os.clock() + 12, searched = false }
 end
@@ -7831,7 +7835,7 @@ local function update_want(now, on)
         want = nil
         prompt.said_at = now
         log.info("[RE4Access] F check: on " .. w.name)
-        say(w.searched and ("F is on the " .. w.name .. " now. Press F.") or ("F ready: " .. w.name .. "."), w.searched)
+        say(w.searched and ("F is on the " .. w.name .. " now. Press F.") or ("F ready: " .. w.name .. ". Press F."), w.searched)
         return
     end
     log.info("[RE4Access] F check: wanted " .. w.name .. ", F is for " .. tostring(owner))
@@ -7903,6 +7907,51 @@ function G.look_tick(now)
     if not t then G.look_at0, G.look_said = nil, nil return end
     G.look_at0 = G.look_at0 or now
     if now - G.look_at0 > 1.5 and not G.look_said and G.frozen() ~= 0 then G.look_said = true say(t, true) end
+end
+
+-- 12/30 (forum, Hexagonal Emblem): "F ready" was only said at the moment F came up. When F came while the
+-- route was still running, or N was pressed with F already there, that moment was over: silence. Worst with
+-- spoken directions on, where G.want_f did nothing. Now, whenever "wait for F ready" was promised and the game
+-- offers F, it is said, and once more 5 s later if F was not pressed (a key press cuts off the screen reader).
+function G.owed_tick(now, on)
+    local o = prompt.owed
+    if not o then return end
+    local p = G.player_pos()
+    if now > o.until_t or not p or (p.x - o.pos.x) ^ 2 + (p.z - o.pos.z) ^ 2 > 3.5 ^ 2 or math.abs(p.y - o.pos.y) > 3
+        or G.in_chase or G.in_boss then prompt.owed = nil return end
+    if G.state_text ~= "In control" then return end
+    if on and RE4Access.is_down(0x46) or o.told and not on then prompt.owed = nil return end
+    if not on or RE4Access.route and RE4Access.route.active() then o.on_at = nil return end
+    o.on_at = o.on_at or now
+    if o.told then
+        if now - math.max(o.told, prompt.said_at) > 5 then
+            prompt.owed, prompt.said_at = nil, now
+            say("F ready: " .. o.name .. ". Press F.", false)
+        end
+        return
+    end
+    if now - o.from < 0.6 or now - o.on_at < 0.3 then return end
+    local owner, ogo = prompt_owner()
+    local mine = not ogo or same_thing(ogo, o) or owner and owner:gsub(", pick it up$", "") == o.name
+    -- F is on another thing: update_want says so and turns, where the mod may turn the camera
+    if not mine and want then return end
+    -- the usual words came by themselves since the promise
+    if prompt.said_at >= o.from and not want and not G.fsearch then o.told = prompt.said_at return end
+    -- nobody knows whose F it is and an enemy is right here: it can be the kick, so wait a moment, then say both
+    if not ogo then
+        local close = false
+        pcall(function() close = #enemies(p, 3) > 0 end)
+        if close and now - o.on_at < 1.5 then return end
+        if close then
+            want, G.fsearch, prompt.said_at, o.told = nil, nil, now, now
+            say("F ready: " .. o.name .. ", or a kick at the enemy next to you. Press F.", false)
+            return
+        end
+    end
+    want, G.fsearch, prompt.reannounce, prompt.said_at, o.told = nil, nil, nil, now, now
+    if not mine then o.name = tostring(owner):gsub(", pick it up$", ""):gsub("^Path point, ", "") end
+    log.info("[RE4Access] F promised, now said: " .. o.name)
+    say("F ready: " .. o.name .. ". Press F.", false)
 end
 
 local function update_prompt(now)
@@ -8050,6 +8099,7 @@ local function update_prompt(now)
             end
         end
     end
+    pcall(G.owed_tick, now, on)
     -- the search itself
     local fs = G.fsearch
     if fs then fs.last_t = fs.last_t or now end

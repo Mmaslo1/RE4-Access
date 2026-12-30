@@ -2830,6 +2830,7 @@ function R.go(target)
                 if dist2d(spot, from) < 0.6 and math.abs(spot.y - from.y) < 1 then
                     pcall(RE4Access.game.face_item, face)
                     say((fname:gsub("^%l", string.upper)) .. " is in front of you. " .. (after or "Wait for F ready, then press F."), true)
+                    pcall(RE4Access.game.expect_prompt)
                     pcall(RE4Access.game.want_f, { pos = face, name = fname })
                     return
                 end
@@ -2914,6 +2915,7 @@ function R.go(target)
                 if dist2d(spot, from) < 0.6 and math.abs(spot.y - from.y) < 1 then
                     pcall(RE4Access.game.face_item, goal)
                     say(tostring(target.name) .. " is in front of you. Wait for F ready, then press F.", true)
+                    pcall(RE4Access.game.expect_prompt)
                     pcall(RE4Access.game.want_f, { pos = goal, name = target.name, go = target.go })
                     return
                 end
@@ -3062,6 +3064,7 @@ function R.go(target)
                     pcall(RE4Access.game.face_item, goal)
                     say("Stand still here. " .. tostring(target.name) .. " is in front of you. Wait for F ready, then press F.")
                     pcall(RE4Access.game.expect_prompt)
+                    pcall(RE4Access.game.want_f, { pos = goal, name = target.name, go = target.go })
                     return
                 end
                 if nav_route(from, { x = spot.x, y = spot.y, z = spot.z }, tostring(target.name), false) then
