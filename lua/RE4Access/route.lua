@@ -236,6 +236,17 @@ function R.path_hits_stuck(pts)
     return false
 end
 
+-- 12/30 live: a new way ("Off route, finding a new way") forgot that the goal needs F: Leon stopped 1 m short and
+-- heard only "Arrived", never "Wait for F ready". What the goal is goes along to the new route or search.
+function R.keep(old)
+    if route and route ~= old then
+        route.face_target, route.after_text = route.face_target or old.face_target, route.after_text or old.after_text
+        route.crate, route.beside = route.crate or old.crate, route.beside or old.beside
+    elseif search then
+        search.face, search.after = search.face or old.face_target, search.after or old.after_text
+        search.crate, search.beside = old.crate, old.beside
+    end
+end
 local function start_search(from, goal, name)
     local ox, oz = from.x, from.z
     local s = {
@@ -613,11 +624,12 @@ local function follow(pos, now)
             if nl > 0.01 then past = ((pos.x - (a.plane or a.face).x) * nx + (pos.z - (a.plane or a.face).z) * nz) / nl > 0.3 end
         end
         if past and dist2d(pos, a.exit) < 1.6 and math.abs(pos.y - a.exit.y) < 1.2 then
-            local goal, name = route.goal, route.name
+            local goal, name, old = route.goal, route.name, route
             route = nil
             say("Through. On to " .. name, false)
-            if nav_route({ x = pos.x, y = pos.y, z = pos.z }, goal, name, true) then return end
+            if nav_route({ x = pos.x, y = pos.y, z = pos.z }, goal, name, true) then R.keep(old) return end
             start_search({ x = pos.x, y = pos.y, z = pos.z }, goal, name)
+            R.keep(old)
             search.quiet = true
             search.after_through = true
             return
@@ -774,11 +786,12 @@ local function follow(pos, now)
     -- "Down. On to ..." 10 times a second. Only after Leon was up there.)
     if a and a.kind == "drop" and pos.y >= a.entry.y - 0.6 then route.was_up = true end
     if a and a.kind == "drop" and route.was_up and pos.y < a.entry.y - 1.2 and dist2d(pos, a.entry) < 6 then
-        local goal, name = route.goal, route.name
+        local goal, name, old = route.goal, route.name, route
         route = nil
         say("Down. On to " .. name, false)
-        if nav_route({ x = pos.x, y = pos.y, z = pos.z }, goal, name, true) then return end
+        if nav_route({ x = pos.x, y = pos.y, z = pos.z }, goal, name, true) then R.keep(old) return end
         start_search({ x = pos.x, y = pos.y, z = pos.z }, goal, name)
+        R.keep(old)
         search.quiet = true
         return
     end
@@ -807,13 +820,20 @@ local function follow(pos, now)
     -- (10/15: stopped 1.1 m short of the Red Herb spot, F kept going to the typewriter).
     local face_t = route.face_target or route.beside
     local goal_r = route.face_target and 0.45 or route.beside and 0.6 or GOAL_RADIUS
+    -- 12/30 live: Ashley stood on the exact spot, Leon pushed against her for ever with F already offered.
+    -- F for the very thing the route leads to = arrived.
+    if not a and same_floor and face_t and not route.partial and dist2d(pts[#pts], pos) < 2.0 and dist2d(face_t, pos) < 2.5 then
+        local okf, onit = pcall(RE4Access.game.f_is_on, face_t)
+        if okf and onit then goal_r = 2.0 end
+    end
     if not a and same_floor and dist2d(pts[#pts], pos) < goal_r then
         if route.partial then
-            local goal, name = route.goal, route.name
+            local goal, name, old = route.goal, route.name, route
             route = nil
             say("Looking further", false)
-            if nav_route({ x = pos.x, y = pos.y, z = pos.z }, goal, name, true) then return end
+            if nav_route({ x = pos.x, y = pos.y, z = pos.z }, goal, name, true) then R.keep(old) return end
             start_search({ x = pos.x, y = pos.y, z = pos.z }, goal, name)
+            R.keep(old)
             search.quiet, search.partial_hop = true, true
             return
         end
@@ -3162,11 +3182,12 @@ function R.replan(pos, why)
         route = nil
         return
     end
-    local goal, name = route.goal, route.name
+    local goal, name, old = route.goal, route.name, route
     route = nil
     say(why, false)
-    if nav_route({ x = pos.x, y = pos.y, z = pos.z }, goal, name, true) then return end
+    if nav_route({ x = pos.x, y = pos.y, z = pos.z }, goal, name, true) then R.keep(old) return end
     start_search({ x = pos.x, y = pos.y, z = pos.z }, goal, name)
+    R.keep(old)
     search.quiet = true
 end
 
@@ -3339,7 +3360,7 @@ function R.on_blocked(pos)
             local old = route
             route = nil
             pcall(nav_route, { x = pos.x, y = pos.y, z = pos.z }, old.goal, old.name, true)
-            if not route then route = old end
+            if not route then route = old else R.keep(old) end   -- 12/30: every bump lost "wait for F ready"
             route.lasers = route.lasers or old.lasers
         else
             -- ladder/window routes are not re-planned here: fix a cut corner from
@@ -3436,6 +3457,7 @@ function R.on_frame(now)
                 start_search({ x = p0.x, y = p0.y, z = p0.z }, tr.goal, tr.name)
                 search.quiet = true
             end
+            R.keep(tr)
         end
     end
     if search then
@@ -3471,7 +3493,7 @@ function R.on_frame(now)
             end
             if s.after_through and not route then
                 search = nil
-                R.through_retry = { goal = s.goal, name = s.name, at = os.clock() + 1.5 }
+                R.through_retry = { goal = s.goal, name = s.name, at = os.clock() + 1.5, face_target = s.face, after_text = s.after, crate = s.crate, beside = s.beside }
                 return
             end
             if s.best and s.best_d < start_d - 3 then
@@ -3533,7 +3555,7 @@ function R.on_frame(now)
             if partial then pts[#pts] = nil end   -- drop the unreachable goal point
             log.info(string.format("[RE4Access] route found: %.1f m, %d points, %d cells, %d rays, %.1fs",
                 total, #pts, s.expanded, R.stats.rays - s.rays0, os.clock() - s.started))
-            route = { points = pts, goal = s.goal, name = s.name, idx = 1, partial = partial, face_target = s.face, after_text = s.after }
+            route = { points = pts, goal = s.goal, name = s.name, idx = 1, partial = partial, face_target = s.face, after_text = s.after, crate = s.crate, beside = s.beside }
             if s.laser_goal and not s.face then route.face_target, route.after_text = s.goal, RE4Access.lasers.NEXT_TO end
             R.last_route = pts
             if s.laser_hit then

@@ -356,7 +356,75 @@ local function sword_watch()
 end
 F.sword_watch = sword_watch
 
+-- 12/30 live: the game's own marker at the big gate (大門開かなかった_Purpose002_FlagCheck) knows two story
+-- flags: F was tried at the shut gate / Leon has been in the way to the dungeons. Returns both, nil = not loaded.
+function F.ch7_flags()
+    local tried, inside
+    pcall(function()
+        local sf = sdk.get_managed_singleton("chainsaw.ScenarioFlagManager")
+        local gm = sdk.get_managed_singleton("chainsaw.GimmickManager")
+        for _, e in ipairs(gm:get_field("_Core"):get_field("_entries"):get_elements()) do
+            local core = e:get_field("value")
+            local okn, go = pcall(function()
+                local o = core:call("get_GameObject")
+                return o:call("get_Name"):find("大門開かなかった", 1, true) and o or nil
+            end)
+            if okn and go then
+                local ck = go:call("getComponent(System.Type)", sdk.typeof("chainsaw.CheckFlagSettings"))
+                local fl = ck:get_field("_Params"):get_field("_Params"):get_elements()[1]:get_field("_FlagCondition"):get_field("_CheckFlags"):get_elements()
+                tried = sf:call("checkFlag(System.Guid)", fl[1]:get_field("_CheckFlag")) == true
+                inside = sf:call("checkFlag(System.Guid)", fl[2]:get_field("_CheckFlag")) == true
+                return
+            end
+        end
+    end)
+    return tried, inside
+end
+
+-- can Leon walk to the narrow way behind the climbing corner? Only after Ashley has opened it.
+function F.ch7_way_open(pos)
+    local g = { x = CASTLE[3][2], y = CASTLE[3][3], z = CASTLE[3][4] }
+    local ok, n = pcall(RE4Access.route.nav_points, { x = pos.x, y = pos.y, z = pos.z }, g)
+    local e = ok and n and n[#n]
+    return e and (e.x - g.x) ^ 2 + (e.z - g.z) ^ 2 < 2.25 and true or false
+end
+
+-- 12/30 live: the route to the wall went on after the boost, Leon paced round a spot that has no F any more.
+-- The boost (its own camera, at the wall) ends that route; then say it when the way is open.
+local corner_at = 0
+function F.ch7_corner_watch()
+    if st.castle_i ~= 2 then return end
+    local now = os.clock()
+    if now - corner_at < 0.5 then return end
+    corner_at = now
+    local G = RE4Access.game
+    local pos = G.player_pos()
+    if not pos or math.abs(pos.x + 136.5) > 6 or math.abs(pos.z - 43.5) > 6 or math.abs(pos.y - 12) > 2 then return end
+    if G.cam_busy == "chainsaw.GimmickMotionCameraController" then
+        if not st.ch7_boost or now - st.ch7_boost > 20 then log.info("[RE4Access] ch7: boost at the wall") end
+        st.ch7_boost = now
+        if RE4Access.route.active() then RE4Access.route.stop(true) end
+    elseif st.ch7_boost and G.state_text == "In control" and now - st.ch7_boost > 1 and F.ch7_way_open(pos) then
+        st.castle_i, st.ch7_boost = 3, nil
+        say("Ashley opened the way. Press N.", true)
+    end
+end
+
 local function castle_step(pos)
+    -- 12/30 live: after the Salazar scene N took the nearest point of the whole chapter, "the chandelier jump" on
+    -- the floor above, and never came back from it; and it counted the gate as done 2 m before it, without F.
+    local tried, inside = F.ch7_flags()
+    if inside == false then
+        if not tried then
+            st.castle_i = 1
+            local q = { x = -125.6, y = 14.24, z = 52.45 }
+            return { name = CASTLE[1][1], pos = q, face = { x = -124.8, y = 15.3, z = 52.45 }, key = "ch7_castle1", latch = true,
+                fname = "the big gate", spoken = "big gate", dist = math.sqrt((q.x - pos.x) ^ 2 + (q.z - pos.z) ^ 2),
+                tip = (pos.x < -147 and "A scene plays in the hall on the way, then soldiers attack. " or "") .. "The gate gives no F until the soldiers are dead.",
+                after = "Wait for F ready, then press F once. The gate stays shut, that is right. Then press N. If no F comes, soldiers are still alive." }
+        end
+        st.castle_i = math.max(2, math.min(st.castle_i or 2, 3))
+    end
     local function d3(c) return math.sqrt((c[2] - pos.x) ^ 2 + (c[3] - pos.y) ^ 2 + (c[4] - pos.z) ^ 2) end
     local function near(c, r) return math.sqrt((c[2] - pos.x) ^ 2 + (c[4] - pos.z) ^ 2) < r and math.abs(c[3] - pos.y) < 2.5 end
     if not st.castle_i then
@@ -666,6 +734,19 @@ local function castle_step(pos)
             if near(CASTLE[i], 1.5) then st.castle_i = math.min(i + 1, #CASTLE) break end
             if CASTLE[i][6] then break end
         end
+    end
+    -- at the climbing corner: only on when Ashley has opened the way, else N led into the shut door
+    if inside == false then st.castle_i = F.ch7_way_open(pos) and 3 or 2 end
+    if st.castle_i == 2 and inside ~= true then
+        if st.ch7_boost and os.clock() - st.ch7_boost < 90 then
+            return { name = "Wait here", no_route = true, tip = "Ashley is over the wall and opens the way from the other side. I tell you when it is open." }
+        end
+        -- 12/30 live: F for the boost comes at (-135.6, 44.5), all the time; 1 m to the left it never comes
+        local q = { x = -135.6, y = 11.95, z = 44.45 }
+        return { name = CASTLE[2][1], pos = q, face = { x = -135.42, y = 13.2, z = 43.0 }, key = "ch7_castle2", latch = true,
+            fname = "the wall where Ashley climbs", spoken = "wall where Ashley climbs", dist = math.sqrt((q.x - pos.x) ^ 2 + (q.z - pos.z) ^ 2),
+            tip = "Leon boosts Ashley over the wall there.",
+            after = "Wait for F ready, then press F: Leon boosts Ashley over. Wait until she has opened the way, then press N." }
     end
     local c = CASTLE[st.castle_i]
     local q = { x = c[2], y = c[3], z = c[4] }
@@ -1118,6 +1199,11 @@ local function wrap()
         local pos = G.player_pos()
         local ok, t = pcall(RE4Access.flee.step, pos)   -- 11/2: F.step kept the first-loaded code, so hot-loads never reached N
         if ok and t then
+            if t.no_route then   -- 12/30: a step that is only words ("Wait here"), nowhere to walk
+                pcall(RE4Access.route.stop, true)
+                say(t.name .. ". " .. t.tip, true)
+                return
+            end
             say("Next: " .. t.name .. ", " .. math.floor(t.dist + 0.5) .. " meters. " .. t.tip, true)
             G.select(t)
             pcall(RE4Access.route.go, t)
@@ -1384,7 +1470,7 @@ local function ramp_warn()
     end
 end
 
-F.update = function() wrap() pcall(gong_watch) pcall(hall_watch) pcall(sword_watch) pcall(ramp_warn) pcall(field_f_guard) pcall(cannon_log) pcall(cannon_guide) pcall(weight_watch) pcall(catapult_watch) pcall(gap_watch) update() end
+F.update = function() wrap() pcall(gong_watch) pcall(hall_watch) pcall(sword_watch) pcall(ramp_warn) pcall(field_f_guard) pcall(cannon_log) pcall(cannon_guide) pcall(weight_watch) pcall(catapult_watch) pcall(gap_watch) pcall(F.ch7_corner_watch) update() end
 F.state = st
 F.intro = INTRO
 RE4Access.flee = F

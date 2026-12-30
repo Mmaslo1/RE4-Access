@@ -2588,6 +2588,10 @@ local function door_key_ids(go)
     end
     return ids
 end
+function G.ch7_shut_gate(q)
+    local p = G.player_pos()
+    return q and p and math.abs(q.x + 124.8) < 1 and math.abs(q.z - 52) < 1.5 and math.abs(q.y - 14.2) < 3 and p.x < -124.8 or false
+end
 function G.door_key_text(go, pos)
     -- A padlock hanging on the door: shoot or slash it instead of a key.
     local okp, dp = pcall(function() return go:call("get_Transform"):call("get_Position") end)
@@ -2598,6 +2602,10 @@ function G.door_key_text(go, pos)
             end
             -- a latch bar on a wooden gate, not lifted yet (10/18: 汎用門の内鍵 on the
             -- gate past the howl; the gate stays shut until F at the latch)
+            -- 12/30 live, Ch7 audience hall: this gate can't be opened from here
+            if q.name == "Gate latch" and G.ch7_shut_gate(q.pos) then
+                return "It stays shut from this side. Press F once when I say F ready, then press N."
+            end
             if q.name == "Gate latch" and q.dist < 2.5 then
                 local okd, done = pcall(function() return q.go:call("getComponent(System.Type)", sdk.typeof("chainsaw.GimmickCore")):call("get_Context"):call("hasDoneForMap") end)
                 if not (okd and done) then
@@ -3140,6 +3148,7 @@ local function update_reach(pos, now)
                     st.said = true
                     face_point(t.face or t.pos)
                     local verb = t.item and "pick up" or F_NAMES[t.name]
+                    if t.name == "Gate latch" and G.ch7_shut_gate(t.pos) then verb = "try the gate. It stays shut, that is right. Then press N" end
                     if t.name == "Document" and G.doc_read(t.go) then verb = verb .. ". You read this one already; if F does not come, press Backslash and I read it to you" end
                     local kind = t.item and t.inside and tostring(t.name):match(", in a (%a+)$")
                     if kind == "crate" or kind == "barrel" or kind == "box" then
@@ -7777,6 +7786,18 @@ local function prompt_owner()
         go = okp and par or nil
     end
     return nil
+end
+
+-- 12/30: is the F offered now the one for the thing at q? (its icon sits on it, or its object is there)
+function G.f_is_on(q)
+    if not q or not G.prompt_active() then return false end
+    local function near(v, r) return v and (v.x - q.x) ^ 2 + (v.z - q.z) ^ 2 < r * r and math.abs(v.y - q.y) < 2.2 end
+    local oki, ipos = pcall(G.f_icon)
+    if oki and ipos then return near(ipos, 0.9) and true or false end
+    local oko, _, ogo = pcall(prompt_owner)
+    if not (oko and ogo) then return false end
+    local okp, v = pcall(function() return ogo:call("get_Transform"):call("get_Position") end)
+    return okp and near(v, 0.6) and true or false
 end
 
 -- 10/15: user report "close items, the mod faces the WRONG item" (10/14 the

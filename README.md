@@ -4,7 +4,7 @@ A blind accessibility mod for **Resident Evil 4 (2023 remake)**, Steam PC versio
 Made by a totally blind player, built with Claude Code.
 
 ## How to install (the easy way)
-1. Download the installer: [RE4Access_Setup_0.37.4.exe](https://github.com/Mmaslo1/RE4-Access/releases/latest/download/RE4Access_Setup_0.37.4.exe).
+1. Download the installer: [RE4Access_Setup_0.37.5.exe](https://github.com/Mmaslo1/RE4-Access/releases/latest/download/RE4Access_Setup_0.37.5.exe).
    If your browser asks whether to keep the file, choose Keep.
 2. Close the game if it is running. Press Enter on the downloaded file.
 3. If Windows says "Windows protected your PC": press Tab to "More info", Enter, then Tab to "Run anyway", Enter.
@@ -20,11 +20,17 @@ If there is one it says so; press **Shift+F1** to download it. It installs by it
 
 To remove the mod: Windows Settings, Apps, Installed apps, "RE4 Access", Uninstall.
 
-Prefer copying files by hand? Download [RE4Access_Share_0.37.4.zip](https://github.com/Mmaslo1/RE4-Access/releases/latest/download/RE4Access_Share_0.37.4.zip)
+Prefer copying files by hand? Download [RE4Access_Share_0.37.5.zip](https://github.com/Mmaslo1/RE4-Access/releases/latest/download/RE4Access_Share_0.37.5.zip)
 and follow the file "01 START HERE - HOW TO INSTALL.txt" inside it.
 All downloads: the [Releases page](https://github.com/Mmaslo1/RE4-Access/releases).
 
 **Read the [manual](MANUAL.txt)** for all keys and controller buttons.
+
+## New in 0.37.5
+- **Chapter 7, the big gate at the far end of the hall**: solved. N now leads you to the gate and stays with it until you have tried it. The gate gives no F until all soldiers in the hall are dead. It then stays shut, that is right, and the objective changes. If the objective does not change after the first F, press N and try F again.
+- **Chapter 7, after the gate**: N leads to the wall where Leon boosts Ashley over, says "Wait here" while she works, and then tells you "Ashley opened the way. Press N." From there it leads on to the way to the dungeons. Before, N could send you to a much later place on the floor above.
+- **All chapters**: when Leon bumped into something or left the route, the mod planned a new way and could forget to say "Wait for F ready". You only heard "Arrived". That is fixed.
+- **When somebody stands on the exact spot**: if F for your goal already works, the mod now says that you are there, instead of letting you push on.
 
 ## New in 0.37.4
 - **"Wait for F ready, then press F", and then silence**: fixed. With spoken directions turned on, the mod said nothing more if F already worked when you arrived, for example at the Hexagonal Emblem in Chapter 2. Now it says "F ready: Hexagonal Emblem. Press F."
