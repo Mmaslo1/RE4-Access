@@ -435,6 +435,28 @@ local function closest_index(pts, pos, from)
     return bi, (pts[bi] and dist2d(pts[bi], pos) or best)
 end
 
+-- 12/30 live (Ch15 start, controller): a sharp bend, both legs side by side. The nearest point was the first
+-- one again, so Leon was turned back to the bend, then on, then back, for ever. A leg he has started stays his
+-- leg while he is within 1.5 m of it.
+function R.keep_leg(rt, pts, pos, ci)
+    local k = rt.reached
+    if not k or k.pts ~= pts or not pts[k.i + 1] then rt.reached = nil return ci end
+    if ci > k.i then return ci end
+    local a, b = pts[k.i], pts[k.i + 1]
+    local ux, uz = b.x - a.x, b.z - a.z
+    local l2 = ux * ux + uz * uz
+    local t = l2 > 0 and math.max(0, math.min(1, ((pos.x - a.x) * ux + (pos.z - a.z) * uz) / l2)) or 0
+    if dist2d({ x = a.x + ux * t, z = a.z + uz * t }, pos) < 1.5 then return k.i end
+    rt.reached = nil
+    return ci
+end
+function R.note_leg(rt, pts, pos, ti, ci)
+    -- ti == ci: the "passed" rule decided it, up to 1.4 m beside the bend; that decision stays too
+    if ti > 1 and pts[ti] and (ti == ci or dist2d(pts[ti - 1], pos) < 1.3) and (not rt.reached or rt.reached.pts ~= pts or rt.reached.i < ti - 1) then
+        rt.reached = { pts = pts, i = ti - 1 }
+    end
+end
+
 local last_face, replans = 0, 0
 
 -- 12/22 Ch13 monitor building: "Ladder. Hold F" was said 0.8 m beside the ladder top, outside
@@ -700,6 +722,7 @@ local function follow(pos, now)
         return
     end
     local ci, off = closest_index(pts, pos, route.idx)
+    ci = R.keep_leg(route, pts, pos, ci)
     -- A point Leon has already passed is done, even while it is still the nearest
     -- (10/15, bear trap by the Chief's front door: just past a point he was turned
     -- back to it, reached it, turned forward, passed it - swinging on the spot).
@@ -849,7 +872,7 @@ local function follow(pos, now)
         elseif tostring(name):find("shoot", 1, true) then
             say("Stop here, let go of W. Hold L, then press K when I say fire.", true)
         elseif name == "the crank" then
-            arrive_f("Stop here, let go of W. Hold F to turn the wheel. Keep holding until I say fully turned.")
+            arrive_f("Stop here, let go of W. " .. (tostring(route_after):find("^Hold F for") and route_after or "Hold F to turn the wheel. Keep holding until I say fully turned."))
         elseif tostring(name):find("shutter", 1, true) then
             arrive_f("At the shutter. Keep holding W and walk under it. Quick!")
         elseif route_face then
@@ -884,7 +907,7 @@ local function follow(pos, now)
         return
     end
     -- Aim at the first point at least LOOKAHEAD metres away.
-    local ti = ci
+    local ti = (route.reached and route.reached.i == ci and pts[ci + 1]) and ci + 1 or ci
     -- After a bump, steer straight at the next route point for a few seconds.
     local look = (route.precise_until and now < route.precise_until) and 0.5 or LOOKAHEAD
     for i = ci, math.min(#pts, ci + 2) do if pts[i].trap then look = 0.6 end end
@@ -914,6 +937,7 @@ local function follow(pos, now)
         if clear then ob.pass = true log.info("[RE4Access] orbit: past point " .. ti) else ob.t = now end
     end
     if route.orbit and route.orbit.pass and route.orbit.ti == ti and pts[ti + 1] then ti = ti + 1 end
+    R.note_leg(route, pts, pos, ti, ci)
     if RE4Access.game.spoken then
         if now - last_face > 0.3 then last_face = now RE4Access.game.guide_to(pts[ti], now) end
     elseif now - last_face > 0.25 and not (RE4Access.game.aim_held and RE4Access.game.aim_held())
@@ -2400,7 +2424,18 @@ function nav_route(from, goal, name, quiet)
         if not tostring(name):find("tripwire", 1, true) then
             local okb, spot = pcall(RE4Access.game.bomb_shoot_spot, lasers[1].bomb, from)
             if okb and spot then
-                if dist2d(spot, from) < 1.5 then
+                -- 12/30 live (Ch15 house, controller): "from here" was said 1 m beside the spot, behind the door
+                -- frame: no line to the bomb, for ever. Here only if a shot from here gets through.
+                local here = dist2d(spot, from) < 0.5
+                if not here and dist2d(spot, from) < 1.5 then
+                    local okh, sure = pcall(function()
+                        local bp = RE4Access.game.bomb_aim_point(lasers[1].bomb.go)
+                        return RE4Access.game.shot_sureness(from.x, from.y, from.z, bp)
+                    end)
+                    here = okh and sure >= 0.7
+                    log.info("[RE4Access] shot from here: " .. tostring(sure))
+                end
+                if here then
                     say("A tripwire bomb blocks the way. Shoot it from here: hold L, press K when I say fire.", true)
                     return true
                 end

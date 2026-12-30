@@ -398,3 +398,75 @@
 
 [1_10145] Chapter 14: Ashley is carried off
 20 | A soldier in a hood carries Ashley away through a door. Mission failed.
+
+[1_10067] Chapter 15: Ashley on the altar, and Saddler
+9 | Ashley lies unconscious on a stone altar. Dark veins cover her neck and arms.
+149 | Leon reaches out to her.
+367 | Behind the altar grows something like a tree, made of bones and glowing flesh.
+510 | Saddler stands in front of it, in a long dark robe.
+713 | Leon's hand stops in the air over Ashley. It shakes.
+883 | Saddler holds a staff that looks alive. Hooded figures stand along the walls.
+1942 | Saddler bends to Leon's ear. The skin of his head is cracked like dry earth.
+2659 | Leon's arm stretches out over Ashley, against his will.
+3360 | Saddler smiles.
+3723 | Leon's head snaps back. He cannot move.
+4053 | Saddler's eyes are white.
+4419 | A hooded figure is blown apart in a cloud of dust.
+4648 | Leon is on the ground. High up on a balcony stands Ada, in red.
+4889 | Saddler lies in the rubble. His arm is on fire.
+5001 | Leon struggles to his feet and gets to Ashley.
+5332 | He lifts her over his shoulder.
+5440 | Ada's pistol is empty.
+5677 | Saddler's hand opens slowly.
+5802 | Ada aims at him again.
+5912 | A huge stone statue hangs above, held by chains.
+6019 | It crashes down. Leon carries Ashley out through the dust.
+6133 | Rocks close the way behind them.
+6259 | Leon sits in the dark and holds Ashley.
+6493 | He gets up, her arm around his neck.
+
+[1_10068] Chapter 15: Luis's laboratory
+19 | From above: Leon lays Ashley on a chair full of cables and machines.
+262 | Leon sits beside her. Dark veins cover her arms.
+940 | Leon switches on an old computer. Its screen glows green.
+1840 | The screen shows the parasite in Ashley's body, red, with long arms. A question: purge? Yes or no.
+2064 | Ashley looks at Leon.
+2286 | The machine starts. On the screen, beams cut into the red shape.
+2519 | Ashley screams. Her hands grip the chair.
+2747 | Blue light burns from the metal arms above her. Leon can only watch.
+3435 | On the screen only a small red point is left.
+3674 | The screen says: success.
+3892 | Ashley breathes calmly. Leon holds her hand.
+4143 | The dark veins are on Leon's face now.
+4376 | He stands up and sways.
+4595 | Leon falls to the floor beside the chair.
+
+[1_10066] Chapter 15: the helicopter
+55 | Wind and dust. Leon shields his eyes.
+307 | The helicopter flies over him, its searchlight on.
+525 | It hovers slowly along the cliff.
+634 | In the cockpit sits Mike, the pilot, in a green helmet and mask.
+980 | Giant insects cling to the helicopter's tail.
+1340 | They break into the cockpit and attack Mike.
+1449 | The helicopter spins out of control, right at Leon.
+1684 | It flies past, trailing fire and black smoke.
+1794 | Leon has thrown himself to the ground. He gets up.
+2037 | Leon runs forward. The helicopter spins, on fire.
+2145 | It scrapes along the cliff. Its searchlight swings wildly.
+2270 | It disappears behind a stone gate and crashes.
+2379 | A wall of fire. In front of it stands Saddler with his staff.
+2739 | Giant flying insects rise out of the flames beside him.
+2972 | They fly at Leon.
+
+[1_20130] Chapter 15: the helicopter blows the way open
+126 | The helicopter swoops low over the fort.
+243 | It fires. The barrier goes up in a ball of fire.
+
+[1_20129] Chapter 15: the tower
+119 | Seen from the cockpit: rockets hit the tower. It explodes.
+
+[1_10118] Chapter 15: the anti-aircraft gun
+113 | A huge gun with many barrels turns on a round tower.
+231 | It fires at the helicopter. The helicopter swerves away.
+353 | A man in a camouflage vest stands at its controls.
+600 | The barrels fire again and again. Shells burst in the night sky.

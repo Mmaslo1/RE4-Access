@@ -1098,6 +1098,7 @@ local SHORTEN = {
     { "%s*Keep holding L, press K%.", "" },
     { "%s*Keep holding L; press K when I say fire%.", "" },
     { "%s*Turned you toward it%.", "" }, { "%s*Turned you to its middle%.", "" }, { "%s*Turned you toward the cart%.", "" },
+    { "Hold W%. When I say", "Keep holding W. When I say" },   -- 12/30 live: at a railing the jump comes only while W is held
     { "%s*Hold W%.", "" },
     { "^Route found, (%d+) meters to a (%a+) on the way%.", "Route %1, %2 on the way." },
     { "^Route found, (%d+) meters, winding%.", "Route %1." },
@@ -2932,7 +2933,7 @@ local function update_reach(pos, now)
     -- Went back up by accident right after climbing down (10/18 barn: holding W
     -- at the ladder foot twice took Leon back up; could not be reproduced)
     if G.last_y and pos.y < G.last_y - 2 then G.down_at, G.down_y = now, pos.y end
-    if G.down_at and now - G.down_at < 12 and pos.y > G.down_y + 2 then
+    if G.down_at and now - G.down_at < 12 and pos.y > G.down_y + 2 and G.chapter() ~= 25300 then
         G.down_at = nil
         say("You went back up the ladder by accident. Press N: I walk you to the top again. Hold F 1 second to climb down, then tap S once before you hold W.", true)
     end
@@ -5028,7 +5029,9 @@ local function aim_lock_frame(now)
         aim.fire_said = true
         -- 12/27 (Discord log): "Something is in the way of the bomb", then "Steady. Fire.", then two misses
         aim.blocked = (e.name == "Tripwire bomb" or e.name == "Bird's nest") and not G.clear_shot({ x = pos.x, y = pos.y + 1.5, z = pos.z }, e.pos)
-        if not aim.blocked then say("Steady. Fire.", true)
+        local corner = not aim.blocked and e.name == "Tripwire bomb" and G.shot_corner(pos, e.pos)
+        if corner then aim.blocked = true log.info("[RE4Access] bomb behind a corner, step " .. corner) say(G.corner_words(corner), true)
+        elseif not aim.blocked then say("Steady. Fire.", true)
         elseif now - (aim.bomb_block_at or -100) > 8 and e.name == "Tripwire bomb" then
             aim.bomb_block_at = now
             say("Don't fire yet, something is in the way of the bomb. Take a few steps and aim again.", true)
@@ -6248,8 +6251,8 @@ local function next_step()
         local hint = G.objective_hint()
         -- 11/28: chapters after 11 (id 24200) are not mapped yet: say so plainly.
         local chn = G.chapter and G.chapter()
-        if not hint and chn and chn > 25200 then
-            say("This chapter is past chapter 14 and is not mapped yet, so I cannot guide you step by step here. Press O for the objective.")
+        if not hint and chn and chn > 25300 then
+            say("This chapter is past chapter 15 and is not mapped yet, so I cannot guide you step by step here. Press O for the objective.")
             return
         end
         say(hint and ("I'm not sure of the exact next spot here. What the walkthrough says: " .. hint)
@@ -6575,6 +6578,39 @@ function G.wall_before(eye, tgt)
     return not (d and d > full - 0.8)
 end
 
+-- 12/30 live (Ch15 road, controller): Leon stood at a wall corner. His own line to the tripwire bomb was free, but the
+-- shot goes where the camera over his right shoulder looks, and that line ended at the corner: "Steady. Fire.", then
+-- "Missed the bomb", 8 times. nil = the camera's line is free, else the way to step: "left", "right" or "".
+function G.shot_corner(pos, tgt, cam)
+    if not cam then
+        pcall(function() cam = sdk.get_primary_camera():call("get_GameObject"):call("get_Transform"):call("get_Position") end)
+    end
+    if not cam then return nil end
+    local dx, dz = tgt.x - cam.x, tgt.z - cam.z
+    local l = math.sqrt(dx * dx + dz * dz)
+    if l < 1 then return nil end
+    -- start beside Leon, not behind him: what lies between the camera and his back is no wall
+    local k = math.max(0, math.min(0.8, ((pos.x - cam.x) * dx + (pos.z - cam.z) * dz) / (l * l)))
+    local e = { x = cam.x + dx * k, y = cam.y + (tgt.y - cam.y) * k, z = cam.z + dz * k }
+    if G.clear_shot(e, tgt) then return nil end
+    local eye = { x = pos.x, y = pos.y + 1.5, z = pos.z }
+    local rx, rz = -dz / l, dx / l      -- to the right of the line of fire
+    for _, m in ipairs({ 0.5, 0.9, 1.3 }) do
+        for _, sd in ipairs({ { -m, "left" }, { m, "right" } }) do
+            local e2 = { x = e.x + rx * sd[1], y = e.y, z = e.z + rz * sd[1] }
+            local y2 = { x = eye.x + rx * sd[1], y = eye.y, z = eye.z + rz * sd[1] }
+            if G.clear_shot(eye, y2) and G.clear_shot(e2, tgt) and G.clear_shot(y2, tgt) then return sd[2] end
+        end
+    end
+    return ""
+end
+function G.corner_words(side)
+    local pad = RE4Access.controls and RE4Access.controls.last_input == "pad"
+    if side == "" then return "Don't fire yet, something is in the way of the bomb. Take a few steps and aim again." end
+    if pad then return "Don't fire yet, a corner is in the way. Let go of LT, push the left stick " .. side .. " for half a second, then aim again." end
+    return side == "left" and "Don't fire yet, a corner is in the way. Let go of L, hold A for half a second, then aim again."
+        or "Don't fire yet, a corner is in the way. Let go of L, hold D for half a second, then aim again."
+end
 function G.clear_shot(eye, tgt)
     local R = RE4Access.route
     if not R then return true end
@@ -7499,6 +7535,16 @@ local function update_walk(now)
                 say(why or "The game is still loading. Let go of W, and wait until I say Leon can move.", true)
             end
         end
+        -- 12/30 live: a key pressed on the loading screen after a death stops its own going on; it then
+        -- waits for Space for ever, and nothing said so
+        G.frz.since = G.frz.since or now
+        if fz ~= G.PLAIN_PAUSE and G.frz.said and G.player_pos() and now - G.frz.since > 14 and now - (G.frz.sp_at or -99) > 10
+            and (RE4Access.is_down(0x57) or RE4Access.is_down(0x4E)) then
+            G.frz.sp_at = now
+            if not (RE4Access.menu and RE4Access.menu.case_open and RE4Access.menu.case_open() or G.look_view()) then
+                say("The loading screen waits for you. " .. (RE4Access.controls and RE4Access.controls.last_input == "pad" and "Press A to go on." or "Press Space to go on."), true)
+            end
+        end
         G.frz.on = true
         return
     elseif G.frz.on then
@@ -8237,6 +8283,7 @@ G.SHUTTER_LOW = 0.46
 local timed = { at = 0, h = nil, scan_at = -10, last = 0, run = false, said_pct = -1, said_at = 0, rate = nil, shutter = nil }
 local function update_timed_shutter(pos, now)
     if now - timed.at < 0.25 then return end
+    if G.chapter() == 25300 then return end   -- its two cranks: ch15.lua
     local dt = now - timed.at
     timed.at = now
     if not timed.h and now - timed.scan_at > 5 then
@@ -10094,7 +10141,7 @@ function G.on_frame()
 end
 
 function G.set_yaw_sign(s) YAW_SIGN = s end
-G.face_point = face_point
+G.face_point = face_point G.player_camera = function() return player_camera() end
 G.scan_things, G.enemies, G.cycle, G.where_am_i = scan_things, enemies, cycle, where_am_i
 G.has_focus, G.relative, G.heading_of = has_focus, relative, heading_of
 function G.get_selected() return selected end

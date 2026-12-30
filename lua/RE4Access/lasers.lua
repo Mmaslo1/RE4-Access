@@ -23,7 +23,8 @@ local function turrets()
             if core then
                 pcall(function()
                     local go = core:call("get_GameObject")
-                    if not go:call("get_Name"):find("gm84_587", 1, true) then return end
+                    local gn = go:call("get_Name")
+                    if not gn:find("gm84_587", 1, true) and not gn:find("レーザータレット", 1, true) then return end   -- 12/30 Ch15: this one has no number
                     local c = go:call("getComponent(System.Type)", t_turret)
                     local p = go:call("get_Transform"):call("get_Position")
                     if c then out[#out + 1] = { go = go, c = c, pos = V(p.x, p.y, p.z), key = string.format("%.0f,%.0f", p.x, p.z) } end

@@ -803,6 +803,53 @@ local function recipe_needs(craft)
     if #out == 0 then return nil end
     return "Needs " .. table.concat(out, "; ") .. ".", #miss > 0 and table.concat(miss, " and ") or nil
 end
+-- 12/30 (user, after Chapter 15): back at the main menu the game shows a "Completed Challenges" page once. Only
+-- "MAIN STORY. I'll Do My Job. confirm Next" was heard: not what the page is, nor why a key is needed.
+-- Texts in layout order: "1,000 CP", "Total CP", the condition, "Completed Challenges", then "500 CP", name, ..., "confirm Next".
+function M.challenge_words(t, pad)
+    local rows, total = {}, nil
+    for i = 1, #t - 1 do
+        if t[i]:match("^%d[%d%.,%s]*%a*$") then
+            if not total then total = t[i] else table.insert(rows, 1, t[i + 1] .. ", " .. t[i]) end
+        end
+    end
+    if #rows == 0 then return nil end
+    return (#rows == 1 and "Challenge completed: " or #rows .. " challenges completed: ") .. table.concat(rows, ". ")
+        .. ". Total " .. total .. ", points for the Extra Content Shop. " .. (pad and "Press A to go on." or "Press Enter to go on.")
+end
+function M.challenge_update(go)
+    local t = {}
+    local function walk(c, d)
+        while c and d < 18 do
+            pcall(function()
+                local tn = c:get_type_definition():get_full_name()
+                if (tn == "via.gui.Text" or tn == "via.gui.MaterialText") and c:call("get_ActualVisible") then
+                    -- the names are message ids (their own text is a Japanese filler), the points are filled-in texts ("{0} CP")
+                    local raw = ""
+                    pcall(function() raw = sdk.find_type_definition("via.gui.message"):get_method("get(System.Guid)"):call(nil, c:call("get_MessageId")) or "" end)
+                    if raw == "" or raw:find("{%d") then raw = c:call("get_Message") or "" end
+                    local w = M.clean(raw)
+                    if w ~= "" then t[#t + 1] = w end
+                end
+            end)
+            walk(c:call("get_Child"), d + 1)
+            c = c:call("get_Next")
+        end
+    end
+    walk(go:call("getComponent(System.Type)", sdk.typeof("via.gui.GUI")):call("get_View"):call("get_Child"), 0)
+    local ct = RE4Access.controls
+    local words = M.challenge_words(t, ct and ct.last_input == "pad")
+    if not words then return false end
+    M.challenge_seen = os.clock()
+    -- the page fades in: speak what is the same for half a second
+    if words ~= M.challenge_text then M.challenge_text, M.challenge_at = words, os.clock() end
+    if M.challenge_said ~= words and os.clock() - M.challenge_at > 0.5 then
+        M.challenge_said = words
+        log.info("[RE4Access] challenge page: " .. table.concat(t, " | "))
+        RE4Access.speak(words, true)
+    end
+    return true
+end
 local t_cmd = sdk.typeof("chainsaw.AcCommandMenuGuiBehavior")
 local t_popup = sdk.typeof("chainsaw.InventoryPopupGuiBehavior")
 local function command_update(go)
@@ -1930,11 +1977,21 @@ local function scan()
         M.shop_nav = nil
         M.shop_beh = nil
     end
+    -- the challenge page has closed: say where the cursor is in the menu behind it
+    if M.challenge_seen and os.clock() - M.challenge_seen > 0.4 then
+        M.challenge_seen, M.challenge_said, M.challenge_text = nil, nil, nil
+        lists_state = {}
+    end
     for _, go in pairs(guis) do
         local gname = ""
         pcall(function() gname = go:call("get_Name") end)
         if READ_ONCE[gname] then pcall(read_once, go, gname, once_now) end
         if gname == "Gui_ui2310" then pcall(read_prompt, go) end
+        if gname == "Gui_ui0211" then
+            local okc, is_c = pcall(M.challenge_update, go)
+            if okc and is_c then goto next_gui end
+            if not okc then log.info("[RE4Access] challenge page error: " .. tostring(is_c)) end
+        end
         if front_keys and gname == "Gui_ui0400" then goto next_gui end
         if gname == "Gui_ui0400" then
             local oko, is_opt = pcall(options_update, go)

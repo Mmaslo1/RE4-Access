@@ -948,7 +948,8 @@ function C.power_words(text, pos)
 end
 function C.words(text)
     -- she was carried off: "Ashley, 35 meters" and "Ashley is free" on the game over screen mean nothing
-    if text:find("carries Ashley away") then C.failed = true return "Ashley was carried off. Mission failed. Press Continue." end
+    -- only this scene's own sentence: "Leon carries Ashley away" in a Ch15 scene became "Mission failed" (user's log 12/30)
+    if text:find("carries Ashley away through a door", 1, true) then C.failed = true return "Ashley was carried off. Mission failed. Press Continue." end
     if C.failed then
         if text:find("^Ashley is free") then C.failed = nil return "" end
         if text:find("^Ashley, %d+ meters") then return "" end

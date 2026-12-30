@@ -4,7 +4,7 @@ A blind accessibility mod for **Resident Evil 4 (2023 remake)**, Steam PC versio
 Made by a totally blind player, built with Claude Code.
 
 ## How to install (the easy way)
-1. Download the installer: [RE4Access_Setup_0.37.5.exe](https://github.com/Mmaslo1/RE4-Access/releases/latest/download/RE4Access_Setup_0.37.5.exe).
+1. Download the installer: [RE4Access_Setup_0.38.0.exe](https://github.com/Mmaslo1/RE4-Access/releases/latest/download/RE4Access_Setup_0.38.0.exe).
    If your browser asks whether to keep the file, choose Keep.
 2. Close the game if it is running. Press Enter on the downloaded file.
 3. If Windows says "Windows protected your PC": press Tab to "More info", Enter, then Tab to "Run anyway", Enter.
@@ -20,11 +20,23 @@ If there is one it says so; press **Shift+F1** to download it. It installs by it
 
 To remove the mod: Windows Settings, Apps, Installed apps, "RE4 Access", Uninstall.
 
-Prefer copying files by hand? Download [RE4Access_Share_0.37.5.zip](https://github.com/Mmaslo1/RE4-Access/releases/latest/download/RE4Access_Share_0.37.5.zip)
+Prefer copying files by hand? Download [RE4Access_Share_0.38.0.zip](https://github.com/Mmaslo1/RE4-Access/releases/latest/download/RE4Access_Share_0.38.0.zip)
 and follow the file "01 START HERE - HOW TO INSTALL.txt" inside it.
 All downloads: the [Releases page](https://github.com/Mmaslo1/RE4-Access/releases).
 
 **Read the [manual](MANUAL.txt)** for all keys and controller buttons.
+
+## New in 0.38.0
+- **Chapter 15 is guided from start to finish.** Press N for the next step. See [CHAPTER15_GUIDE.txt](CHAPTER15_GUIDE.txt).
+- **Mounted gun**: hold the fire key and the mod aims at the anti-aircraft gun for you.
+- **Cranks and closing shutters**: the mod speaks the percent, says when to run and counts the seconds. The second shutter closes more slowly, about 38 seconds instead of 13.
+- **Laser turret near the temple**: the mod tells you when it points away, so that you do not turn it back by mistake.
+- **Audio description** for scenes of Chapter 15.
+- **All chapters, sharp bends**: Leon could be turned back and forth for ever where the path bends sharply. That is fixed.
+- **All chapters, railings**: the mod now says that you have to keep holding W, or the left stick forward, before you can jump over.
+- **All chapters, tripwire bombs**: when a wall corner stops your shot, the mod says so and tells you which way to step. Before, it said "Fire" and you missed again and again.
+- **Loading screen**: after a death it can wait for a key. Press N or W, and the mod tells you which key.
+- **Completed Challenges page** at the main menu: the mod now says what the page is, which challenge you completed, and which key goes on. Before, you only heard "confirm Next".
 
 ## New in 0.37.5
 - **Chapter 7, the big gate at the far end of the hall**: solved. N now leads you to the gate and stays with it until you have tried it. The gate gives no F until all soldiers in the hall are dead. It then stays shut, that is right, and the objective changes. If the objective does not change after the first F, press N and try F again.
