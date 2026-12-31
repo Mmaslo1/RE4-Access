@@ -817,8 +817,43 @@ function M.challenge_words(t, pad)
     return (#rows == 1 and "Challenge completed: " or #rows .. " challenges completed: ") .. table.concat(rows, ". ")
         .. ". Total " .. total .. ", points for the Extra Content Shop. " .. (pad and "Press A to go on." or "Press Enter to go on.")
 end
+-- the names at the very end of the game
+M.CREDITS_WORDS = "The names of the makers roll by, for several minutes. Nothing to press. After them I read your results."
+function M.credits_on() return os.clock() - (M.credits_at or -100) < 1.5 end
+-- 12/31: the Steam window (overlay) lay over the game: every key was dead, and nothing said so
+M.OVERLAY_WORDS = "The Steam window is open over the game, so the game hears no keys. Press Shift and Tab together to close it."
+function M.overlay_step(open, now, key)
+    if open then
+        if not M.ov_since then M.ov_since, M.ov_said = now, nil end
+        -- it can flicker while Steam starts; later again only when the player presses keys of the game
+        if not M.ov_said and now - M.ov_since > 0.7 or M.ov_said and key and now - M.ov_said > 10 then
+            M.ov_said = now
+            return M.OVERLAY_WORDS
+        end
+    elseif M.ov_since then
+        local said = M.ov_said
+        M.ov_since, M.ov_said = nil, nil
+        if said then return "The Steam window is closed. The game hears your keys again." end
+    end
+end
+function M.overlay_watch()
+    local now = os.clock()
+    if now < (M.ov_next or 0) then return end
+    M.ov_next = now + 0.15
+    if M.ov_m == nil then
+        local t = sdk.find_type_definition("via.Steam")
+        M.ov_m = t and t:get_method("get_GameOverlayActivated") or false
+    end
+    if not M.ov_m then return end
+    local ok, open = pcall(function() return M.ov_m:call(nil) end)
+    if not ok then return end
+    local key = false
+    if open == true then for _, vk in ipairs({ 0x57, 0x41, 0x53, 0x44, 0x46, 0x4E, 0x1B, 0x0D }) do key = key or RE4Access.is_down(vk) end end
+    local w = M.overlay_step(open == true, now, key)
+    if w then RE4Access.speak(w, true) end
+end
 function M.challenge_update(go)
-    local t = {}
+    local t, named = {}, {}
     local function walk(c, d)
         while c and d < 18 do
             pcall(function()
@@ -829,7 +864,7 @@ function M.challenge_update(go)
                     pcall(function() raw = sdk.find_type_definition("via.gui.message"):get_method("get(System.Guid)"):call(nil, c:call("get_MessageId")) or "" end)
                     if raw == "" or raw:find("{%d") then raw = c:call("get_Message") or "" end
                     local w = M.clean(raw)
-                    if w ~= "" then t[#t + 1] = w end
+                    if w ~= "" then t[#t + 1] = w named[c:call("get_Name")] = w end
                 end
             end)
             walk(c:call("get_Child"), d + 1)
@@ -839,6 +874,10 @@ function M.challenge_update(go)
     walk(go:call("getComponent(System.Type)", sdk.typeof("via.gui.GUI")):call("get_View"):call("get_Child"), 0)
     local ct = RE4Access.controls
     local words = M.challenge_words(t, ct and ct.last_input == "pad")
+    -- 12/30: "Unlocked Costume", "Pinstripe" after the credits was read as "Pinstripe. confirm Next"
+    if not words and named.m_title and named.m_header then
+        words = named.m_header .. ": " .. named.m_title .. ". " .. (ct and ct.last_input == "pad" and "Press A to go on." or "Press Enter to go on.")
+    end
     if not words then return false end
     M.challenge_seen = os.clock()
     -- the page fades in: speak what is the same for half a second
@@ -1358,7 +1397,7 @@ M.shop_text = shop_text
 -- REPURCHASE). The user heard only prices and stat rows and could not find
 -- healing or a case. The keys that switch tabs are logged (not known yet).
 local TAB_HELP = { [0] = "Weapons, ammo, healing and cases to buy.", [1] = "Upgrade your weapons.",
-    [2] = "Pick an item with W and S. Press D to mark one to sell, A to unmark. Then hold F until it sells.",[3] = "Trade spinels for special items." }
+    [2] = "Pick an item with W and S. D marks one more to sell, A one less; A on an unmarked item marks all of it, D on a fully marked item unmarks it. Then hold F until I say Sold.",[3] = "Trade spinels for special items." }
 local CAT_HELP = { MISC = "healing sprays and other items are usually here", CASES = "bigger attache cases" }
 -- TUNE UP rows (12/22 live-read, the user could not upgrade): the generic reader skipped every
 -- "Lv. 2" row, so only Repair and the locked Exclusive row were heard. Read the shop's own data:
@@ -1436,6 +1475,11 @@ function M.tune_update(nav)
     if nav.tune_seen ~= r.key then nav.tune_seen, nav.tune_same = r.key, 0 return end
     nav.tune_same = nav.tune_same + 1
     if nav.tune_same < 2 then return end
+    -- 12/31 (user): after A or D the rows keep the old weapon's numbers for about 0.15 s: "Killer7 ... now 0.60" was the
+    -- knife's, then the right row cut it off. Wait 0.35 s after the weapon changed and say it once.
+    local wk = r.wi .. r.weapon
+    if nav.tune_wk ~= wk then nav.tune_wk, nav.tune_wk_at = wk, os.clock() end
+    if os.clock() - nav.tune_wk_at < 0.35 then return end
     if nav.tune_said ~= r.key then
         local s = ""
         if nav.tune_weapon ~= r.wi .. r.weapon then
@@ -1548,8 +1592,8 @@ function M.shop_nav_update()
     if tab == 2 then
         local sl = root:get_field("<SellRootGui>k__BackingField"):get_field("<SellListGui>k__BackingField")
         local total = sl:get_field("<CurrTotalPrice>k__BackingField")
-        if nav.sell_total and total ~= nav.sell_total and total >= 0 then
-            RE4Access.speak(total > 0 and ("Marked to sell, total " .. commas(total) .. " pesetas. Hold F to sell.") or "Nothing marked to sell.", true)
+        if nav.sell_total and total ~= nav.sell_total and total >= 0 and not (total == 0 and nav.paid_at and os.clock() - nav.paid_at < 1.5) then
+            RE4Access.speak(total > 0 and ("Marked to sell, total " .. commas(total) .. " pesetas. Now hold F until I say Sold. Going left or right again can unmark it.") or "Nothing marked to sell. It was unmarked.", true)
             log.info(string.format("[RE4Access] shop sell total %s -> %s keys %s", tostring(nav.sell_total), tostring(total), keys_down()))
         end
         nav.sell_total = total
@@ -1777,11 +1821,23 @@ local function scan()
     for _, go in pairs(guis) do pcall(function() if go:call("get_Name") == "Gui_ui0610" then M.load_list_at = os.clock() end end) end
     if plain and os.clock() - (M.load_list_at or -100) < 8 then plain = false end
     if plain and os.clock() - (M.chapter_at or -100) < 25 and RE4Access.game.state_text ~= "Cutscene" then plain = false end
+    -- 12/31: the names after the last scene (Gui_ui5110) run in the same state: no pause, nothing to press
+    for _, go in pairs(guis) do pcall(function() if go:call("get_Name") == "Gui_ui5110" then M.credits_at = os.clock() end end) end
+    if M.credits_on() then
+        plain = false
+        if not M.credits_said then
+            M.credits_said = true
+            RE4Access.speak(M.CREDITS_WORDS, false)
+        end
+    elseif M.credits_said and os.clock() - (M.credits_at or -100) > 60 then M.credits_said = nil end
+    M.overlay_watch()
+    if plain then M.plain_since = M.plain_since or os.clock() else M.plain_since = nil end
     if plain then if new_step then M.plain_n = (M.plain_n or 0) + 1 end else
         if M.plain_said then RE4Access.speak("Going on.", true) end
         M.plain_n, M.plain_said = 0, nil
     end
-    if M.plain_n == 6 and not M.plain_said then M.plain_said = true
+    -- 12/31: between two scenes this state lasts a moment only ("Paused", "Going on" at the end of the game)
+    if M.plain_n >= 6 and os.clock() - (M.plain_since or os.clock()) > 0.6 and not M.plain_said then M.plain_said = true
         local c, sc = RE4Access.controls, RE4Access.game and RE4Access.game.state_text == "Cutscene"
         local pad = c and c.last_input == "pad" and not (RE4Access.lang and RE4Access.lang.loaded)
         RE4Access.speak("Paused. Press Escape to go on." .. (sc and (pad and " The Y button skips the scene." or " Tab skips the scene.") or ""), true)
@@ -2113,6 +2169,8 @@ local function scan()
                         else
                             M.row_wait = nil
                         end
+                        -- 12/31: right after a sale the list is empty: "Empty row" cut off "Sold. You have ..."
+                        if text == "Empty row" and M.shop_nav and M.shop_nav.paid_at and os.clock() - M.shop_nav.paid_at < 4 then goto next_list end
                         -- the empty twin of the list being read
                         if text == "Empty row" and M.said and M.said.list ~= laddr and os.clock() - M.said.at < 0.5 then goto next_list end
                     end

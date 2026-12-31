@@ -1,5 +1,5 @@
 RE4 ACCESS MANUAL
-Version 0.38.0. A blind accessibility mod for Resident Evil 4, the 2023 remake, on Steam.
+Version 0.39.0. A blind accessibility mod for Resident Evil 4, the 2023 remake, on Steam.
 
 Move through this file with your screen reader's find command. The parts are:
 PART 1: INSTALLING AND UPDATING
@@ -244,6 +244,7 @@ Buzz: you were grabbed, are burning, or are caught in a bear trap.
 Two bell notes, high then low: you reached a spot where F is needed. Let go of W and listen.
 Click: you lost health. Off until you turn it on with F7.
 Two short metal snaps: a bear trap is in your way. The mod also says how far away it is.
+Four quick rising notes: a low ledge or barrier ahead. Hold Shift and W: Leon has to run over it.
 Short rising ding: you can press F now. Off until you turn it on: mod menu, Settings, "F sound" ("A sound" with a controller).
   While it is on, the two bell notes come before every F spot on a route, not only in the story.
 
@@ -293,6 +294,7 @@ PART 11: ITEMS, SHOP AND DOCUMENTS
 - Shop: Q and E change the tab. Hold F for 1 or 2 seconds to buy. A quick tap does nothing.
 - Tune Up: W and S choose the upgrade, A and D the weapon. Hold F to upgrade.
 - Documents are read in full when you open them.
+  To close one, press Enter until the last page, then Escape.
 - Options: Q and E change the tab, W and S move, A and D change a value.
 - End of a chapter: Enter is next chapter, Tab is chapter results.
 - The first scene of the game and the cutscenes in Chapters 10 to 15 have audio description. It speaks by itself.

@@ -44,6 +44,29 @@ local function picture(l, ring, b)
     if l.words and l.words[ring] and idx == correct then return l.words[ring] end
     return "picture " .. (idx + 1) .. " of " .. #tostring(b:get_field("_String"))
 end
+-- 12/31: he turned the rings for three minutes, "picture 4 of 6" does not say how far it is. Which key counts up is
+-- learned from the first turn (D.up = the key that raises the number).
+D.up = D.up or "W"
+local function hint(l, ring, b)
+    local idx, correct, n = b:get_field("_Index"), b:get_field("_Correct"), #tostring(b:get_field("_String"))
+    if not (l.words and l.words[ring]) then return "" end
+    if idx == correct then return ", right" end
+    local up = (correct - idx) % n
+    local key, k = D.up, up
+    if up > n - up then key, k = D.up == "W" and "S" or "W", n - up end
+    return ". For " .. l.words[ring] .. " tap " .. key .. " " .. (k == 1 and "once" or k == 2 and "twice" or k .. " times")
+end
+function D.status()
+    if not cur then return nil end
+    local bl = cur.dl:get_field("_Blocks"):get_elements()
+    for i, b in ipairs(bl) do
+        if b:get_field("_Index") ~= b:get_field("_Correct") then
+            local ring = cur.dl:get_field("_CurDigit") + 1
+            return "Ring " .. i .. " is not right yet" .. (cur.words and (ring == i and hint(cur, i, b) or ". Tap " .. (i > ring and "D" or "A") .. " to go to it") or "") .. "."
+        end
+    end
+    return "All rings are right. Press F to open it."
+end
 
 local function rings_text(l, blocks)
     local parts = {}
@@ -68,11 +91,15 @@ re.on_frame(function()
                     if b:get_field("_Index") ~= b:get_field("_Correct") then open = false end
                 end
             end)
-            if open then say("Dial lock opened.", true) end
+            if open then
+                pcall(function() RE4Access.route.stop(true) RE4Access.game.want_clear() end)
+                say("Dial lock opened. Press N for what is inside.", true)
+            end
         end
         cur, prev = nil, nil
         return
     end
+    RE4Access.dial_at = os.clock()
     pcall(function()
         local blocks = active.dl:get_field("_Blocks"):get_elements()
         local ring = active.dl:get_field("_CurDigit") + 1
@@ -85,12 +112,20 @@ re.on_frame(function()
             cur = active
             cur.addr = addr
             say("Dial lock, " .. #blocks .. " rings. A and D pick a ring, W and S turn it. Make the rings say crop, pig, baby, then press F. Now: " .. rings_text(active, blocks)
-                .. ". Ring " .. ring .. " selected.", true)
+                .. ". Ring " .. ring .. " selected" .. hint(active, ring, blocks[ring]) .. ".", true)
         elseif prev then
             if ring ~= prev.ring then
-                say("Ring " .. ring .. ": " .. picture(active, ring, blocks[ring]), true)
+                say("Ring " .. ring .. ": " .. picture(active, ring, blocks[ring]) .. hint(active, ring, blocks[ring]) .. ".", true)
             elseif idx[ring] ~= prev.idx[ring] then
-                say(picture(active, ring, blocks[ring]), true)
+                local n = #tostring(blocks[ring]:get_field("_String"))
+                local w, sd = RE4Access.is_down(0x57), RE4Access.is_down(0x53)
+                if w ~= sd then
+                    local up = (idx[ring] - prev.idx[ring]) % n
+                    if up == 1 then D.up = w and "W" or "S" elseif up == n - 1 then D.up = w and "S" or "W" end
+                end
+                local all = true
+                for _, b in ipairs(blocks) do if b:get_field("_Index") ~= b:get_field("_Correct") then all = false end end
+                say(picture(active, ring, blocks[ring]) .. (all and ". All rings are right. Press F to open it." or hint(active, ring, blocks[ring]) .. "."), true)
             end
         end
         prev = { ring = ring, idx = idx }

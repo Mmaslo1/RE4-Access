@@ -4,7 +4,7 @@ A blind accessibility mod for **Resident Evil 4 (2023 remake)**, Steam PC versio
 Made by a totally blind player, built with Claude Code.
 
 ## How to install (the easy way)
-1. Download the installer: [RE4Access_Setup_0.38.0.exe](https://github.com/Mmaslo1/RE4-Access/releases/latest/download/RE4Access_Setup_0.38.0.exe).
+1. Download the installer: [RE4Access_Setup_0.39.0.exe](https://github.com/Mmaslo1/RE4-Access/releases/latest/download/RE4Access_Setup_0.39.0.exe).
    If your browser asks whether to keep the file, choose Keep.
 2. Close the game if it is running. Press Enter on the downloaded file.
 3. If Windows says "Windows protected your PC": press Tab to "More info", Enter, then Tab to "Run anyway", Enter.
@@ -20,11 +20,25 @@ If there is one it says so; press **Shift+F1** to download it. It installs by it
 
 To remove the mod: Windows Settings, Apps, Installed apps, "RE4 Access", Uninstall.
 
-Prefer copying files by hand? Download [RE4Access_Share_0.38.0.zip](https://github.com/Mmaslo1/RE4-Access/releases/latest/download/RE4Access_Share_0.38.0.zip)
+Prefer copying files by hand? Download [RE4Access_Share_0.39.0.zip](https://github.com/Mmaslo1/RE4-Access/releases/latest/download/RE4Access_Share_0.39.0.zip)
 and follow the file "01 START HERE - HOW TO INSTALL.txt" inside it.
 All downloads: the [Releases page](https://github.com/Mmaslo1/RE4-Access/releases).
 
 **Read the [manual](MANUAL.txt)** for all keys and controller buttons.
+
+## New in 0.39.0
+- **Chapter 16 is guided from start to finish**: both fights with Saddler, the escape with the time left, the water scooter and the results pages. Press N for the next step. See [CHAPTER16_GUIDE.txt](https://github.com/Mmaslo1/RE4-Access/blob/main/CHAPTER16_GUIDE.txt).
+- **Audio description** for 9 scenes of Chapter 16.
+- **Chapter 2, Hexagonal Emblem**: the mod tells you when you have it, what to press at the stand, how far the crank is, and when the iron bars are open. N then leads to the back door of the Village Chief's house.
+- **Chapter 2, inside the Village Chief's house**: N leads through it step by step: closet lock, Crystal Marble, crystal ball, Insignia Key. At the lock, the mod says which key to tap and how often.
+- **All chapters, bear traps**: the route goes around them with more room.
+- **All chapters, low ledges and barriers**: Leon gets over some of them only when he runs. The mod now says so before you get there, with four quick rising notes.
+- **All chapters, low passages**: if the game ignores the crouch key, the mod tells you to press it again.
+- **Lids**: the mod says "Hold F" where a tap is not enough, and "Picked up" only when you really have the item.
+- **Documents**: the mod says how to close one: Enter until the last page, then Escape.
+- **Shop**: "Sold" is no longer cut off, and Tune Up says the right numbers when you change the weapon.
+- **Steam window over the game**: the mod says when it is open and how to close it.
+- **Number keys 1 to 4** name the right weapons.
 
 ## New in 0.38.0
 - **Chapter 15 is guided from start to finish.** Press N for the next step. See [CHAPTER15_GUIDE.txt](CHAPTER15_GUIDE.txt).

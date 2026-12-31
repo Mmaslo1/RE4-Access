@@ -999,6 +999,10 @@ function C.pad_words(text)
         { "Dodge: A or D%f[%W]", "Dodge: stick left or right" }, { "Dodge: A%f[%W]", "Dodge: stick left" }, { "Dodge: D%f[%W]", "Dodge: stick right" }, { "Dodge: W%f[%W]", "Dodge: stick forward" },
         { "wrong way, A%f[%W]", "wrong way, stick left" }, { "wrong way, D%f[%W]", "wrong way, stick right" },
         { "press the key I name", "do what I name" },
+        -- 12/31: already the controller's A, was said as "the left stick left"
+        { "([Pp]ress) A to go on", "%1 \1A\2 to go on" },
+        -- the Steam window: keyboard keys, Tab is no controller button here
+        { "Shift and Tab together", "\1Shift and Tab\2 together on the keyboard" },
         { "Shift and A or D%f[%A]", "the left stick left or right, clicked in" }, { "Shift and W%f[%A]", "the left stick forward, clicked in" },
     }) do text = text:gsub(r[1], r[2]) end
     text = " " .. text

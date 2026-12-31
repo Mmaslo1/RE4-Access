@@ -75,12 +75,98 @@ local function tidy(t)
     return res
 end
 
+-- 12/30: the page after the credits of the last chapter (Gui_ui5021) was silent. The rank is only a
+-- picture there; its panel c_rank is in a state with the name of the rank ("B", "A", "S+").
+local function rank_of(go)
+    local found
+    local function walk(c, d)
+        while c and d < 10 and not found do
+            pcall(function() if c:call("get_Name") == "c_rank" then found = c:call("get_PlayState") end end)
+            local ch; pcall(function() ch = c:call("get_Child") end)
+            if ch then walk(ch, d + 1) end
+            local nx; pcall(function() nx = c:call("get_Next") end)
+            c = nx
+        end
+    end
+    pcall(function() walk(go:call("getComponent(System.Type)", sdk.typeof("via.gui.GUI")):call("get_View"), 0) end)
+    return found
+end
+-- 33:47:54 -> 33 hours 47 minutes
+local function spoken_time(t)
+    local h, m = t:match("(%d+):(%d%d):%d%d")
+    if not h then return t end
+    h, m = tonumber(h), tonumber(m)
+    return (h > 0 and h .. (h == 1 and " hour " or " hours ") or "") .. m .. (m == 1 and " minute" or " minutes")
+end
+function E.final_words(t, rank, pad)
+    local r = tidy(t)
+    for i = #r, 1, -1 do
+        r[i] = r[i]:gsub("%s*RESULTS$", ""):gsub("%d+:%d%d:%d%d", spoken_time)
+        if r[i] == "" then table.remove(r, i) end
+    end
+    -- the layout lists them from the bottom up
+    local out = {}
+    for i = #r, 1, -1 do out[#out + 1] = r[i] end
+    if rank and rank ~= "" and rank ~= "DEFAULT" then table.insert(out, 1, "Rank " .. rank:gsub("%+", " plus")) end
+    return "The game is finished. Results: " .. table.concat(out, ". ") .. ". " .. (pad
+        and "Press A to go on. Y shows the results of every chapter." or "Press Enter to go on. Tab shows the results of every chapter.")
+end
+function E.chapter_words(t, pad)
+    local title, body = "", {}
+    for _, x in ipairs(tidy(t)) do
+        if x:find("RESULTS", 1, true) then title = x:lower():gsub("^%l", string.upper) else body[#body + 1] = (x:gsub("%d+:%d%d:%d%d", spoken_time)) end
+    end
+    local out = {}
+    for i = #body, 1, -1 do out[#out + 1] = body[i] end
+    return title .. ". " .. table.concat(out, ". ") .. ".", pad and "Left and right change the chapter. B goes back." or "Left and Right arrow change the chapter. Escape goes back."
+end
+local F = { }
+E.F = F
+-- true while one of the final pages is up
+local function final_pages(guis, now)
+    if not guis.Gui_ui5021 then
+        if F.on and now - (F.at or 0) > 2 then F.on, F.said, F.chap, F.hint = nil, nil, nil, nil end
+        return F.on
+    end
+    F.on, F.at = true, now
+    local pad = RE4Access.controls and RE4Access.controls.last_input == "pad"
+    if guis.Gui_ui0211 then F.wait = now + 0.8 return true end      -- challenges and unlocked things lie on top: menu.lua reads them
+    if now < (F.wait or 0) then return true end
+    local five = guis.Gui_ui5011
+    if five then
+        local t = texts_of(five)
+        local text, hint = E.chapter_words(t, pad)
+        if text ~= F.chap_new then F.chap_new = text return true end   -- the same twice: finished changing
+        if text ~= F.chap and #t > 4 then
+            F.chap = text
+            say(text .. (F.hint and "" or " " .. hint), true)
+            F.hint = true
+        end
+        return true
+    end
+    if F.chap then F.chap, F.chap_new, F.hint, F.said = nil, nil, nil, nil end
+    if not F.said then
+        local t = texts_of(guis.Gui_ui5021)
+        local rank = rank_of(guis.Gui_ui5021)
+        F.since = F.since or now
+        if #t >= 8 and ((rank and rank ~= "" and rank ~= "DEFAULT") or now - F.since > 6) then
+            F.said, F.since = true, nil
+            log.info("[RE4Access] final results: " .. table.concat(t, " | ") .. " rank " .. tostring(rank))
+            say(E.final_words(t, rank, pad), true)
+        end
+    end
+    return true
+end
+
 re.on_frame(function()
     local now = os.clock()
     if now < check_at then return end
     check_at = now + 0.4
     local guis = drawn
     drawn = {}
+    local okf, fin = pcall(final_pages, guis, now)
+    if not okf and now - (F.err or -60) > 30 then F.err = now log.info("[RE4Access] final results error: " .. tostring(fin)) end
+    if okf and fin then return end
     pcall(function()
         local at_end = guis.Gui_ui5010 ~= nil
         -- the next chapter loads after this screen: that is no pause (menu.lua "Paused")

@@ -470,3 +470,124 @@
 231 | It fires at the helicopter. The helicopter swerves away.
 353 | A man in a camouflage vest stands at its controls.
 600 | The barrels fire again and again. Shells burst in the night sky.
+
+[1_20117] Chapter 16: through the lookout glass
+260 | Far away on a steel tower Ada hangs in chains, her arms tied above her head.
+
+[1_10071] Chapter 16: Saddler
+360 | Ashley stays behind. The lift takes Leon down alone.
+800 | Below: a building yard at night, steel towers and walkways. High on one tower hangs Ada.
+940 | Leon runs out of the lift, gun in hand.
+1180 | He walks alone across the wide steel platform.
+1390 | Ada lies on a walkway above him, not moving.
+1610 | Something flies at Leon. Through its eyes he is a small green figure.
+1832 | Giant insects attack him from two sides.
+2090 | One pins him down. Behind it stands Saddler with his staff.
+2330 | Saddler stretches out his hand. Thick tentacles shoot out of it and wrap around Leon.
+2531 | Saddler pulls him close and grins.
+2760 | On the tower, Ada moves.
+2867 | She swings down from the tower.
+3094 | She lands beside Leon. The tentacles have let go of him.
+3432 | Side by side they fire at Saddler.
+3546 | Saddler sinks to his knees, his robe full of bloody holes.
+3664 | He lifts his head. His skin is grey and cracked.
+3970 | Leon and Ada keep their guns on him.
+5080 | Saddler's back bursts open. Long black legs, like a spider's, unfold and lift him off the ground.
+5265 | A sharp claw stabs into the steel floor.
+5770 | He towers over them, as high as a house. In his wide open mouth sits a huge orange eye. More eyes glow on his legs.
+6055 | He strikes. Leon jumps aside and falls to the platform below.
+6170 | Leon gets up. The monster crawls toward him.
+
+[1_10139] Chapter 16: Saddler changes again
+49 | Leon stands at the edge of the platform and looks down. Sparks drift through the air.
+264 | The steel breaks away under him. He falls.
+377 | He catches a beam with one hand and hangs there.
+500 | Below him giant tentacles crawl over the wreckage.
+890 | Leon pulls himself up.
+1057 | He runs down a tilting beam and jumps.
+1393 | He lands on the lowest platform, tentacles all around him.
+1740 | A mountain of black flesh rises in front of him. High in its middle glows a huge orange eye.
+
+[1_10158] Chapter 16: the end of Saddler
+5 | The rocket hits the eye. A gigantic explosion.
+245 | A burning tentacle crashes down beside Leon.
+400 | Saddler's head shoots out of the smoke on a long neck, the eye in its mouth. Leon grabs the broken staff.
+700 | He rams it into the eye.
+917 | Yellow slime sprays out.
+1135 | The head throws itself back and the tentacles go limp.
+1470 | Leon is thrown off and falls.
+1795 | He lies on his back on the platform.
+2011 | The dark mass sinks down all around him.
+2343 | It gets dark.
+
+[1_10073] Chapter 16: Ada says goodbye
+377 | Leon sits up, exhausted.
+499 | He reaches for something beside him: Luis's container with the amber.
+621 | Ada is faster. She takes it and points her gun at him.
+1390 | A helicopter rises behind the platform.
+1559 | Ada walks to it. Leon does not stop her.
+1927 | She stops and looks back over her shoulder.
+2420 | For a moment they look at each other.
+2700 | She turns away.
+2888 | She climbs in and holds on to the frame of the door.
+3122 | The helicopter lifts off. Fires break out on the towers behind Leon.
+3850 | In Leon's hand lies a key Ada has given him. A little yellow bear hangs on it.
+4030 | The helicopter turns away. Ada, with headphones on, looks down at him.
+4400 | Leon watches her go.
+4640 | Ashley comes running across the platform. Behind her everything burns.
+5301 | Both run into the lift.
+5414 | Leon presses the switch. The lift goes down.
+
+[1_10074] Chapter 16: the water scooter
+10 | Leon sits on a water scooter. Ashley climbs on behind him.
+359 | The headlight comes on.
+478 | They race off through a long tunnel.
+
+[1_10075] The ending
+60 | The scooter shoots out of the cave onto the open sea.
+306 | It slows down. Behind them the whole island burns.
+940 | They look back.
+1008 | On the island a huge tank bursts.
+1129 | One explosion after another tears the rocks apart.
+1547 | Ashley stretches out her hand in wonder.
+2003 | The sun is rising over the sea.
+2238 | Ashley closes her eyes for a moment and leans on Leon.
+2801 | She looks at him.
+3471 | She smiles.
+3825 | Leon smiles too.
+4049 | He turns to the front and takes the handles.
+4281 | The scooter jumps forward, water sprays up.
+4503 | They ride away over the red sea, into the sunrise, smaller and smaller.
+5851 | Darkness.
+
+[1_10076] After the credits: Ada
+156 | Sunrise, seen through the open door of a flying helicopter.
+269 | A hand in a black glove holds up the glass container with the amber.
+606 | Ada lays it in a black case and closes it.
+722 | She puts on headphones with a microphone.
+954 | The sun shines into the cockpit.
+1120 | A dark room far away. A man sits in front of glowing blue screens.
+1412 | Ada looks thoughtful.
+2250 | The man in the dark room: blond, black shirt, black gloves. He raises a finger.
+2600 | He wears dark glasses. It is Albert Wesker.
+3338 | Ada's face hardens.
+3564 | She takes off the headphones and goes forward to the cockpit.
+3793 | She holds her gun to the pilot's head.
+4142 | The helicopter swings round.
+4254 | Ada looks out.
+4367 | Outside, something small falls through the sky, burning, with a trail of smoke.
+4705 | Ada watches it calmly.
+4930 | The helicopter flies off into the sunrise.
+
+[1_10069] Chapter 16: Leon wakes up
+21 | Darkness. A round operating lamp slowly comes into view above.
+354 | Ashley bends over Leon and beams with relief.
+480 | She throws her arms around him. He lies on the chair in Luis's laboratory.
+760 | He gently pats her back.
+800 | Ashley stands up. Leon sits up and checks his gun.
+1605 | Leon looks through Luis's things.
+1800 | On the desk between old computers lies a crumpled sheet of paper.
+2070 | Ashley picks it up.
+2440 | It is a plan drawn by hand, with a way out circled in red.
+2720 | Leon looks up.
+3040 | He almost smiles. Ashley smiles back and goes ahead.

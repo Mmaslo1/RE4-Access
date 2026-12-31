@@ -1182,6 +1182,10 @@ function G.bare_words(text)
     return table.concat(out, " ")
 end
 function G.shorten(text)
+    if type(text) == "string" and RE4Access.hex and RE4Access.hex.words then
+        local okw, w = pcall(RE4Access.hex.words, text)
+        if okw and w then text = w end
+    end
     if type(text) ~= "string" then return text end
     local now = os.clock()
     local ok, fighting = pcall(G.in_fight)
@@ -2438,6 +2442,10 @@ function G.on_arrived()
         if not ok then log.info("[RE4Access] follow error: " .. tostring(err)) end
         return
     end
+    -- 12/31: at a stand, crank or lever the words were just "Press F ...": "Press N" right after them led in a circle
+    if selected and selected.latch and selected.after then return end
+    local fs = RE4Access.route and RE4Access.route.f_stop_at
+    if fs and os.clock() - fs < 0.3 then return end   -- "Wait for F ready, then press F" was just said
     say("Press N for the next step.", false)
 end
 
@@ -2803,7 +2811,10 @@ local function update_reach(pos, now)
                     G.trap_early[t.key] = now
                     RE4Access.sound("trap")   -- 12/27 (Discord): the words alone were missed in a fight
                     -- 12/29 live: the route passes beside it, but a sprint shoots past the bend and into the next trap
-                    say(string.format("Bear trap in your way, %d meters.", math.floor(along + 0.5)) .. (sp > 3.5 and RE4Access.route and RE4Access.route.active() and " Slow down: let go of everything, then hold W again." or ""), true)
+                    local led = RE4Access.route and RE4Access.route.active() and RE4Access.is_down(0x57)
+                    -- 12/31: "in your way" sounded like a call to stop, while the route already went round it
+                    say(string.format(led and "Bear trap ahead, %d meters. My route goes round it." or "Bear trap in your way, %d meters.", math.floor(along + 0.5))
+                        .. (led and (sp > 3.5 and " Slow down: let go of everything, then hold W again." or " Keep holding W.") or ""), true)
                     break
                 end
             end
@@ -2861,27 +2872,18 @@ local function update_reach(pos, now)
                     end
                 end
                 if along > -0.2 and along < (pair and 0.9 or 2.2) and math.abs(lat) < (pair and 0.4 or 0.75) and now - (G.guard_at or -10) > 0.5 then
-                    G.guard_at, G.guard_until = now, now + 1.0
-                    local side = lat > 0 and -1 or 1     -- trap on the right -> pass it on the left
-                    -- Pass 1.3 m away, or closer (0.95 m) when a wall leaves no room
-                    -- (10/12 PM: steered into the lane wall, "Blocked" 5 times).
-                    local off = 1.3
-                    local R = RE4Access.route
-                    local room = false
-                    for _, o in ipairs({ 1.3, 0.95 }) do
-                        off = o
-                        local px, pz = t.pos.x + rx * side * (o + 0.3), t.pos.z + rz * side * (o + 0.3)
-                        local okc, hit = pcall(R.cast, pos.x, pos.y + 0.5, pos.z, px, pos.y + 0.5, pz)
-                        if not (okc and hit) then room = true break end
+                    G.guard_at, G.guard_until = now, now + 0.6
+                    -- 12/31 live: it swapped sides 1.4 m before the trap and turned Leon into it. Now: the smallest
+                    -- turn whose straight line passes every live trap, with no wall on it.
+                    local all = {}
+                    for _, o in ipairs(scan_things(pos, 5)) do
+                        if o.name == "Bear trap" and G.trap_live(o.go) and math.abs(o.pos.y - pos.y) < 1.5 then all[#all + 1] = o.pos end
                     end
-                    -- 12/26 Ch14 cells passage: a wall on that side, "steered you around it" and Leon was caught
-                    if not room then
-                        side = -side
-                        local px, pz = t.pos.x + rx * side * 1.25, t.pos.z + rz * side * 1.25
-                        local okc, hit = pcall(R.cast, pos.x, pos.y + 0.5, pos.z, px, pos.y + 0.5, pz)
-                        room = not (okc and hit)
-                    end
-                    if not room then
+                    local want = G.trap_heading(pos, f, all, function(x, z)
+                        local okc, hit = pcall(RE4Access.route.cast, pos.x, pos.y + 0.5, pos.z, x, pos.y + 0.5, z)
+                        return okc and hit ~= nil
+                    end)
+                    if not want then
                         G.guard_until = now
                         if now - (G.trap_noroom or -10) > 2.5 then
                             G.trap_noroom = now
@@ -2889,18 +2891,7 @@ local function update_reach(pos, now)
                         end
                         break
                     end
-                    local ax, az = t.pos.x + rx * side * off + hx * 0.3, t.pos.z + rz * side * off + hz * 0.3
-                    -- 12/29 live, two traps 2 m apart before the factory shutter: steered round the first one,
-                    -- into the second. Then go for the middle between them.
-                    for _, o in ipairs(scan_things(pos, 5)) do
-                        if o.name == "Bear trap" and o.key ~= t.key and G.trap_live(o.go) and math.abs(o.pos.y - pos.y) < 1.5
-                            and math.sqrt((o.pos.x - ax) ^ 2 + (o.pos.z - az) ^ 2) < 1.3 then
-                            ax, az = (t.pos.x + o.pos.x) / 2, (t.pos.z + o.pos.z) / 2
-                            G.guard_until = now + 0.3   -- the route takes over again at once: a full second is 3 m
-                            break
-                        end
-                    end
-                    face_point({ x = ax, y = pos.y, z = az }, true, true)
+                    face_point({ x = pos.x + math.sin(math.rad(want)) * 3, y = pos.y, z = pos.z + math.cos(math.rad(want)) * 3 }, true, true)
                     local k = "trap" .. tostring(t.key)
                     if not laser_said[k] then
                         laser_said[k] = { at = now }
@@ -2972,6 +2963,9 @@ local function update_reach(pos, now)
         local st = reach[t.key] or {}
         reach[t.key] = st
         st.item = t.item and t.name or nil
+        st.at = t.item and t.pos or nil
+        if t.item and (t.inside or t.hold) then st.shut = true end
+        if t.item and t.id and st.id ~= t.id then st.id, st.had = t.id, G.has_item(t.id) end
         if t.item and st.was_inside and not t.inside then st.said = false end
         st.was_inside = t.inside
         st.dist = t.dist
@@ -3173,7 +3167,7 @@ local function update_reach(pos, now)
     if G.after_death_at then jumped = true end
     G.reach_last_pos = { x = pos.x, z = pos.z }
     if jumped then
-        for key in pairs(reach) do if not seen[key] then reach[key] = nil end end
+        for key, st in pairs(reach) do if not seen[key] and not (st.shut and st.id and not st.had and G.has_item(st.id) and not G.is_dead and not G.after_death_at) then reach[key] = nil end end
     end
     local all_items
     for key, st in pairs(reach) do
@@ -3184,12 +3178,31 @@ local function update_reach(pos, now)
                 st.gone_at = st.gone_at or now
                 if now - st.gone_at < 2 then goto keep_reach end
             end
+            -- 12/31 live: opening the lid gives the Insignia Key under it a new number. The old one was "gone":
+            -- "Picked up", and it still lay there. Wait a second, then look for the same thing at the same place.
+            local got = st.id and not st.had and G.has_item(st.id)   -- it is in the case now: say so at once
+            if got and G.said_got ~= st.id and st.dist and st.dist < 2 and st.shut then
+                G.said_got, G.picked_at = st.id, now
+                say("Picked up " .. (st.item:gsub(", in a .*$", "")), false)
+                if RE4Access.hex and RE4Access.hex.taken then RE4Access.hex.taken((st.item:gsub(", in a .*$", ""))) end
+                reach[key] = nil
+                goto keep_reach
+            end
+            if st.item and st.shut and not jumped then
+                st.gone_at = st.gone_at or now
+                if now - st.gone_at < 1 then goto keep_reach end
+                local there = false
+                for _, t in ipairs(items(pos, 6)) do
+                    if t.name:gsub(", in a .*$", "") == st.item:gsub(", in a .*$", "") and st.at and (t.pos.x - st.at.x) ^ 2 + (t.pos.z - st.at.z) ^ 2 < 1 then there = true end
+                end
+                if there then reach[key] = nil goto keep_reach end
+            end
             if st.item and st.dist and st.dist < 2 then
                 if not all_items then
                     all_items = {}
                     for _, t in ipairs(items(pos, 100000)) do all_items[t.key] = true end
                 end
-                if not all_items[key] and not (st.item == "Wrench" and not G.has_item(119219200)) then say("Picked up " .. st.item, false) G.picked_at = os.clock() G.item_taken(key) end
+                if not all_items[key] and not (st.item == "Wrench" and not G.has_item(119219200)) then say("Picked up " .. st.item, false) G.picked_at = os.clock() if RE4Access.hex and RE4Access.hex.taken then RE4Access.hex.taken(st.item) end G.item_taken(key) end
             end
             reach[key] = nil
         elseif st.gone_at then
@@ -3648,6 +3661,7 @@ local function update_combat(now)
                 say("Caught in a bear trap! Tap F fast to break free, then walk on.", true)
             elseif not caught and combat.trap_caught then
                 say("Out of the trap.", true)
+                G.free_at = os.clock()
             end
             combat.trap_caught = caught
         end)
@@ -3694,7 +3708,7 @@ local function update_combat(now)
                 local live = G.trap_live(t.go)
                 combat.bombs = combat.bombs or {}
                 if combat.bombs[t.key] == true and not live and t.dist > 3.5 then
-                    say("Tripwire bomb destroyed.", true)
+                    say("Tripwire bomb destroyed. Press N for the way on.", true)
                     combat.traps_seen[t.key] = true   -- not "A tripwire bomb exploded" on the next hit (10/12 PM)
                 end
                 combat.bombs[t.key] = live
@@ -3725,6 +3739,19 @@ local function update_combat(now)
         combat.nest_shot = nil
         local down = G.nest_down(b.key)
         if down == true then
+            -- 12/30 Ch16: with a route on, Backslash faced the route, not the fallen item. The item is picked now, the route ends.
+            pcall(function()
+                local me = G.player_pos()
+                local best
+                for _, t in ipairs(items(me, 15) or {}) do
+                    local e = math.sqrt((t.pos.x - b.pos.x) ^ 2 + (t.pos.z - b.pos.z) ^ 2)
+                    if e < 2.5 and t.pos.y < b.pos.y - 1 and t.go ~= b.go and (not best or e < best.e) then best = { e = e, t = t } end
+                end
+                selected = best and best.t or { name = "the fallen item", key = "nest_drop", pos = { x = b.pos.x, y = me.y, z = b.pos.z }, dist = 0 }
+                G.hand_pick = selected.key
+                G.leave_route()
+                log.info("[RE4Access] nest item: " .. tostring(selected.name))
+            end)
             say("Hit! The nest fell. The item dropped to the ground. Press Backslash to walk to it, then press F.", true)
         elseif down == false then
             local pos = G.player_pos()
@@ -4305,6 +4332,11 @@ local function pick_aim_target(pos)
     -- Lit dynamite comes first: shoot it before he throws it.
     local okd, dyn = pcall(G.lit_dynamite, pos, 25)
     if okd and dyn and dyn[1] then return dyn[1] end
+    -- 12/30 Ch16: Saddler's open eyes, later the big eye in the middle of him
+    if RE4Access.ch16 and RE4Access.ch16.aim_target then
+        local oks, sd = pcall(RE4Access.ch16.aim_target, pos)
+        if oks and sd then return sd end
+    end
     -- Ashley carried off: L aims at her carrier, unless another enemy is right on Leon.
     local carrier = G.ashley_carrier(pos)
     if carrier and carrier.dist <= AIM_RANGE then
@@ -4852,7 +4884,9 @@ local function aim_lock_frame(now)
         if not aim.hand and key ~= aim.said then
             aim.said = key
             if aim.target then
-                if aim.target.fixed then
+                if aim.target.say then
+                    if now - (aim.own_said or -10) > 1.5 then aim.own_said = now say(aim.target.say, true) end
+                elseif aim.target.fixed then
                     local what = aim.target.name == "Oil drum" and ("the oil drum" .. (aim.target.why or "")) or aim.target.name == "Tripwire bomb" and "the tripwire bomb" or aim.target.name == "Bird's nest" and "the bird's nest" or aim.target.name == "Stick" and "the stick holding the well lid open" or aim.target.name == "Counterweight" and "the counterweight" or aim.target.name == "Lantern" and "the lantern over the well" or aim.target.name == "Bear trap" and "the bear trap" or tostring(aim.target.name):find(" gong$") and ("the " .. aim.target.name) or aim.target.name == "Breakable crate" and "the crate" or aim.target.crow and "the crow" or "the padlock"
                     local tip = (aim.target.crow or selected and selected.shoot_spot) and "" or aim.target.dist < 3 and " Step back a few steps first, it aims better from 3 to 6 meters." or ""
                     if aim.target.name == "Tripwire bomb" and aim.target.dist < 4 and not (selected and selected.shoot_spot) then tip = " Too close: back off first, the blast hurts." end
@@ -4918,6 +4952,10 @@ local function aim_lock_frame(now)
     local e = aim.target
     if not e then return end
     if e.crow then e.pos = G.crow_point(e.go) or e.pos aim.crow_go = e.go end
+    if e.track then   -- 12/30 Ch16: an eye that moves with the monster
+        local q = e.track()
+        if q then e.pos = { x = q.x, y = q.y - AIM_HEIGHT, z = q.z } end
+    end
     -- Follow the enemy as it moves (positions are re-read from the live context).
     local tx, ty, tz = e.pos.x, e.pos.y + (e.fixed and 0 or AIM_HEIGHT), e.pos.z
     pcall(function()
@@ -5153,12 +5191,21 @@ local function knife_face()
     end
 end
 
+function G.is_drop(p, foes)
+    for _, f in ipairs(foes) do if (f.x - p.x) ^ 2 + (f.z - p.z) ^ 2 < 9 and math.abs(f.y - p.y) < 2.5 then return true end end
+    return false
+end
 -- New pickups appearing near you (enemies drop ammo, money, herbs).
 local drops = { known = nil, last = 0 }
 local function update_drops(pos, now)
     if now - drops.last < 0.5 then return end
     drops.last = now
-    local list = items(pos, 15)
+    -- 12/31 live: things inside the Chief's house were called "Dropped", ten in a row, as soon as they were 15 m
+    -- away. Now a thing counts as dropped only where an enemy stood in the last 6 s.
+    drops.foes = drops.foes or {}
+    for i = #drops.foes, 1, -1 do if now - drops.foes[i].t > 6 then table.remove(drops.foes, i) end end
+    for _, e in ipairs(enemies(pos, 45)) do drops.foes[#drops.foes + 1] = { x = e.pos.x, y = e.pos.y, z = e.pos.z, t = now } end
+    local list = items(pos, 45)
     if not drops.known then
         drops.known = {}
         for _, t in ipairs(items(pos, 100000)) do drops.known[t.key] = true end
@@ -5166,10 +5213,13 @@ local function update_drops(pos, now)
     end
     for _, t in ipairs(list) do
         if not drops.known[t.key] then
-            drops.known[t.key] = true
-            if not t.name:find(", in a ") then   -- 12/26 (Discord): 10 to 15 m away was swallowed for good
+            drops.known[t.key] = G.is_drop(t.pos, drops.foes) and t.dist > 15 and "far" or true
+            if t.dist <= 15 and G.is_drop(t.pos, drops.foes) and not t.name:find(", in a ") then   -- 12/26 (Discord): 10 to 15 m away was swallowed for good
                 say("Dropped: " .. t.name .. ", " .. describe_position(t.pos, pos, G.facing()), false)
             end
+        elseif drops.known[t.key] == "far" and t.dist <= 15 then
+            drops.known[t.key] = true
+            say("Dropped: " .. t.name .. ", " .. describe_position(t.pos, pos, G.facing()), false)
         end
     end
 end
@@ -5465,6 +5515,10 @@ function G.slot_need(go)
 end
 
 local function puzzle_step(pos)
+    if RE4Access.hex and RE4Access.hex.house_step then
+        local okh, hs = pcall(RE4Access.hex.house_step, pos)
+        if okh and hs then return hs elseif not okh then log.info("[RE4Access] house step error: " .. tostring(hs)) end
+    end
     -- dial locks and crystal balls (guide.lua, 10/17)
     local okg, gs = pcall(function() return RE4Access.guide and RE4Access.guide.step(pos) end)
     if okg and gs then return gs end
@@ -5801,6 +5855,13 @@ end
 
 G.hex_detour = hex_detour
 local function next_step()
+    if G.doc_reading() and G.frozen() ~= 0 then say("The document is still open. Press Enter until the last page. Then press Escape to close it.", true) return end   -- 12/31: N was silent here, and Escape does nothing before the last page
+    if RE4Access.ball_done_at and os.clock() - RE4Access.ball_done_at < 15 and (RE4Access.in_puzzle or G.frozen() ~= 0) then say("The ball is done. Wait until I say you have control, then press N.", true) return end
+    if RE4Access.in_puzzle then say("You are turning the crystal ball. Press Backslash, and I turn it to the right spot for you.", true) return end
+    if RE4Access.dial_at and os.clock() - RE4Access.dial_at < 0.5 and RE4Access.dial and RE4Access.dial.status then
+        local okd, w = pcall(RE4Access.dial.status)   -- 12/31: N in the lock repeated the whole tip and started a route, ten times
+        if okd and w then say(w, true) return end
+    end
     local pos = G.player_pos()
     if not pos then return end
     -- Timed shutter open: N (and question mark) lead to the shutter, nothing
@@ -6153,6 +6214,14 @@ local function next_step()
     if hx then follow.on = false say(hx, true) return end
     local okh, hd = pcall(hex_detour, pos)
     if not okh then log.info("[RE4Access] hex detour error: " .. tostring(hd)) end
+    if okh and hd and hd.name == "Crank stand" and RE4Access.hex and RE4Access.hex.stand_step then
+        local oks, st = pcall(RE4Access.hex.stand_step, pos)
+        if oks and st then hd = st end
+    end
+    if not (okh and hd) and RE4Access.hex and RE4Access.hex.chief_step then
+        local okc, cs = pcall(RE4Access.hex.chief_step, pos)
+        if okc and cs then okh, hd = true, cs elseif not okc then log.info("[RE4Access] chief step error: " .. tostring(cs)) end
+    end
     if okh and hd then
         follow.on = false
         if hd.hint then say(hd.hint, true) return end
@@ -6251,8 +6320,8 @@ local function next_step()
         local hint = G.objective_hint()
         -- 11/28: chapters after 11 (id 24200) are not mapped yet: say so plainly.
         local chn = G.chapter and G.chapter()
-        if not hint and chn and chn > 25300 then
-            say("This chapter is past chapter 15 and is not mapped yet, so I cannot guide you step by step here. Press O for the objective.")
+        if not hint and chn and chn > 25400 then
+            say("This part is not mapped yet, so I cannot guide you step by step here. Press O for the objective.")
             return
         end
         say(hint and ("I'm not sure of the exact next spot here. What the walkthrough says: " .. hint)
@@ -6489,6 +6558,26 @@ function G.gimmick_near(pos, word, range)
 end
 
 -- Bear traps near a position, so routes keep away from them.
+-- heading (degrees) for the next 2.5 m that stays clear of all bear traps, nearest to where he looks; nil = none
+function G.trap_heading(pos, f, traps, wall)
+    for _, keep in ipairs({ 1.15, 0.95, 0.8 }) do
+        for step = 0, 11 do
+            for _, sgn in ipairs(step == 0 and { 1 } or { 1, -1 }) do
+                local h = math.rad(f + sgn * step * 10)
+                local hx, hz, fine = math.sin(h), math.cos(h), true
+                for _, t in ipairs(traps) do
+                    local dx, dz = t.x - pos.x, t.z - pos.z
+                    local along = math.max(0, math.min(2.5, dx * hx + dz * hz))
+                    local d = math.sqrt((dx - hx * along) ^ 2 + (dz - hz * along) ^ 2)
+                    -- already closer than that: only away from it
+                    if d < keep and not (along == 0 and dx * hx + dz * hz <= 0) then fine = false break end
+                end
+                if fine and not wall(pos.x + hx * 1.8, pos.z + hz * 1.8) then return (f + sgn * step * 10) % 360 end
+            end
+        end
+    end
+    return nil
+end
 function G.trap_positions(pos)
     local out = {}
     for _, t in ipairs(scan_things(pos, 150)) do
@@ -7483,7 +7572,9 @@ local function update_state(now)
             announced_cam = nil
         elseif text then
             G.state_text = text == "You have control" and "In control" or text
-            say(text, false)
+            if text == "You have control" then G.free_at = now end
+            -- 12/31: "Picked up Hexagonal Emblem" was drowned by "You have control" 0.2 s later
+            if text ~= "You have control" or now - (G.picked_at or -100) > 2 then say(text, false) end
             if text == "Cutscene" then
                 local pos = G.player_pos()
                 if pos then pcall(mark_story_near, pos, 12) end
@@ -7518,6 +7609,8 @@ local function update_walk(now)
     local fz = G.frozen()
     if fz ~= 0 then
         walk.anchor, walk.still_since, walk.blocked_said = nil, nil, false
+        -- 12/31 live: turning the crystal ball or a lock with W is no loading screen (it said so every 10 s)
+        if RE4Access.in_puzzle or RE4Access.dial_at and now - RE4Access.dial_at < 1 then G.frz.w, G.frz.since = nil, nil return end
         -- 12/28 live: W taps through the case added up to "held", and the long full-case text came again
         if not RE4Access.is_down(0x57) then G.frz.w = nil end
         -- 12/29 live: "Press F to close it" was cut off by "The game is still loading, wait": wait for ever
@@ -7545,10 +7638,17 @@ local function update_walk(now)
                 say("The loading screen waits for you. " .. (RE4Access.controls and RE4Access.controls.last_input == "pad" and "Press A to go on." or "Press Space to go on."), true)
             end
         end
-        G.frz.on = true
+        G.frz.on, G.frz.free = true, nil
         return
     elseif G.frz.on then
-        if G.frz.said then say("Leon can move now.", true) end
+        -- 12/31: said between the last scene and the credits: the pause ends there for a moment.
+        -- Now only when Leon stays free for half a second, and never when a scene or the credits follow.
+        if G.frz.said then
+            if RE4Access.menu and RE4Access.menu.credits_on and RE4Access.menu.credits_on() then G.frz = {} return end
+            G.frz.free = G.frz.free or now
+            if now - G.frz.free < 0.5 then return end
+            if G.state_text == "In control" then say("Leon can move now.", true) end
+        end
         G.frz = {}
     end
     if RE4Access.menu and RE4Access.menu.item_picture then
@@ -7585,7 +7685,7 @@ local function update_walk(now)
                     acting = pc:call("get_IsRestrictionWalk") or pc:call("get_IsRestrictionAll")
                 end)
                 if G.doc_reading() then
-                    say("The document is still open. Press Escape to close it, then walk.")
+                    say("The document is still open. Press Enter until the last page. Then press Escape to close it.")
                 elseif acting then
                     say("Leon is busy with an action or an item screen. Press Escape to cancel it, then walk.")
                 elseif R and R.active() then
@@ -7863,12 +7963,13 @@ local function same_thing(ogo, w)
     local okp, p = pcall(function() return ogo:call("get_Transform"):call("get_Position") end)
     return okp and p and w.pos and ((p.x - w.pos.x) ^ 2 + (p.y - w.pos.y) ^ 2 + (p.z - w.pos.z) ^ 2) < 0.35 ^ 2 or false
 end
+function G.want_clear() want, prompt.owed = nil, nil end
 function G.want_f(t)
     if not t or not t.pos or t.vault then return end   -- vault: a climb or jump, no F object
     local wp = t.face or t.pos
     -- 12/30 (forum): "Wait for F ready" was said and then nothing. The mod now owes it, see G.owed_tick.
     prompt.owed = { go = t.go, pos = { x = wp.x, y = wp.y, z = wp.z }, name = (tostring(t.name or "it"):gsub("^Path point, ", ""):gsub(", in a %a+$", "")),
-        from = os.clock(), until_t = os.clock() + 60 }
+        from = os.clock(), until_t = os.clock() + 60, y0 = (G.player_pos() or wp).y }
     if G.spoken then return end   -- spoken directions: the mod never turns the camera, so no search
     want = { go = t.go, pos = { x = wp.x, y = wp.y, z = wp.z }, name = (tostring(t.name or "it"):gsub("^Path point, ", ""):gsub(", in a %a+$", "")),
         check_at = os.clock() + 0.6, until_t = os.clock() + 12, searched = false }
@@ -7963,6 +8064,8 @@ function G.look_view(tick)
         return "Your key items are open. Move to the one that says can be used here, press Enter, then press Enter again on Use."
     end
     if RE4Access.hex and RE4Access.hex.hint and RE4Access.hex.hint() then return nil end
+    if G.doc_reading() then return not tick and "A document is open. Press Enter until the last page. Then press Escape to close it." or nil end
+    if tick and RE4Access.dial_at and os.clock() - RE4Access.dial_at < 3 then return nil end   -- the dial lock speaks for itself
     local p = G.player_pos()
     if p and math.abs(p.x - 0.05) < 2 and math.abs(p.z - 191.9) < 2 and p.y < 1 then
         return "You look through a grating into a locked room: your knife and your handgun lie on a table there. Nothing to do here. Press Escape, then press N for the way on."
@@ -7984,7 +8087,7 @@ function G.owed_tick(now, on)
     local o = prompt.owed
     if not o then return end
     local p = G.player_pos()
-    if now > o.until_t or not p or (p.x - o.pos.x) ^ 2 + (p.z - o.pos.z) ^ 2 > 3.5 ^ 2 or math.abs(p.y - o.pos.y) > 3
+    if now > o.until_t or not p or (p.x - o.pos.x) ^ 2 + (p.z - o.pos.z) ^ 2 > 3.5 ^ 2 or math.abs(p.y - o.pos.y) > 3 or math.abs(p.y - (o.y0 or p.y)) > 1.5   -- 12/30 Ch16: up the ladder, "F ready: the ladder" sent him down again
         or G.in_chase or G.in_boss then prompt.owed = nil return end
     if G.state_text ~= "In control" then return end
     if on and RE4Access.is_down(0x46) or o.told and not on then prompt.owed = nil return end
@@ -8047,7 +8150,7 @@ local function update_prompt(now)
                 G.near_told = selected.key
                 if d > 1.2 and not on then
                     if RE4Access.fsound and RE4Access.fsound.on then RE4Access.sound("stopf") end
-                    say("Slow down, let go of W. F spot " .. math.max(1, math.floor(d + 0.5)) .. " meters ahead.", true)
+                    say("Slow down, no running. F spot " .. math.max(1, math.floor(d + 0.5)) .. " meters ahead. Walk on until I say F ready.", true)
                     log.info(string.format("[RE4Access] F spot near warning (facing) %.1f m: %s", d, tostring(selected.name)))
                 end
             end
@@ -8675,6 +8778,8 @@ end
 -- square the Town Hall door takes the Insignia Key; the trail led elsewhere).
 function G.keyhole_step(pos)
     local best
+    -- 12/31: at the Chief's house N led to the front gate; its Insignia Key was still upstairs
+    if G.chapter() == 21200 and not G.has_item(119204800) then return nil end
     for _, t in ipairs(scan_things(pos, 120)) do
         if t.name == "Key Hole" and (not best or t.dist < best.dist) and not G.town_hall_too_early(t.go) then
             local okd, done = pcall(function() return t.go:call("getComponent(System.Type)", sdk.typeof("chainsaw.GimmickCore")):call("get_Context"):call("hasDoneForMap") end)
@@ -10087,7 +10192,8 @@ function G.on_frame()
         -- one pressed() call: a second one never sees the press (10/20: Backslash
         -- dead on land after the boat branch was added)
         local bs = pressed(VK.BACKSLASH)
-        if bs and G.in_boat then G.boat_toggle_drive()
+        if bs and RE4Access.scooter and RE4Access.scooter.riding() then RE4Access.scooter.toggle()
+        elseif bs and G.in_boat then G.boat_toggle_drive()
         elseif bs and not RE4Access.in_puzzle then if G.case_open() then elseif shift then toggle_route() else face_selected() end end
         if pressed(VK.QUOTE) then enemy_report() end
         if pressed(VK.SEMICOLON) then switch_category(shift and -1 or 1) end

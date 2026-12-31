@@ -98,6 +98,9 @@ function U.step(pos)
     local best
     for _, t in ipairs(G.scan_things(pos, 40)) do
         local tip = tip_for(t)
+        -- 12/31: from the yard N named the lock inside the locked house
+        local H = RE4Access.hex
+        if tip and H and H.inside_house and G.chapter and G.chapter() == 21200 and H.inside_house(t.pos) and not H.inside_house(pos) then tip = nil end
         if tip and tip ~= "crystal_need" and tip ~= "attic_lever" and (not best or t.dist < best.dist) then
             best = { name = t.name == "Locker" and "Dial lock on the closet" or "Crystal ball puzzle", pos = t.pos, dist = t.dist, key = t.key, go = t.go, tip = TIPS[tip] }
         end

@@ -206,7 +206,7 @@ re.on_frame(function()
             if t >= 1 then
                 guide.auto = nil
                 log.info("[RE4Access] crystal auto-turn done")
-                say("Done. Lined up.", true)
+                RE4Access.ball_done_at = os.clock() say("Done. Lined up. The door beside you opens. When I say you have control, press N.", true)
                 guide.lined = true
             end
             prev_q, guide.last_q = nil, nil

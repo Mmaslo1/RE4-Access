@@ -139,6 +139,7 @@ local function scene_started(s)
 end
 local function scene_ended(why)
     pcall(fs.write, "REAccess_scene_now.txt", "0")
+    if S then A.ended, A.ended_at = S.key, os.clock() end
     if S then rec_line(string.format("SCENE END %s (%s) after %.1f s", S.key, why, os.clock() - S.start)) end
     S = nil
     rec_flush()

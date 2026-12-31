@@ -43,6 +43,7 @@ end
 -- line is protected for a few seconds so the next ordinary line can't cut it
 -- off (danger lines and fights still cut in: RE4Access.lua protected_now).
 local function arrive_f(text)
+    R.f_stop_at = os.clock()
     -- (with the F sound on, the bells came 3.5 m before and the ding says when F works)
     if R.story and RE4Access.sound and not (RE4Access.fsound and RE4Access.fsound.on) then RE4Access.sound("stopf") end
     say(text, true)
@@ -648,7 +649,7 @@ local function follow(pos, now)
         if past and dist2d(pos, a.exit) < 1.6 and math.abs(pos.y - a.exit.y) < 1.2 then
             local goal, name, old = route.goal, route.name, route
             route = nil
-            say("Through. On to " .. name, false)
+            say("Through. On to " .. name .. ". Hold W.", false)
             if nav_route({ x = pos.x, y = pos.y, z = pos.z }, goal, name, true) then R.keep(old) return end
             start_search({ x = pos.x, y = pos.y, z = pos.z }, goal, name)
             R.keep(old)
@@ -767,7 +768,7 @@ local function follow(pos, now)
             if not route.near_warned and d < 3.5 and d > 1.2 and math.abs((pts[#pts].y or pos.y) - pos.y) < 2.5 then
                 route.near_warned = true
                 if RE4Access.sound then RE4Access.sound("stopf") end
-                say("Slow down, let go of W. F spot " .. math.max(1, math.floor(d + 0.5)) .. " meters ahead.", true)
+                say("Slow down, no running. F spot " .. math.max(1, math.floor(d + 0.5)) .. " meters ahead. Hold W until I say stop.", true)
                 RE4Access.protect_until = os.clock() + 2.5
                 log.info(string.format("[RE4Access] F spot near warning %.1f m: %s", d, nm))
             end
@@ -878,8 +879,10 @@ local function follow(pos, now)
         elseif route_face then
             pcall(RE4Access.game.face_item, route_face)
             arrive_f("Stop here, let go of W. " .. (tostring(name):gsub("^%l", string.upper)) .. " is in front of you. " .. (route_after or "Wait for F ready, then press F."))
-            pcall(RE4Access.game.expect_prompt)
-            pcall(RE4Access.game.want_f, { pos = route_face, name = name })
+            if not tostring(route_after):find("^Hold W and walk into it") then   -- a door he pushes open needs no F
+                pcall(RE4Access.game.expect_prompt)
+                pcall(RE4Access.game.want_f, { pos = route_face, name = name })
+            end
         elseif route_crate then
             pcall(RE4Access.game.face_item, route_crate.item)
             arrive_f("Stop here, let go of W. The crate is in front of you. " .. route_crate.tail)
@@ -940,13 +943,14 @@ local function follow(pos, now)
     R.note_leg(route, pts, pos, ti, ci)
     if RE4Access.game.spoken then
         if now - last_face > 0.3 then last_face = now RE4Access.game.guide_to(pts[ti], now) end
-    elseif now - last_face > 0.25 and not (RE4Access.game.aim_held and RE4Access.game.aim_held())
+    elseif now - last_face > (pts[ti].trap and 0.1 or 0.25) and not (RE4Access.game.aim_held and RE4Access.game.aim_held())
         and not (RE4Access.game.guard_until and now < RE4Access.game.guard_until) then
         last_face = now
         local f = RE4Access.game.facing()
-        local want = (math.deg(math.atan(pts[ti].x - pos.x, pts[ti].z - pos.z)) + 360) % 360
-        if not f or math.abs((want - f + 540) % 360 - 180) > 8 then
-            RE4Access.game.face_point(pts[ti], true)
+        local aim = R.line_aim(pts, ti, pos)
+        local want = (math.deg(math.atan(aim.x - pos.x, aim.z - pos.z)) + 360) % 360
+        if not f or math.abs((want - f + 540) % 360 - 180) > (pts[ti].trap and 3 or 8) then
+            RE4Access.game.face_point(aim, true)
         end
     end
     -- Tripwire laser across the route ahead: warn once at about 8 m.
@@ -959,6 +963,16 @@ local function follow(pos, now)
                 lz.said = true
                 say(string.format("Stop! Tripwire bomb across the path, %d meters ahead. Shoot it first: hold L, press K. Stay back at least 4 meters.", math.floor(d + 0.5)), true)
             end
+        end
+    end
+    -- 12/31 Ch16 ruin (the user stood there 40 s): Leon doesn't walk off a 1 m ledge, he has to run. Say it before.
+    do
+        local lg, d = R.ledge_ahead(route, pts, pos, ci, 4)
+        if lg and not lg.said then
+            lg.said = true
+            if RE4Access.sound then RE4Access.sound("run") end   -- four rising notes: run here
+            say((lg.bar and "Low barrier " or "Low ledge ") .. (d > 1.5 and string.format("%d meters ahead", math.floor(d + 0.5)) or "in front of you") .. ". Hold Shift and W: Leon has to run " .. (lg.bar and "over" or "off") .. " it.", true)
+            log.info(string.format("[RE4Access] low ledge at (%.1f,%.1f,%.1f), %.1f m ahead", lg.x, lg.y, lg.z, d))
         end
     end
     -- Low passages: "press E to crouch" before, "press E to stand" after.
@@ -977,6 +991,26 @@ local function follow(pos, now)
             say("Through. Press E to stand up.", true)
         end
     end
+    -- 12/30 Ch16 fallen column, keyboard and controller: right after Leon pushed against it the game often ignores the
+    -- first press. Then came "Blocked" and "Stuck. Route off". Now: no Blocked before a low passage, and "press again".
+    if crouch_ahead and route.crouch_said then
+        local now, up = os.clock(), not RE4Access.game.crouched()
+        local key = RE4Access.is_down(0x45)
+        if key and not route.crouch_key and up then route.crouch_try = now end
+        route.crouch_key = key
+        if not up then route.crouch_try, route.crouch_wait = nil, nil
+        else
+            R.no_block_until = now + 1
+            route.crouch_wait = route.crouch_wait or now
+            if route.crouch_try and now - route.crouch_try > 1 then
+                route.crouch_try, route.crouch_wait = nil, now
+                say("Not crouched. Let go of W and press E again.", true)
+            elseif now - route.crouch_wait > 7 then
+                route.crouch_wait = now
+                say("Low passage. Let go of W, press E to crouch, then hold W.", true)
+            end
+        end
+    else route.crouch_try, route.crouch_wait = nil, nil end
     -- Turn-by-turn (10/13, user): "Straight 12 meters, then turn left" whenever
     -- the next turn or door changes. Spoken mode only; Period asks any time.
     local m = R.next_mark(pos)
@@ -2086,12 +2120,163 @@ local function seg_closest(a, b, c)
     local t = l2 > 0 and math.max(0, math.min(1, ((c.x - a.x) * dx + (c.z - a.z) * dz) / l2)) or 0
     return { x = a.x + dx * t, y = a.y + (b.y - a.y) * t, z = a.z + dz * t }, t
 end
+-- 12/31 live, Ch2 factory yard: caught twice with nobody around. The side points below failed at a wall and the
+-- leg stayed 1 m beside the trap, or the points wove through three traps. Now first: a small search over the ground
+-- round the traps (0.4 m cells) that keeps 1.2 m off every live trap, 1.0 or 0.8 m where the lane is narrow.
+R.tg = { ground = {}, edge = {} }
+function R.trap_grid(pts, traps)
+    if #traps == 0 or #pts < 2 then return nil end
+    local C, tg = 0.4, R.tg
+    if (tg.n or 0) > 30000 then R.tg = { ground = {}, edge = {} } tg = R.tg end
+    local near = {}
+    for i = 2, #pts do
+        for _, tp in ipairs(traps) do
+            if math.abs(tp.y - pts[i].y) < 2 and dist2d(seg_closest(pts[i - 1], pts[i], tp), tp) < 1.7 then near[i] = true end
+        end
+    end
+    if not next(near) then return pts end
+    local function tdist(x, z, y)
+        local b = 99
+        for _, tp in ipairs(traps) do if math.abs(tp.y - y) < 2 then b = math.min(b, math.sqrt((x - tp.x) ^ 2 + (z - tp.z) ^ 2)) end end
+        return b
+    end
+    local function ground(ix, iz, y)
+        local k = ix .. ":" .. iz .. ":" .. math.floor(y * 2 + 0.5)
+        local g = tg.ground[k]
+        if g == nil then
+            local ok, h = pcall(R.cast, ix * C, y + 1.2, iz * C, ix * C, y - 1.2, iz * C)
+            g = ok and h and h.y or false
+            tg.ground[k], tg.n = g, (tg.n or 0) + 1
+        end
+        return g
+    end
+    local function wall(a, b)
+        local k = a.k .. "|" .. b.k
+        local w = tg.edge[k]
+        if w == nil then
+            local ok, v = pcall(wall_between, a.x, a.y, a.z, b.x, b.y, b.z)
+            w = not ok or v or false
+            tg.edge[k], tg.n = w, (tg.n or 0) + 1
+        end
+        return w
+    end
+    local function patch(i0, i1, hard)
+        local s0, g0 = pts[i0], pts[i1]
+        local ds, dg = tdist(s0.x, s0.z, s0.y), tdist(g0.x, g0.z, g0.y)
+        local function off_path(x, z)
+            local b = 99
+            for i = i0 + 1, i1 do b = math.min(b, dist2d(seg_closest(pts[i - 1], pts[i], { x = x, z = z }), { x = x, z = z })) end
+            return b
+        end
+        local function allowed(x, z, y)
+            local d = tdist(x, z, y)
+            if d >= hard then return true, d end
+            -- the start or the goal itself lies beside a trap: only there, and never closer than it is
+            if ds < hard and math.sqrt((x - s0.x) ^ 2 + (z - s0.z) ^ 2) < 1.6 and d >= ds - 0.05 then return true, d end
+            if dg < hard and math.sqrt((x - g0.x) ^ 2 + (z - g0.z) ^ 2) < 1.6 and d >= dg - 0.05 then return true, d end
+            return false, d
+        end
+        local nodes, open, n = {}, {}, 0
+        local function node(ix, iz, y)
+            local k = ix .. "," .. iz
+            if not nodes[k] then nodes[k] = { k = k, ix = ix, iz = iz, x = ix * C, y = y, z = iz * C, g = math.huge } end
+            return nodes[k]
+        end
+        local st = { k = "s" .. i0 .. "@" .. string.format("%.2f,%.2f", s0.x, s0.z), x = s0.x, y = s0.y, z = s0.z, g = 0, ix = math.floor(s0.x / C + 0.5), iz = math.floor(s0.z / C + 0.5) }
+        st.f = dist2d(s0, g0)
+        open[1] = st
+        while #open > 0 and n < 1500 do
+            n = n + 1
+            local bi = 1
+            for i = 2, #open do if open[i].f < open[bi].f then bi = i end end
+            local c = table.remove(open, bi)
+            if not c.done then
+                c.done = true
+                if dist2d(c, g0) < 0.6 and math.abs(c.y - g0.y) < 1 then
+                    local way = {}
+                    while c do table.insert(way, 1, { x = c.x, y = c.y, z = c.z, trap = true }) c = c.from end
+                    way[#way + 1] = g0
+                    -- straighten: as far as the leg keeps its distance and meets no wall
+                    local out, i = { way[1] }, 1
+                    while i < #way do
+                        local j = i + 1
+                        for t = #way, i + 2, -1 do
+                            local a, b, fine = way[i], way[t], dist2d(way[i], way[t]) < 6
+                            for _, tp in ipairs(traps) do
+                                if fine and math.abs(tp.y - a.y) < 2 and dist2d(seg_closest(a, b, tp), tp) < hard - 0.02 then fine = false end
+                            end
+                            for m = i + 1, t - 1 do
+                                if not fine then break end
+                                local q = seg_closest(a, b, way[m])
+                                if math.abs(q.y - way[m].y) > 0.4 then fine = false end
+                            end
+                            if fine then
+                                local okw, w = pcall(wall_between, a.x, a.y, a.z, b.x, b.y, b.z)
+                                if okw and not w then j = t break end
+                            end
+                        end
+                        out[#out + 1] = way[j]
+                        i = j
+                    end
+                    return out
+                end
+                for dx = -1, 1 do for dz = -1, 1 do if dx ~= 0 or dz ~= 0 then
+                    local ix, iz = c.ix + dx, c.iz + dz
+                    local x, z = ix * C, iz * C
+                    local okd, d = allowed(x, z, c.y)
+                    local op = okd and off_path(x, z)
+                    if okd and op < 5 then
+                        local y = ground(ix, iz, c.y)
+                        if y and math.abs(y - c.y) < 0.45 then
+                            local q = node(ix, iz, y)
+                            local cost = c.g + dist2d(c, q) * (1 + math.max(0, 1.7 - d) * 1.5 + op * 0.3)
+                            if not q.done and cost < q.g - 0.001 and not wall(c, q) then
+                                q.g, q.f, q.from = cost, cost + dist2d(q, g0), c
+                                open[#open + 1] = q
+                            end
+                        end
+                    end
+                end end end
+            end
+        end
+        return nil
+    end
+    local out, i, worst = { pts[1] }, 2, 9
+    while i <= #pts do
+        if not near[i] then
+            out[#out + 1] = pts[i]
+            i = i + 1
+        else
+            local last = i
+            for k = i, math.min(#pts, i + 40) do if near[k] and k - last <= 3 then last = k end end
+            local i0, i1, back, on = i - 1, last, 0, 0
+            while i0 > 1 and #out > 1 and tdist(pts[i0].x, pts[i0].z, pts[i0].y) < 2.5 and back < 3 and out[#out] == pts[i0] do
+                back = back + dist2d(pts[i0], pts[i0 - 1])
+                table.remove(out)
+                i0 = i0 - 1
+            end
+            while i1 < #pts and not near[i1 + 1] and tdist(pts[i1].x, pts[i1].z, pts[i1].y) < 2 and on < 3 do on = on + dist2d(pts[i1], pts[i1 + 1]) i1 = i1 + 1 end
+            local part
+            for _, h in ipairs({ 1.6, 1.2, 1.0, 0.8 }) do part = patch(i0, i1, h) if part then worst = math.min(worst, h) break end end
+            if not part then return nil end
+            if #out == 0 or out[#out] ~= pts[i0] then out[#out + 1] = pts[i0] end
+            for k = 2, #part do out[#out + 1] = part[k] end
+            i = i1 + 1
+        end
+    end
+    return out, worst
+end
 local function avoid_traps(pts)
     local G = RE4Access.game
     local okt, traps = pcall(G.trap_positions, pts[1])
     if not okt then traps = {} end
     -- A side point is usable when there is ground at about the same height and no
     -- wall between it and where we come from.
+    local t0 = os.clock()
+    local okq, grid, kept = pcall(R.trap_grid, pts, traps)
+    if not okq then log.info("[RE4Access] trap grid error: " .. tostring(grid)) grid = nil end
+    if #traps > 0 and grid ~= pts and log then log.info(string.format("[RE4Access] trap grid: %s, %.0f ms", grid and ("keeps " .. tostring(kept) .. " m, " .. #grid .. " points") or "no way", (os.clock() - t0) * 1000)) end
+    if grid then pts, traps = grid, {} end
     local function usable(from, q)
         local okg, hit = pcall(R.cast, q.x, from.y + 1.5, q.z, q.x, from.y - 2, q.z)
         if not (okg and hit) or math.abs(hit.y - from.y) > 0.7 then return false end
@@ -2217,6 +2402,33 @@ local function avoid_traps(pts)
     return out, lasers
 end
 R.avoid_traps = avoid_traps
+-- the points up to 10 m before the first laser, or nil when it is less than 20 m away
+function R.cut_before_laser(pts, lasers)
+    local first = math.huge
+    for _, l in ipairs(lasers) do first = math.min(first, l.idx) end
+    local a, b, bm = pts[first - 1], pts[first], nil
+    if not a or not b then return nil end
+    for _, l in ipairs(lasers) do if l.idx == first then bm = l.bomb end end
+    local dx, dz, ex, ez = b.x - a.x, b.z - a.z, bm.b.x - bm.a.x, bm.b.z - bm.a.z
+    local den = dx * ez - dz * ex
+    local t = math.abs(den) > 1e-6 and math.max(0, math.min(1, ((bm.a.x - a.x) * ez - (bm.a.z - a.z) * ex) / den)) or 0
+    local len = dist2d(a, b) * t
+    for i = 2, first - 1 do len = len + dist2d(pts[i], pts[i - 1]) end
+    if len < 20 then return nil end
+    local out, left = { pts[1] }, len - 10
+    for i = 2, first do
+        local p, q = pts[i - 1], pts[i]
+        local d = dist2d(p, q)
+        if d >= left then
+            local k = d > 0 and left / d or 0
+            out[#out + 1] = { x = p.x + (q.x - p.x) * k, y = p.y + (q.y - p.y) * k, z = p.z + (q.z - p.z) * k, trap = q.trap }
+            return out
+        end
+        left = left - d
+        out[#out + 1] = q
+    end
+    return out
+end
 
 function R.nav_beside(from, goal)
     local best, bt, bq
@@ -2414,6 +2626,13 @@ function nav_route(from, goal, name, quiet)
         end
     end
     pts, lasers = avoid_traps(pts)
+    -- 12/31: a tripwire bomb 100 m further on made him stand 5 s for a search that cannot reach that far.
+    -- Far away: walk now, the route ends 10 m before the laser and looks again from there.
+    local bomb_far
+    if #lasers > 0 and not R.laser_fallback then
+        local cut = R.cut_before_laser(pts, lasers)
+        if cut then pts, lasers, partial, bomb_far = cut, {}, true, true end
+    end
     if #lasers > 0 and not R.laser_fallback then
         -- A tripwire laser across the navmesh path: block the laser for the grid
         -- search and look for a way around it (10/12: died twice walking into the
@@ -2488,7 +2707,9 @@ function nav_route(from, goal, name, quiet)
         log.info("[RE4Access] route path: " .. table.concat(t, " "))
     end)
     if not quiet then
-        if partial then
+        if bomb_far then
+            say(string.format("Route found, %d meters. A tripwire bomb is further on, I stop you before it. Hold W.", math.floor(total + 0.5)))
+        elseif partial then
             say(string.format("Part of the way known, %d meters toward %s. Hold W.", math.floor(total + 0.5), name))
         else
             local s = string.format("Route found, %d meters.", math.floor(total + 0.5))
@@ -2724,6 +2945,11 @@ function R.go(target)
             return
         end
     end
+    -- 12/31: N again while the long search ran threw it away and started from zero, five times in a row
+    if search and target.pos and search.name == target.name and search.goal and dist2d(search.goal, target.pos) < 1 and dist2d({ x = search.ox, z = search.oz }, pos) < 3 then
+        say("Still looking for the way to " .. target.name .. ". Wait a few seconds.", true)
+        return
+    end
     R.blocked_world = {}
     -- 12/22: a laser turret picked in the Traps list: walk to the spot behind it, where F works.
     if target.name == "Laser Turret" and not target.latch and RE4Access.lasers then
@@ -2825,7 +3051,7 @@ function R.go(target)
         if dist2d(goal, from) < 0.5 then
             pcall(RE4Access.game.face_item, target.face)
             say("The " .. tostring(target.spoken or "gate latch"):gsub("^an? ", "") .. " is in front of you. " .. after, true)
-            if not target.shoot_spot then pcall(RE4Access.game.want_f, { pos = target.face, name = fname, go = target.go }) end
+            if not target.shoot_spot and not tostring(after):find("^Hold W and walk into it") then pcall(RE4Access.game.want_f, { pos = target.face, name = fname, go = target.go }) end
             return
         end
         if nav_route(from, goal, fname, false) then
@@ -2880,7 +3106,7 @@ function R.go(target)
                     after = "Press F to use the dial lock. I read the rings as you turn them. The clue is in a document; for this closet it is the Iluminados page: the farmer's crop, the swineherd's pig, the grandam's babe."
                 elseif cab then
                     face, fname = cab.pos, "the cabinet with " .. nm
-                    after = "Press F to open it, then F again to take " .. nm .. "."
+                    after = (target.hold and "HOLD F down for 2 seconds to open it, then press F to take " or "Press F to open it, then F again to take ") .. nm .. "."
                 end
                 if dist2d(spot, from) < 0.6 and math.abs(spot.y - from.y) < 1 then
                     pcall(RE4Access.game.face_item, face)
@@ -3254,8 +3480,92 @@ function R.trap_block(pos)
     return false
 end
 
+-- 12/31: a low ledge: the route goes 0.5 to 1.4 m down within one step, and the game's walking wall stands on the
+-- edge. Walking stops there, running goes over it. A slope has no such wall. Returns the next one within `far` meters.
+function R.find_ledges(pts)
+    local out = {}
+    for i = 2, #pts do
+        local a, b = pts[i - 1], pts[i]
+        local h, dy = dist2d(a, b), a.y - b.y
+        local n = #out
+        if dy > 0.5 and dy < 1.4 and h > 0.1 and h < 1.4 then
+            local ok, hit, d = pcall(R.cast, a.x, a.y + KNEE, a.z, b.x, a.y + KNEE, b.z)
+            local ok2, hit2 = pcall(R.cast, a.x, a.y + CHEST, a.z, b.x, a.y + CHEST, b.z)
+            -- the path's heights can be 0.5 m wrong: the real floor has to go down too, or a wall would count
+            local o1, fa = pcall(R.cast, a.x, a.y + 1, a.z, a.x, a.y - 1.5, a.z)
+            local o2, fb = pcall(R.cast, b.x, a.y + 1, b.z, b.x, a.y - 2.5, b.z)
+            if ok and hit and ok2 and hit2 and d and o1 and fa and o2 and fb and fa.y - fb.y > 0.5 and fa.y - fb.y < 1.5 then
+                out[#out + 1] = { i = i, x = a.x + (b.x - a.x) / h * d, y = a.y, z = a.z + (b.z - a.z) / h * d }
+            end
+        end
+        if #out == n and math.abs(dy) < 0.8 and h > 0.3 and h < 2.5 then
+            -- 12/31 Ch16 (-129.7,-195): a barrier 1 m high and thin across the whole passage, same floor on both sides, no F.
+            -- Walking stops at it, running goes over it. Asked: seen from both sides, open at chest height, 1 m wide or more.
+            local ux, uz = (b.x - a.x) / h, (b.z - a.z) / h
+            local function thin(o)
+                local ax, az, bx, bz = a.x - uz * o, a.z + ux * o, b.x - uz * o, b.z + ux * o
+                local ok, hit, d = pcall(R.cast, ax, a.y + KNEE, az, bx, a.y + KNEE, bz)
+                if not (ok and hit and d) then return nil end
+                local ok2, hit2, d2 = pcall(R.cast, bx, a.y + KNEE, bz, ax, a.y + KNEE, az)
+                if not (ok2 and hit2 and d2) or h - d - d2 > 0.6 then return nil end
+                local ok3, over = pcall(R.cast, ax, a.y + 1.15, az, bx, a.y + 1.15, bz)
+                if not ok3 or over then return nil end
+                return d
+            end
+            local d = thin(0)
+            -- (the path data said 0.5 m lower behind it: the real floor counts)
+            local okf, fl = pcall(R.cast, b.x, a.y + 0.6, b.z, b.x, a.y - 1, b.z)
+            if d and okf and fl and math.abs(fl.y - a.y) < 0.3 and thin(0.5) and thin(-0.5) then
+                out[#out + 1] = { i = i, x = a.x + ux * d, y = a.y, z = a.z + uz * d, bar = true }
+            end
+        end
+    end
+    return out
+end
+function R.ledge_ahead(rt, pts, pos, ci, far)
+    if rt.ledge_pts ~= pts then
+        local old = rt.ledges or R.old_ledges or {}
+        rt.ledge_pts, rt.ledges = pts, R.find_ledges(pts)
+        for _, n in ipairs(rt.ledges) do   -- a new way over the same ledge: don't say it twice in 15 s
+            for _, o in ipairs(old) do
+                if o.said and dist2d(n, o) < 1.5 and os.clock() - (o.at or 0) < 15 then n.said, n.at = true, o.at end
+            end
+        end
+        R.old_ledges = rt.ledges
+    end
+    for _, lg in ipairs(rt.ledges) do
+        if lg.i >= ci and math.abs(lg.y - pos.y) < 0.8 then
+            local d, prev = 0, pos
+            for i = ci + 1, lg.i - 1 do d = d + dist2d(prev, pts[i]) prev = pts[i] end
+            d = d + dist2d(prev, lg)
+            if d <= far then
+                if not lg.said then lg.at = os.clock() end
+                return lg, d
+            end
+        end
+    end
+end
+
 -- Called by game.lua when "Blocked" is detected while a route is active:
 -- remember the cell in front of Leon as blocked and plan again.
+-- 12/31 live: past a bear trap Leon drifted 0.6 m off the line, because he was turned to the END of the leg. Beside
+-- traps: turned to the spot on the line 0.9 m further on, so he comes back to the line.
+function R.line_aim(pts, ti, pos)
+    local a, b = pts[ti - 1], pts[ti]
+    if not b.trap or not a then return b end
+    local len = dist2d(a, b)
+    if len < 0.3 then return b end
+    local t = ((pos.x - a.x) * (b.x - a.x) + (pos.z - a.z) * (b.z - a.z)) / (len * len)
+    local k = math.max(0, t) + 0.9 / len
+    if k >= 1 then return b end
+    return { x = a.x + (b.x - a.x) * k, y = a.y + (b.y - a.y) * k, z = a.z + (b.z - a.z) * k, trap = true }
+end
+function R.held(pos, now)
+    local G = RE4Access.game
+    if G.free_at and now - G.free_at < 4 then return true end
+    local ok, es = pcall(G.enemies, pos, 2.2)
+    return ok and es and #es > 0 or false
+end
 function R.on_blocked(pos)
     if RE4Access.menu and RE4Access.menu.picture_block and RE4Access.menu.picture_block() then return end
     if not route then return end
@@ -3349,6 +3659,26 @@ function R.on_blocked(pos)
             return
         end
     end
+    -- 12/31: at a low ledge "Blocked, finding another way" led back to the same ledge for ever
+    do
+        local lg = R.ledge_ahead(route, route.points, pos, route.idx or 1, 1.8)
+        if lg then
+            local t = R.ledge_try
+            if not t or dist2d(t, lg) > 1.5 or os.clock() - t.at > 30 then t = { x = lg.x, z = lg.z, n = 0 } R.ledge_try = t end
+            t.n, t.at = t.n + 1, os.clock()
+            if t.n <= 6 then
+                R.no_block_until = os.clock() + 2.5
+                pcall(function()
+                    local q = route.points[lg.i]
+                    if q then RE4Access.game.face_point(q, true) end
+                end)
+                if RE4Access.sound then RE4Access.sound("run") end   -- four rising notes: run here
+                say(lg.bar and "Low barrier, walking stops here. Hold Shift and W: Leon has to run over it." or "Low ledge, walking stops here. Hold Shift and W: Leon has to run off it.", true)
+                log.info("[RE4Access] blocked at a low ledge, try " .. t.n)
+                return
+            end
+        end
+    end
     -- First bump: probably a cut corner. Steer exactly along the route for 4 s.
     local now = os.clock()
     -- 12/22 Ch2 typewriter: the first route point was 0.7 m away on the other side of a desk the
@@ -3385,7 +3715,10 @@ function R.on_blocked(pos)
             end
         end
     end
-    if not route.nudged_at or now - route.nudged_at > 8 then
+    -- 12/31 live: held by a bear trap or an enemy, that spot became a "stuck mark" and the next route went 267 m
+    -- the other way. Somebody holding Leon is no wall.
+    local held = R.held(pos, now)
+    if held or not route.nudged_at or now - route.nudged_at > 8 then
         -- Fresh path from exactly here (10/17, Chief's bedroom: Leon walked into
         -- furniture by the Ruby route 6 times; our rays can't see furniture, but the
         -- navmesh goes round it - from his real spot it said step back, then round).

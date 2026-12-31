@@ -393,8 +393,10 @@ end
 
 -- ---------------- weapon keys 1-8: say what is now in hand ----------------
 -- 11/11 user: "I hit 2 and nothing happens": the mod only announced guns.
-local NUM = { [0x31] = { 0, 0 }, [0x32] = { 0, 1 }, [0x33] = { 0, 2 }, [0x34] = { 0, 3 },
-    [0x35] = { 2, 0 }, [0x36] = { 2, 1 }, [0x37] = { 2, 2 }, [0x38] = { 2, 3 } }
+-- 12/31: the order was wrong (siege.lua had it right since 10/22: 1 = Direction 3, 2 = 0, 3 = 2, 4 = 1): key 1 gave the
+-- Killer7 but said "Flash Grenade: none left, so this key does nothing". 5 to 8: same order, not checked live.
+local NUM = { [0x31] = { 0, 3 }, [0x32] = { 0, 0 }, [0x33] = { 0, 2 }, [0x34] = { 0, 1 },
+    [0x35] = { 2, 3 }, [0x36] = { 2, 0 }, [0x37] = { 2, 2 }, [0x38] = { 2, 1 } }
 local numwas = {}
 function X.say_slot(stype, dir)
     local mm = sdk.get_managed_singleton("chainsaw.ItemManager"):call("get_ItemMessageManager")
@@ -415,6 +417,8 @@ function X.say_slot(stype, dir)
                 end
             else
                 RE4Access.grenade_in_hand = nil
+                local g = G().gun_info and G().gun_info()   -- a new gun is named by game.lua; the same one gave silence
+                if g and g.name == nm then say(nm .. ", already in your hands.") end
             end
             return
         end
