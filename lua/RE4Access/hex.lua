@@ -140,17 +140,32 @@ function H.cranks()
     if cr.s then pcall(function()
         local m = cr.s.hex:get_field("_ManiRno")
         local v = cr.s.h:get_field("_ProcessValue"):get_field("Value")
-        cr.stand = { set = m == 21 or m == 22 or v >= 0.99, v = v }   -- after a load the number is 0 again, the turned crank stays
+        local gone = H.gone and not G().has_item(EMBLEM) or false
+        -- _NoHandle: false = a handle is in, on the Halo Wheel stands (flee.lua). NOT read on this stand yet, so it
+        -- counts only once the roof was close enough to be listed (31 m at the Valley entrance; at 78 m it was not,
+        -- 12/31) and the emblem was not there. Then it is remembered until a load.
+        local nh = cr.s.h:get_field("_NoHandle")
+        local inside = nh == false and H.roof_empty and not G().has_item(EMBLEM) or false
+        cr.stand = { set = m == 21 or m == 22 or v >= 0.99 or gone or inside, v = v, nh = nh, m = m }   -- after a load the number is 0 again, the turned crank stays
     end) end
     if cr.f then pcall(function() cr.fence = { v = cr.f.h:get_field("_ProcessValue"):get_field("Value"), pos = { x = cr.f.pos.x, y = cr.f.pos.y, z = cr.f.pos.z } } end) end
     return cr
+end
+-- N: where the emblem is now
+function H.where(step)
+    if G().has_item(EMBLEM) then return "You have the emblem. " end
+    local c = H.cranks()
+    if step == "Crank stand" and c.stand and c.stand.set then return H.gone and "The emblem should be in the crank stand already. " or "The emblem is in the crank stand already. " end
+    if step == "Hexagonal Emblem" or step == "Ladder to the emblem roof" or step == "Valley entrance" then return "You don't have the emblem yet. " end
+    return ""
 end
 local function near_stand(pos, r) return math.abs(pos.y - H.SPOT.y) < 1.5 and d2(pos, H.SPOT) < (r or 2) end
 -- N: the stand as a place with a spot in front of it, and what to do there
 function H.stand_step(pos)
     local c = H.cranks()
     if not c.stand or c.stand.v >= 0.99 then return nil end
-    local tail = c.stand.set and "The emblem is in. Hold F and keep holding, until I say the bars are open."
+    local tail = c.stand.set and H.gone and "The emblem should be in it already. Hold F and keep holding, until I say the bars are open."
+        or c.stand.set and "The emblem is in. Hold F and keep holding, until I say the bars are open."
         or "Press F, then Enter on the Hexagonal Emblem, then Enter on Use."
     return { name = "Crank stand", tip = near_stand(pos) and "" or "It opens the iron bars beside it.", pos = H.SPOT, dist = d2(pos, H.SPOT), key = "hex_stand", face = H.FACE,
         latch = true, fname = "Crank stand", spoken = "crank stand", after = tail }
@@ -214,6 +229,26 @@ function H.house_step(pos)
         if k then return { name = "Insignia Key", tip = "It is upstairs, behind the crystal ball door, under a lid: hold F to open it, then press F to take the key. It opens the front gate.", pos = k.pos, dist = d2(pos, k.pos), key = k.key, go = k.go, item = true, hold = k.hold } end
     end
 end
+-- 12/31, a player's log (0.39.3): N led to the roof, "Wait for F ready", and F never came. The emblem was not in the
+-- game's list: it lay there no more. After a load the stand forgets _ManiRno, so an emblem already in the stand looked
+-- like one never taken. Now: right at its spot for 3 s, not there and not in the case = it was taken, N leads to the stand.
+function H.look_gone(now, pos)
+    local g, p = G(), G().HEX_POS
+    if g.is_dead or g.has_item(EMBLEM) then H.gone, H.miss_at = nil, nil return end
+    if not p or d2(pos, p) > 3 or math.abs(pos.y - p.y) > 2.5 or g.state_text ~= "In control" then H.miss_at = nil return end
+    if now < (H.look_at or 0) then return end
+    H.look_at = now + 0.5
+    for _, it in ipairs(g.items(pos, 15) or {}) do
+        if it.id == EMBLEM or g.is_item(it, "Hexagonal Emblem") then H.gone, H.miss_at = nil, nil return end
+    end
+    if H.gone then return end
+    H.miss_at = H.miss_at or now
+    local c = H.cranks()
+    if now - H.miss_at < 3 or not c.stand or c.stand.v >= 0.99 then return end
+    H.gone, cr.at = true, -10
+    log.info("[RE4Access] hex emblem gone from the roof and not in the case: taken before, N leads to the stand")
+    say("The Hexagonal Emblem is not here any more, so it was taken before. It should be in the crank stand already. Press N: I lead you there. At the stand, hold F.", true)
+end
 -- an important thing was picked up: said again when it is quiet
 function H.taken(name)
     local id = ({ ["Hexagonal Emblem"] = EMBLEM, ["Crystal Marble"] = 119217600, ["Insignia Key"] = 119204800 })[name]
@@ -251,19 +286,21 @@ local function turning(key, c, near, now, done_words)
 end
 function H.watch(now)
     local g = G()
-    if not g or not g.chapter or g.chapter() ~= 21200 then tr, H.again = {}, nil return end
+    if not g or not g.chapter or g.chapter() ~= 21200 then tr, H.again, H.gone, H.miss_at, H.roof_empty = {}, nil, nil, nil, nil return end
     local pos = g.player_pos()
-    if not pos or g.is_paused and g.is_paused() then return end
+    if not pos then H.gone, H.miss_at, H.roof_empty, H.was_set, H.in_at = nil, nil, nil, nil, nil return end   -- loading: maybe an older save
+    if g.is_paused and g.is_paused() then return end
+    H.look_gone(now, pos)
     local c = H.cranks()
     turning("stand", c.stand, near_stand(pos, 2.5), now, "The iron bars are open. Let go of F. Press N for the way to the Village Chief's house.")
     turning("fence", c.fence, c.fence and d2(pos, c.fence.pos) < 3, now, "The way out of the Valley is open. Let go of F. Press N: next is the crank stand.")
     -- the emblem went in: what to do now, once Leon can move again
     if c.stand then
-        if c.stand.set and H.was_set == false then H.in_at = now end
+        if c.stand.set and H.was_set == false and not H.gone then H.in_at = now end
         H.was_set = c.stand.set
         if H.in_at and g.state_text == "In control" and now - H.in_at > 2 then
             H.in_at = nil
-            if c.stand.v < 0.05 then say("The emblem is in the stand. Now hold F and keep holding, until I say the bars are open.", true) end
+            if c.stand.v < 0.05 and near_stand(pos, 3) then say("The emblem is in the stand. Now hold F and keep holding, until I say the bars are open.", true) end
         end
     end
     local a = H.again

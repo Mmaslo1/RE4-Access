@@ -2,6 +2,11 @@ RE4 ACCESS: WHAT IS NEW
 The newest version comes first.
 
 
+VERSION 0.39.4
+Chapter 2, Hexagonal Emblem: N now says where the emblem is: you have it, you don't have it yet, or it is in the crank stand already.
+Chapter 2, empty roof in the Valley: if the emblem is no longer on the roof and you don't have it, the mod now says so and N leads you to the crank stand. There, hold F, or A on a controller. Before, the mod told you to wait for "F ready", and it never came.
+
+
 VERSION 0.39.3
 Chapter 2, the wheel in the factory: the mod now says to hold F, or A on a controller, until the wheel is fully turned. Before, it said "Press", and a short press does nothing there.
 All chapters, "F ready": when F already works for the thing you want, the mod says so at once. Before, the words could come about half a second late.

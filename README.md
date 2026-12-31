@@ -4,7 +4,7 @@ A blind accessibility mod for **Resident Evil 4 (2023 remake)**, Steam PC versio
 Made by a totally blind player, built with Claude Code.
 
 ## How to install (the easy way)
-1. Download the installer: [RE4Access_Setup_0.39.3.exe](https://github.com/Mmaslo1/RE4-Access/releases/latest/download/RE4Access_Setup_0.39.3.exe).
+1. Download the installer: [RE4Access_Setup_0.39.4.exe](https://github.com/Mmaslo1/RE4-Access/releases/latest/download/RE4Access_Setup_0.39.4.exe).
    If your browser asks whether to keep the file, choose Keep.
 2. Close the game if it is running. Press Enter on the downloaded file.
 3. If Windows says "Windows protected your PC": press Tab to "More info", Enter, then Tab to "Run anyway", Enter.
@@ -20,11 +20,15 @@ If there is one it says so; press **Shift+F1** to download it. It installs by it
 
 To remove the mod: Windows Settings, Apps, Installed apps, "RE4 Access", Uninstall.
 
-Prefer copying files by hand? Download [RE4Access_Share_0.39.3.zip](https://github.com/Mmaslo1/RE4-Access/releases/latest/download/RE4Access_Share_0.39.3.zip)
+Prefer copying files by hand? Download [RE4Access_Share_0.39.4.zip](https://github.com/Mmaslo1/RE4-Access/releases/latest/download/RE4Access_Share_0.39.4.zip)
 and follow the file "01 START HERE - HOW TO INSTALL.txt" inside it.
 All downloads: the [Releases page](https://github.com/Mmaslo1/RE4-Access/releases).
 
 **Read the [manual](MANUAL.txt)** for all keys and controller buttons.
+
+## New in 0.39.4
+- **Chapter 2, Hexagonal Emblem**: N now says where the emblem is: you have it, you don't have it yet, or it is in the crank stand already.
+- **Chapter 2, empty roof in the Valley**: if the emblem is no longer on the roof and you don't have it, the mod now says so and N leads you to the crank stand. There, hold F, or A on a controller. Before, the mod told you to wait for "F ready", and it never came.
 
 ## New in 0.39.3
 - **Chapter 2, the wheel in the factory**: the mod now says to hold F, or A on a controller, until the wheel is fully turned. Before, it said "Press", and a short press does nothing there.

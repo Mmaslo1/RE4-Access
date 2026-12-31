@@ -5817,7 +5817,7 @@ local function hex_detour(pos)
     if not stand then return nil end
     local up = G.cellar_step(pos)
     if up then return up end
-    if G.has_item(HEX_EMBLEM) then
+    if G.has_item(HEX_EMBLEM) or RE4Access.hex and RE4Access.hex.gone then
         -- Still in the Valley with its entrance shutter down: the way out is the
         -- crank on the hill by the Ruby chest (gm84_891 渓谷入り口柵のハンドル).
         local fence
@@ -5850,17 +5850,30 @@ local function hex_detour(pos)
         return { name = "Crank stand", tip = "Press F there and choose the Hexagonal Emblem.", pos = stand.pos, dist = stand.dist, key = stand.key, go = stand.go }
     end
     -- 12/29 live: the emblem was already in the stand, only the crank was left, and N led back into the Valley
-    local set = false
-    pcall(function()
-        local m = stand.hex:get_field("_ManiRno")
-        set = m == 21 or m == 22 or stand.hex:get_field("_CrestFlip") == true and stand.hex:get_field("_CrestRoll") == 5
-    end)
-    if set then
-        return { name = "Crank stand", tip = "The emblem is in. Hold F and keep holding: the crank opens the iron bars.", pos = stand.pos, dist = stand.dist, key = stand.key, go = stand.go }
-    end
     local emblem
     for _, it in ipairs(items(pos, 150)) do
         if it.id == HEX_EMBLEM or G.is_item(it, "Hexagonal Emblem") then emblem = it break end
+    end
+    local HX = RE4Access.hex
+    if HX then
+        if emblem then HX.roof_empty = nil
+        elseif (G.HEX_POS.x - pos.x) ^ 2 + (G.HEX_POS.z - pos.z) ^ 2 < 1600 then HX.roof_empty = true end
+        if HX.cranks then HX.cranks().at = -10 end   -- read again with what is known now
+    end
+    local set = false
+    if HX and HX.cranks and not emblem then
+        pcall(function()
+            local c = HX.cranks().stand
+            set = c and c.set or false
+            log.info(string.format("[RE4Access] emblem: not in the case, not in the item list; stand: no handle %s, number %s, turned %s, taken as in %s", tostring(c and c.nh), tostring(c and c.m), tostring(c and c.v), tostring(set)))
+        end)
+    end
+    if not set then pcall(function()
+        local m = stand.hex:get_field("_ManiRno")
+        set = m == 21 or m == 22 or stand.hex:get_field("_CrestFlip") == true and stand.hex:get_field("_CrestRoll") == 5
+    end) end
+    if set then
+        return { name = "Crank stand", tip = "The emblem is in. Hold F and keep holding: the crank opens the iron bars.", pos = stand.pos, dist = stand.dist, key = stand.key, go = stand.go }
     end
     -- Not in the game's item list (a player got only a description here, 12/29): the bars are still shut
     -- and it is not in the case, so it lies where it always lies. N always has a place to lead to.
@@ -6293,7 +6306,8 @@ local function next_step()
         follow.on = false
         if hd.hint then say(hd.hint, true) return end
         selected = hd
-        local have = G.has_item(119203200) and "You have the emblem. " or (hd.name == "Hexagonal Emblem" and "You don't have the emblem yet. " or "")
+        local okw, have = pcall(RE4Access.hex.where, hd.name)
+        if not okw then have = G.has_item(119203200) and "You have the emblem. " or "" end
         say(have .. "Next: " .. hd.name .. ", " .. describe_position(hd.pos, pos, G.facing()) .. ". " .. (hd.tip or ""), true)
         if RE4Access.route then RE4Access.speak_hold = true RE4Access.route.go(hd) RE4Access.speak_hold = nil end
         return
