@@ -4,7 +4,7 @@ A blind accessibility mod for **Resident Evil 4 (2023 remake)**, Steam PC versio
 Made by a totally blind player, built with Claude Code.
 
 ## How to install (the easy way)
-1. Download the installer: [RE4Access_Setup_0.39.0.exe](https://github.com/Mmaslo1/RE4-Access/releases/latest/download/RE4Access_Setup_0.39.0.exe).
+1. Download the installer: [RE4Access_Setup_0.39.1.exe](https://github.com/Mmaslo1/RE4-Access/releases/latest/download/RE4Access_Setup_0.39.1.exe).
    If your browser asks whether to keep the file, choose Keep.
 2. Close the game if it is running. Press Enter on the downloaded file.
 3. If Windows says "Windows protected your PC": press Tab to "More info", Enter, then Tab to "Run anyway", Enter.
@@ -20,11 +20,17 @@ If there is one it says so; press **Shift+F1** to download it. It installs by it
 
 To remove the mod: Windows Settings, Apps, Installed apps, "RE4 Access", Uninstall.
 
-Prefer copying files by hand? Download [RE4Access_Share_0.39.0.zip](https://github.com/Mmaslo1/RE4-Access/releases/latest/download/RE4Access_Share_0.39.0.zip)
+Prefer copying files by hand? Download [RE4Access_Share_0.39.1.zip](https://github.com/Mmaslo1/RE4-Access/releases/latest/download/RE4Access_Share_0.39.1.zip)
 and follow the file "01 START HERE - HOW TO INSTALL.txt" inside it.
 All downloads: the [Releases page](https://github.com/Mmaslo1/RE4-Access/releases).
 
 **Read the [manual](MANUAL.txt)** for all keys and controller buttons.
+
+## New in 0.39.1
+- **Chapter 1, the farm**: N led round and round to a locked barn door instead of to the Wooden Cog. Now it leads you the right way in: up the ladder in the house, over the walkway, and through the upper window of the barn.
+- **Chapter 2, the factory**: after the shutter, N could send you on without your weapons, to a locked door. Now N leads you to the table with your weapons first.
+- **Padlocks**: when a padlock hangs on the other side of a door, the mod says so. Before, it told you to shoot it, and every shot missed.
+- **All chapters**: when a locked door is in the way, the mod now also looks for a ladder or window close to you.
 
 ## New in 0.39.0
 - **Chapter 16 is guided from start to finish**: both fights with Saddler, the escape with the time left, the water scooter and the results pages. Press N for the next step. See [CHAPTER16_GUIDE.txt](https://github.com/Mmaslo1/RE4-Access/blob/main/CHAPTER16_GUIDE.txt).

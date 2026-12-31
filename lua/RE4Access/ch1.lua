@@ -256,6 +256,35 @@ function C.houses_step(pos)
     return { name = "the abandoned houses", spoken = "the abandoned houses", pos = C.HOUSES, face = V(212.0, -3.6, -123.0), dist = d, key = "ch1_houses",
         walk_point = true, tip = "The way on is through them. Bear traps and tripwire bombs are there." }
 end
+-- The farm barn with the Wooden Cog (user 12/31: N led him round and round to a padlocked door).
+-- Ground floor windows are locked, the west door's padlock hangs INSIDE, the big double door is only
+-- broken open by a giant. Way in: ladder in the house south of it, walkway, upper window, ladder down.
+-- u and v = the barn's own axes (it stands at an angle).
+function C.farm_uv(p) return p.x * 0.63 - p.z * 0.78, p.x * 0.78 + p.z * 0.63 end
+function C.farm_step(pos, it)
+    if G.chapter() ~= 21100 or d2(it.pos, V(62.49, 0, -71.63)) > 2 then return it end
+    local u, v = C.farm_uv(pos)
+    local inside = u > 93.2 and u < 100.55 and v > -2.7 and v < 9.15
+    if inside then return it end
+    local lock
+    for _, q in ipairs(G.scan_things(V(68.3, 4.3, -74.1), 1.5)) do if q.name == "Padlock" then lock = q end end
+    -- the yard behind the barn: here the padlock hangs on your side
+    if pos.y < 5 and u > 100.55 and u < 107 and v > 5 and pos.z > -80 then
+        if lock and G.lock_broken(lock.go) then return it end
+        if lock then
+            return spot("the padlock on the barn door", V(70.5, 3.1, -76.0), lock.pos, "Hold L, and press K when I say fire. Two hits. Then press N.", "ch1_farm_lock", pos)
+        end
+        return it
+    end
+    local why = " The Wooden Cog lies in the barn. Its doors are locked, so you go in at the top."
+    if pos.y > 5 then
+        return { name = "the upper window of the barn", spoken = "the upper window of the barn", pos = V(67.9, 6.88, -72.69), dist = d2(pos, V(67.9, 0, -72.69)),
+            key = "ch1_farm_window", walk_point = true, tip = "Over the walkway. At the window press F." .. why }
+    end
+    return { name = "the ladder in the house", spoken = "the ladder in the house", pos = V(62.4, 6.8, -94.0), dist = d2(pos, V(62.4, 0, -94.0)),
+        key = "ch1_farm_ladder", walk_point = true, tip = "Hold F at the ladder to climb up." .. why }
+end
+
 if not G.keyhole_step_before_ch1 then G.keyhole_step_before_ch1 = G.keyhole_step end
 G.keyhole_step = function(pos)
     local ok, st = pcall((RE4Access.ch1 or C).houses_step, pos)

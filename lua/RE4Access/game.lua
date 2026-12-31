@@ -189,7 +189,7 @@ local PATH_WORDS = {
 -- "LevelKey_..." objects start story events (cutscenes, radio calls): the best
 -- marker of where the story goes next.
 local EVENT_WORDS = {
-    { "地下", "basement" }, { "ハニガン", "radio call" }, { "暖炉", "fireplace" }, { "遭遇", "encounter" },
+    { "地下", "basement" }, { "ハニガン", "radio call" }, { "暖炉", "fireplace" }, { "遭遇", "encounter" }, { "アイテム奪い戻し", "your weapons on the table" },
 }
 local function path_point_name(n)
     if n:sub(1, 9) == "LevelKey_" then
@@ -2597,6 +2597,17 @@ local function door_key_ids(go)
     end
     return ids
 end
+-- 12/31 (farm barn): the lock's own forward direction points away from its door. Leon behind it = the
+-- lock hangs on the far side of the door.
+function G.lock_behind(go, pos)
+    pos = pos or G.player_pos()
+    local ok, d = pcall(function()
+        local tr = go:call("get_Transform")
+        local p, z = tr:call("get_Position"), tr:call("get_AxisZ")
+        return (pos.x - p.x) * z.x + (pos.z - p.z) * z.z
+    end)
+    return ok and d ~= nil and d < -0.25
+end
 function G.ch7_shut_gate(q)
     local p = G.player_pos()
     return q and p and math.abs(q.x + 124.8) < 1 and math.abs(q.z - 52) < 1.5 and math.abs(q.y - 14.2) < 3 and p.x < -124.8 or false
@@ -2607,6 +2618,7 @@ function G.door_key_text(go, pos)
     if okp and dp then
         for _, q in ipairs(scan_things({ x = dp.x, y = dp.y, z = dp.z }, 3)) do
             if q.name == "Padlock" then
+                if G.lock_behind(q.go, pos) then return "Its padlock is on the other side, so it can't be opened from here. Save your ammo and look for another way in." end
                 return "It has a padlock. Step back 3 to 6 meters, hold L, the aim locks onto it, press K. Two hits."
             end
             -- a latch bar on a wooden gate, not lifted yet (10/18: 汎用門の内鍵 on the
@@ -2989,7 +3001,9 @@ local function update_reach(pos, now)
                     elseif door_locked(t.go) then
                         local padlock
                         for _, q in ipairs(scan_things(t.pos, 3)) do if q.name == "Padlock" then padlock = q break end end
-                        if padlock then
+                        if padlock and G.lock_behind(padlock.go, pos) then
+                            say("Locked door. Its padlock is on the other side, so it can't be opened from here.", false)
+                        elseif padlock then
                             say("Padlocked door. Step back 3 to 6 meters, hold L, the aim locks onto the padlock, press K. If it does not lock on, the padlock is on the other side: find another way in.", false)
                         elseif G.gimmick_near(t.pos, "スライド錠", 2.5) then
                             say("Barred door. Press F to unbar it, if the bar is on your side.", false)
@@ -4457,7 +4471,7 @@ local function pick_aim_target(pos)
                     local q = G.padlock_point(t.go, comp)
                     c = { x = q.x, y = q.y, z = q.z }
                 end)
-                if c and G.lock_in_line(eye, c) then return { name = "Padlock", pos = c, dist = t.dist, key = t.key, fixed = true, go = t.go } end
+                if c and G.lock_in_line(eye, c, t.go, pos) then return { name = "Padlock", pos = c, dist = t.dist, key = t.key, fixed = true, go = t.go } end
             end
         end
         -- A tripwire bomb within 12 m in clear view comes before far villagers
@@ -4541,7 +4555,7 @@ local function pick_aim_target(pos)
             local rays_work = RE4Access.route and RE4Access.route.cast(pos.x, pos.y + 1.8, pos.z, pos.x, pos.y - 1, pos.z) ~= nil
             local in_view = c and t.dist <= 8
             if in_view and rays_work then
-                in_view = G.lock_in_line(eye, c)
+                in_view = G.lock_in_line(eye, c, t.go, pos)
             end
             if in_view then return { name = "Padlock", pos = c, dist = t.dist, key = t.key, fixed = true, go = t.go } end
         end
@@ -5551,6 +5565,11 @@ local function puzzle_step(pos)
                 for _, it in ipairs(id and items(pos, 60) or {}) do
                     if it.id == id and not it.locked then
                         it.name = nm .. ", the machine here needs it"
+                        if RE4Access.ch1 and RE4Access.ch1.farm_step then
+                            local okf, st = pcall(RE4Access.ch1.farm_step, pos, it)
+                            if okf and st then return st end
+                            if not okf then log.info("[RE4Access] ch1 farm error: " .. tostring(st)) end
+                        end
                         return it
                     end
                 end
@@ -5704,15 +5723,44 @@ function G.in_gear_room(pos)
     local u, v = dx * 0.82 - dz * 0.57, dx * 0.57 + dz * 0.82
     return pos.y > -1.5 and pos.y < 1 and u > 0.3 and u < 4.8 and v > -1.9 and v < 2.1
 end
+G.GEAR_POINT, G.GEAR_SPOT = { x = -3.24, y = 0.2, z = 189.44 }, { x = -3.97, y = -0.8, z = 190.4 }
+-- Leon's things still lie on the table: its F spot is there and he has no gun
+function G.gear_left(pos)
+    local okg, gi = pcall(G.gun_info)
+    if okg and gi then return false end
+    for _, t in ipairs(scan_things(G.GEAR_POINT, 3)) do
+        local okn, nm = pcall(function() return t.go:call("get_Name") end)
+        if okn and nm:find("アイテム奪い戻し", 1, true) then return true end
+    end
+    return false
+end
+function G.gear_table_step(pos, room, d)
+    local t = { name = "your weapons on the table", key = "gear_table", latch = true, fname = "Your weapons on the table", spoken = "table with your weapons" }
+    if not room then
+        t.pos, t.face, t.spoken = { x = -1.45, y = -0.8, z = 189.53 }, G.GEAR_POINT, "table with your weapons"
+        t.after = "Press F when I say F ready. If I don't say it, press N again."
+    else
+        -- the walking map has a gap inside this small room and led 47 m round the building: turn him, he walks 1 or 2 steps
+        t.pos = { x = pos.x, y = pos.y, z = pos.z }
+        local near = d(G.GEAR_SPOT) < 1.2
+        t.face = near and G.GEAR_POINT or { x = G.GEAR_SPOT.x, y = 0.2, z = G.GEAR_SPOT.z }
+        t.after = near and "Press F to take them. Then press N." or "Hold W until I say F ready, then press F to take them. Then press N."
+    end
+    t.dist, t.tip = d(G.GEAR_SPOT), "You have no gun and no knife yet. Take them first."
+    return t
+end
 function G.factory_step(pos)
     if pos.y < -1.5 or pos.y > 1 or pos.x < -18 or pos.x > 10 or pos.z < 175 or pos.z > 203 then return nil end
     local function walk(a, b)
         local ok, pts, tot = pcall(RE4Access.route.nav_points, a, b)
         return ok and pts and tot or 999
     end
-    if walk(G.WHEEL_ROOM, G.GEAR_ROOM) < 12 then return nil end   -- the barred door is open
     local function d(q) return math.sqrt((q.x - pos.x) ^ 2 + (q.z - pos.z) ^ 2) end
-    if G.in_gear_room(pos) then
+    local room, open = G.in_gear_room(pos), walk(G.WHEEL_ROOM, G.GEAR_ROOM) < 12
+    -- 12/31 (user): he took the bar off without his weapons; N then led to the Valley and a locked door
+    if (room or open) and G.gear_left(pos) then return G.gear_table_step(pos, room, d) end
+    if open then return nil end   -- the barred door is open
+    if room then
         local q = { x = -1.45, y = -0.8, z = 189.5 }
         return { name = "Barred door", tip = "The bar is on your side: press F to take it off, then go through.", pos = q, dist = d(q), key = "gear_door", face = { x = -0.4, y = 0.3, z = 189.3 },
             latch = true, fname = "Barred door", spoken = "barred door", after = "Press F to take the bar off, then hold W to go through. Then press N." }
@@ -6409,9 +6457,10 @@ end
 G.lock_miss = {}
 -- 12/27 LIVE (farm house, 67.5,-69.2): the lock hung inside, 0.8 m behind the stone wall, and the old
 -- 1 m of slack let L aim at it: "Steady. Fire." and every shot hit the wall. Slack is 0.35 m now.
-function G.lock_in_line(eye, c)
+function G.lock_in_line(eye, c, go, pos)
     local clear, d = G.clear_shot(eye, c)
     if clear or not d then return true end
+    if go and G.lock_behind(go, pos) then return false end   -- 12/31: seen only through the door
     return d > math.sqrt((c.x - eye.x) ^ 2 + (c.y - eye.y) ^ 2 + (c.z - eye.z) ^ 2) - 0.35
 end
 -- 12/27 LIVE: a broken lock keeps strength 2; its _Routine goes from 0 to 1 instead
@@ -8526,7 +8575,7 @@ local function update_timed_shutter(pos, now)
         if timed.run and timed.shutter and G.in_gear_room(pos) then
             timed.run, timed.done = false, true
             if RE4Access.route and RE4Access.route.active() then RE4Access.route.stop(true) end
-            say("You are through the shutter, in the room with your things. Take them from the table, then press N.", false)
+            say("You are through the shutter, in the room with your things. Press N: I turn you to the table with your weapons. Press F there to take them.", false)
         end
         -- Through (or gave up): was at the shutter and is now 3 m away from it.
         if timed.run and timed.faced and timed.shutter

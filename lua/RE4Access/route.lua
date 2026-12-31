@@ -2544,6 +2544,7 @@ function nav_route(from, goal, name, quiet)
     -- A goal close by on the same floor: no window/ladder needed, the grid
     -- search finds the way (there the navmesh may simply not be loaded yet).
     local same_floor_near = math.abs(goal.y - from.y) < 1.5 and dist2d(goal, from) < 15
+        and not R.force_via   -- 12/31: a locked door cuts it off; 15 m from the cog the ladder was never taken
     if not pts and not same_floor_near then
         local okv, vpts, vtotal, action = pcall(plan_via, from, goal)
         if not okv then log.info("[RE4Access] plan_via error: " .. tostring(vpts)) end
@@ -3131,7 +3132,12 @@ function R.go(target)
                 if os.clock() - (R.via_tried[vk] or -999) > 90 then
                     R.via_tried[vk] = os.clock()
                     local okv, vp, _, va = pcall(plan_via, from, goal)
-                    if okv and vp and va and nav_route(from, goal, target.name, false) then return end
+                    if okv and vp and va then
+                        R.force_via = true
+                        local okn, went = pcall(nav_route, from, goal, target.name, false)
+                        R.force_via = nil
+                        if okn and went then return end
+                    end
                 end
             end
             if okb and bd then
