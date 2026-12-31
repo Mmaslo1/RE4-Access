@@ -2266,6 +2266,49 @@ function R.trap_grid(pts, traps)
     end
     return out, worst
 end
+-- 12/31 (user, factory shutter): two armed traps 2.1 m apart. The way cut the gap at a slant, 0.8 m off the first
+-- one, and it caught him. Now straight through the middle: a point 1.1 m before and one 1.1 m behind the gap.
+function R.trap_gates(pts, traps)
+    if #pts < 2 then return nil end
+    local function side(o, q, p) return (q.x - o.x) * (p.z - o.z) - (q.z - o.z) * (p.x - o.x) end
+    for i, t1 in ipairs(traps) do
+        for j = i + 1, #traps do
+            local t2 = traps[j]
+            local gap = dist2d(t1, t2)
+            if gap > 1.6 and gap < 3.0 and math.abs(t1.y - t2.y) < 1 then
+                for k = 2, #pts do
+                    local a, b = pts[k - 1], pts[k]
+                    if side(t1, t2, a) * side(t1, t2, b) <= 0 and side(a, b, t1) * side(a, b, t2) < 0 and math.abs(a.y - t1.y) < 1.5 then
+                        local mx, mz = (t1.x + t2.x) / 2, (t1.z + t2.z) / 2
+                        local px, pz = (t2.z - t1.z) / gap, -(t2.x - t1.x) / gap
+                        if (b.x - a.x) * px + (b.z - a.z) * pz < 0 then px, pz = -px, -pz end
+                        local e = { x = mx - px * 1.1, y = a.y, z = mz - pz * 1.1, trap = true }
+                        local x = { x = mx + px * 1.1, y = b.y, z = mz + pz * 1.1, trap = true }
+                        for _, q in ipairs({ e, x }) do
+                            local okg, h = pcall(R.cast, q.x, q.y + 1.2, q.z, q.x, q.y - 1.5, q.z)
+                            if not (okg and h) then return nil end
+                            q.y = h.y
+                            for _, o in ipairs(traps) do if o ~= t1 and o ~= t2 and math.abs(o.y - q.y) < 2 and dist2d(o, q) < 1.2 then return nil end end
+                        end
+                        local okw, w = pcall(wall_between, e.x, e.y, e.z, x.x, x.y, x.z)
+                        if not okw or w then return nil end
+                        local head, tail = {}, { x }
+                        for n = 1, k - 1 do if n == 1 or dist2d(pts[n], { x = mx, z = mz }) > 1.6 then head[#head + 1] = pts[n] end end
+                        head[#head + 1] = e
+                        for n = k, #pts do if n == #pts or dist2d(pts[n], { x = mx, z = mz }) > 1.6 then tail[#tail + 1] = pts[n] end end
+                        local h2, k1 = R.trap_grid(head, traps)
+                        local t3, k2 = R.trap_grid(tail, traps)
+                        if not h2 or not t3 then return nil end
+                        local out = {}
+                        for _, q in ipairs(h2) do out[#out + 1] = q end
+                        for _, q in ipairs(t3) do out[#out + 1] = q end
+                        return out, math.min(gap / 2, k1 or 9, k2 or 9)
+                    end
+                end
+            end
+        end
+    end
+end
 local function avoid_traps(pts)
     local G = RE4Access.game
     local okt, traps = pcall(G.trap_positions, pts[1])
@@ -2273,7 +2316,9 @@ local function avoid_traps(pts)
     -- A side point is usable when there is ground at about the same height and no
     -- wall between it and where we come from.
     local t0 = os.clock()
-    local okq, grid, kept = pcall(R.trap_grid, pts, traps)
+    local okq, grid, kept = pcall(R.trap_gates, pts, traps)
+    if not okq then log.info("[RE4Access] trap gate error: " .. tostring(grid)) end
+    if not okq or not grid or kept < 0.8 then okq, grid, kept = pcall(R.trap_grid, pts, traps) end
     if not okq then log.info("[RE4Access] trap grid error: " .. tostring(grid)) grid = nil end
     if #traps > 0 and grid ~= pts and log then log.info(string.format("[RE4Access] trap grid: %s, %.0f ms", grid and ("keeps " .. tostring(kept) .. " m, " .. #grid .. " points") or "no way", (os.clock() - t0) * 1000)) end
     if grid then pts, traps = grid, {} end
@@ -3052,7 +3097,7 @@ function R.go(target)
         if dist2d(goal, from) < 0.5 then
             pcall(RE4Access.game.face_item, target.face)
             say("The " .. tostring(target.spoken or "gate latch"):gsub("^an? ", "") .. " is in front of you. " .. after, true)
-            if not target.shoot_spot and not tostring(after):find("^Hold W and walk into it") then pcall(RE4Access.game.want_f, { pos = target.face, name = fname, go = target.go }) end
+            if not target.shoot_spot and not target.no_want and not tostring(after):find("^Hold W and walk into it") then pcall(RE4Access.game.want_f, { pos = target.face, name = fname, go = target.go }) end
             return
         end
         if nav_route(from, goal, fname, false) then

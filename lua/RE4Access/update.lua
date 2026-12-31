@@ -33,8 +33,23 @@ local function announce(st, p)
     end
 end
 
+-- What is new (12/31, user: he had to post every change on the forum). REAccess_whats_new.txt holds the newest
+-- version only; the whole list is WHATS_NEW.txt beside the manual, and an update opens it after the install.
+local fresh, news_ready = false, 0
+function U.whats_new()
+    local t = (fs.read("REAccess_whats_new.txt") or ""):gsub("[\r\n]+", " "):gsub("%s+$", "")
+    if t == "" then return nil end
+    return t
+end
 -- Shift+F1 (called from game.lua)
 function U.key()
+    local quiet = state == "current" or state == "error" or state == "off" or state == "checking" or state == ""
+    if quiet and (fresh or os.clock() < news_ready) then
+        local t = U.whats_new()
+        if t then fresh, news_ready = false, 0 say(t, true) return end
+    end
+    if quiet and U.whats_new() then news_ready = os.clock() + 15 end
+    local more = quiet and U.whats_new() and " Press Shift+F1 again to hear what is new." or ""
     if state == "available" or state == "failed" then
         fs.write(GO, "go")
         say("Downloading the update. Keep playing; I will tell you when it is ready.", true)
@@ -43,13 +58,13 @@ function U.key()
     elseif state == "ready" then
         say(READY, true)
     elseif state == "current" then
-        say("RE4 Access " .. RE4Access.version .. " is the newest version.", true)
+        say("RE4 Access " .. RE4Access.version .. " is the newest version." .. more, true)
     elseif state == "error" then
-        say("Could not check for updates. Maybe no internet. It checks again next time you start the game.", true)
+        say("Could not check for updates. Maybe no internet. It checks again next time you start the game." .. more, true)
     elseif state == "off" then
-        say("Update check is off. Delete REAccess_update_off.txt in reframework data to turn it on.", true)
+        say("Update check is off. Delete REAccess_update_off.txt in reframework data to turn it on." .. more, true)
     else
-        say("Still checking for updates.", true)
+        say("Still checking for updates." .. more, true)
     end
 end
 
@@ -73,7 +88,7 @@ end)
 do
     local last = (fs.read(LAST) or ""):gsub("%s+", "")
     if last ~= RE4Access.version then
-        if last ~= "" then say("RE4 Access updated to version " .. RE4Access.version .. ".", false) end
+        if last ~= "" then fresh = U.whats_new() ~= nil say("RE4 Access updated to version " .. RE4Access.version .. "." .. (fresh and " Press Shift+F1 to hear what is new." or ""), false) end
         fs.write(LAST, RE4Access.version)
     end
 end

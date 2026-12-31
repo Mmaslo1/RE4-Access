@@ -189,10 +189,11 @@ local PATH_WORDS = {
 -- "LevelKey_..." objects start story events (cutscenes, radio calls): the best
 -- marker of where the story goes next.
 local EVENT_WORDS = {
-    { "地下", "basement" }, { "ハニガン", "radio call" }, { "暖炉", "fireplace" }, { "遭遇", "encounter" }, { "アイテム奪い戻し", "your weapons on the table" },
+    { "地下", "basement" }, { "ハニガン", "radio call" }, { "暖炉", "fireplace" }, { "遭遇", "encounter" }, 
 }
 local function path_point_name(n)
     if n:sub(1, 9) == "LevelKey_" then
+        if n:find("アイテム奪い戻し", 1, true) then return "Path point, your weapons on the table" end
         local parts = {}
         for _, w in ipairs(EVENT_WORDS) do
             if n:find(w[1], 1, true) then parts[#parts + 1] = w[2] end
@@ -5205,8 +5206,10 @@ local function knife_face()
     end
 end
 
-function G.is_drop(p, foes)
-    for _, f in ipairs(foes) do if (f.x - p.x) ^ 2 + (f.z - p.z) ^ 2 < 9 and math.abs(f.y - p.y) < 2.5 then return true end end
+-- dead: only where an enemy has just died (12/31: the emblem and a key that came into view near a living
+-- enemy were called "Dropped")
+function G.is_drop(p, foes, dead)
+    for _, f in ipairs(foes) do if (not dead or not f.live) and (f.x - p.x) ^ 2 + (f.z - p.z) ^ 2 < 9 and math.abs(f.y - p.y) < 2.5 then return true end end
     return false
 end
 -- New pickups appearing near you (enemies drop ammo, money, herbs).
@@ -5218,7 +5221,13 @@ local function update_drops(pos, now)
     -- away. Now a thing counts as dropped only where an enemy stood in the last 6 s.
     drops.foes = drops.foes or {}
     for i = #drops.foes, 1, -1 do if now - drops.foes[i].t > 6 then table.remove(drops.foes, i) end end
-    for _, e in ipairs(enemies(pos, 45)) do drops.foes[#drops.foes + 1] = { x = e.pos.x, y = e.pos.y, z = e.pos.z, t = now } end
+    local living = {}
+    for _, e in ipairs(enemies(pos, 45)) do
+        living[e.key or 0] = true
+        drops.foes[#drops.foes + 1] = { x = e.pos.x, y = e.pos.y, z = e.pos.z, t = now, key = e.key or 0 }
+    end
+    for _, f in ipairs(drops.foes) do f.live = living[f.key] end
+    drops.pend = drops.pend or {}
     local list = items(pos, 45)
     if not drops.known then
         drops.known = {}
@@ -5227,14 +5236,22 @@ local function update_drops(pos, now)
     end
     for _, t in ipairs(list) do
         if not drops.known[t.key] then
-            drops.known[t.key] = G.is_drop(t.pos, drops.foes) and t.dist > 15 and "far" or true
-            if t.dist <= 15 and G.is_drop(t.pos, drops.foes) and not t.name:find(", in a ") then   -- 12/26 (Discord): 10 to 15 m away was swallowed for good
+            local dead = G.is_drop(t.pos, drops.foes, true)
+            -- beside an enemy who still counts as living: wait up to 3 s, he may be falling
+            if not dead and G.is_drop(t.pos, drops.foes) and now - (drops.pend[t.key] or now) < 3 then
+                drops.pend[t.key] = drops.pend[t.key] or now
+                goto next_drop
+            end
+            drops.pend[t.key] = nil
+            drops.known[t.key] = dead and t.dist > 15 and "far" or true
+            if t.dist <= 15 and dead and not t.name:find(", in a ") then   -- 12/26 (Discord): 10 to 15 m away was swallowed for good
                 say("Dropped: " .. t.name .. ", " .. describe_position(t.pos, pos, G.facing()), false)
             end
         elseif drops.known[t.key] == "far" and t.dist <= 15 then
             drops.known[t.key] = true
             say("Dropped: " .. t.name .. ", " .. describe_position(t.pos, pos, G.facing()), false)
         end
+        ::next_drop::
     end
 end
 
@@ -5735,7 +5752,7 @@ function G.gear_left(pos)
     return false
 end
 function G.gear_table_step(pos, room, d)
-    local t = { name = "your weapons on the table", key = "gear_table", latch = true, fname = "Your weapons on the table", spoken = "table with your weapons" }
+    local t = { name = "your weapons on the table", key = "gear_table", latch = true, no_want = true, fname = "Your weapons on the table", spoken = "table with your weapons" }
     if not room then
         t.pos, t.face, t.spoken = { x = -1.45, y = -0.8, z = 189.53 }, G.GEAR_POINT, "table with your weapons"
         t.after = "Press F when I say F ready. If I don't say it, press N again."
@@ -5744,7 +5761,7 @@ function G.gear_table_step(pos, room, d)
         t.pos = { x = pos.x, y = pos.y, z = pos.z }
         local near = d(G.GEAR_SPOT) < 1.2
         t.face = near and G.GEAR_POINT or { x = G.GEAR_SPOT.x, y = 0.2, z = G.GEAR_SPOT.z }
-        t.after = near and "Press F to take them. Then press N." or "Hold W until I say F ready, then press F to take them. Then press N."
+        t.after = near and "Press F to take them. Then press N." or "Hold W until I say: F ready, your weapons on the table. Then press F, and after that N."
     end
     t.dist, t.tip = d(G.GEAR_SPOT), "You have no gun and no knife yet. Take them first."
     return t

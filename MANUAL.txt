@@ -1,5 +1,5 @@
 RE4 ACCESS MANUAL
-Version 0.39.1. A blind accessibility mod for Resident Evil 4, the 2023 remake, on Steam.
+Version 0.39.2. A blind accessibility mod for Resident Evil 4, the 2023 remake, on Steam.
 
 Move through this file with your screen reader's find command. The parts are:
 PART 1: INSTALLING AND UPDATING
@@ -113,7 +113,8 @@ Shift+F12            The chosen request and how far you are
 
 SETTINGS
 F1                   Mod menu
-Shift+F1             Download an update
+Shift+F1             Download an update, or hear what is new: press it once more after
+                     it says you have the newest version
 F2                   Combat speech, full or quiet
 F3 or Shift+J        Walking reports, the distance every 10 meters
 F4 or Slash          Short or full messages
@@ -321,6 +322,7 @@ PART 13: OTHER HELP FILES
 -------------------------
 They are in the same folder as this manual. After the installer, that is RE4Access_docs in the
 game folder. In the zip, it is docs.
+WHATS_NEW.txt                   what changed in each version. It opens by itself after an update
 PUZZLES_AND_CHAPTER_TIPS.txt    puzzles, and tips for places in the story. It tells you solutions
 FIGHT_GUIDE.txt                 the words you hear in a fight
 The files that start with CHAPTER, and LAKE_MONSTER, SIEGE and MENDEZ, are guides for those parts.

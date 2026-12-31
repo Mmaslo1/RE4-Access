@@ -4,7 +4,7 @@ A blind accessibility mod for **Resident Evil 4 (2023 remake)**, Steam PC versio
 Made by a totally blind player, built with Claude Code.
 
 ## How to install (the easy way)
-1. Download the installer: [RE4Access_Setup_0.39.1.exe](https://github.com/Mmaslo1/RE4-Access/releases/latest/download/RE4Access_Setup_0.39.1.exe).
+1. Download the installer: [RE4Access_Setup_0.39.2.exe](https://github.com/Mmaslo1/RE4-Access/releases/latest/download/RE4Access_Setup_0.39.2.exe).
    If your browser asks whether to keep the file, choose Keep.
 2. Close the game if it is running. Press Enter on the downloaded file.
 3. If Windows says "Windows protected your PC": press Tab to "More info", Enter, then Tab to "Run anyway", Enter.
@@ -20,11 +20,18 @@ If there is one it says so; press **Shift+F1** to download it. It installs by it
 
 To remove the mod: Windows Settings, Apps, Installed apps, "RE4 Access", Uninstall.
 
-Prefer copying files by hand? Download [RE4Access_Share_0.39.1.zip](https://github.com/Mmaslo1/RE4-Access/releases/latest/download/RE4Access_Share_0.39.1.zip)
+Prefer copying files by hand? Download [RE4Access_Share_0.39.2.zip](https://github.com/Mmaslo1/RE4-Access/releases/latest/download/RE4Access_Share_0.39.2.zip)
 and follow the file "01 START HERE - HOW TO INSTALL.txt" inside it.
 All downloads: the [Releases page](https://github.com/Mmaslo1/RE4-Access/releases).
 
 **Read the [manual](MANUAL.txt)** for all keys and controller buttons.
+
+## New in 0.39.2
+- **What is new**: after an update from inside the game, a list of all changes opens in Notepad. You also find it as WHATS_NEW.txt beside the manual.
+- **What is new, spoken**: the first time you start the game after an update, press Shift+F1 to hear the changes. Later, press Shift+F1 twice.
+- **Chapter 2, the shutter in the factory**: the route now leads straight through the middle between the two bear traps in front of it. Before, it passed one of them too closely.
+- **Chapter 2, your weapons on the table**: the mod no longer talks about the door lock while you take your weapons.
+- **All chapters, after fights**: the mod says "Dropped" only for things an enemy left when he died. Before, it could say it about things that were already there, such as the Hexagonal Emblem.
 
 ## New in 0.39.1
 - **Chapter 1, the farm**: N led round and round to a locked barn door instead of to the Wooden Cog. Now it leads you the right way in: up the ladder in the house, over the walkway, and through the upper window of the barn.

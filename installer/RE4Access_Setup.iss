@@ -1,7 +1,7 @@
 ; RE4 Access one-click installer. Build: ISCC.exe RE4Access_Setup.iss
 ; Source = the clean share folder made from build_tester_package.ps1 (no owner/ammo files).
-#define Ver "0.39.1"
-#define Src "C:\Users\micha\Downloads\RE4Access_Share_0.39.1"
+#define Ver "0.39.2"
+#define Src "C:\Users\micha\Downloads\RE4Access_Share_0.39.2"
 #define GameDirName "RESIDENT EVIL 4  BIOHAZARD RE4"
 
 [Setup]
@@ -48,6 +48,9 @@ Type: files; Name: "{app}\RE4Access_docs\CONTROLLER_AND_MOD_MENU.txt"
 
 [Run]
 Filename: "notepad.exe"; Parameters: """{app}\RE4Access_docs\MANUAL.txt"""; Description: "Open the manual now"; Flags: postinstall nowait skipifsilent
+Filename: "notepad.exe"; Parameters: """{app}\RE4Access_docs\WHATS_NEW.txt"""; Description: "Open the list of what is new"; Flags: postinstall nowait skipifsilent unchecked
+; 12/31: after an update from inside the game (silent) the list of changes opens by itself
+Filename: "notepad.exe"; Parameters: """{app}\RE4Access_docs\WHATS_NEW.txt"""; Flags: nowait runasoriginaluser skipifnotsilent
 
 [Code]
 function HasGame(Dir: String): Boolean;
@@ -122,7 +125,7 @@ end;
 function InitializeSetup(): Boolean;
 begin
   Result := True;
-  if FindGame() <> '' then
+  if (FindGame() <> '') and not WizardSilent() then
     MsgBox('Resident Evil 4 was found in:' + #13#10 + FindGame() + #13#10#13#10 +
       'Setup will install RE4 Access there. Please close the game first if it is running.', mbInformation, MB_OK);
 end;

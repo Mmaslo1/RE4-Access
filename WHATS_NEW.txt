@@ -1,0 +1,167 @@
+RE4 ACCESS: WHAT IS NEW
+The newest version comes first.
+
+
+VERSION 0.39.2
+What is new: after an update from inside the game, a list of all changes opens in Notepad. You also find it as WHATS_NEW.txt beside the manual.
+What is new, spoken: the first time you start the game after an update, press Shift+F1 to hear the changes. Later, press Shift+F1 twice.
+Chapter 2, the shutter in the factory: the route now leads straight through the middle between the two bear traps in front of it. Before, it passed one of them too closely.
+Chapter 2, your weapons on the table: the mod no longer talks about the door lock while you take your weapons.
+All chapters, after fights: the mod says "Dropped" only for things an enemy left when he died. Before, it could say it about things that were already there, such as the Hexagonal Emblem.
+
+
+VERSION 0.39.1
+Chapter 1, the farm: N led round and round to a locked barn door instead of to the Wooden Cog. Now it leads you the right way in: up the ladder in the house, over the walkway, and through the upper window of the barn.
+Chapter 2, the factory: after the shutter, N could send you on without your weapons, to a locked door. Now N leads you to the table with your weapons first.
+Padlocks: when a padlock hangs on the other side of a door, the mod says so. Before, it told you to shoot it, and every shot missed.
+All chapters: when a locked door is in the way, the mod now also looks for a ladder or window close to you.
+
+
+VERSION 0.39.0
+Chapter 16 is guided from start to finish: both fights with Saddler, the escape with the time left, the water scooter and the results pages. Press N for the next step. See CHAPTER16_GUIDE.txt.
+Audio description for 9 scenes of Chapter 16.
+Chapter 2, Hexagonal Emblem: the mod tells you when you have it, what to press at the stand, how far the crank is, and when the iron bars are open. N then leads to the back door of the Village Chief's house.
+Chapter 2, inside the Village Chief's house: N leads through it step by step: closet lock, Crystal Marble, crystal ball, Insignia Key. At the lock, the mod says which key to tap and how often.
+All chapters, bear traps: the route goes around them with more room.
+All chapters, low ledges and barriers: Leon gets over some of them only when he runs. The mod now says so before you get there, with four quick rising notes.
+All chapters, low passages: if the game ignores the crouch key, the mod tells you to press it again.
+Lids: the mod says "Hold F" where a tap is not enough, and "Picked up" only when you really have the item.
+Documents: the mod says how to close one: Enter until the last page, then Escape.
+Shop: "Sold" is no longer cut off, and Tune Up says the right numbers when you change the weapon.
+Steam window over the game: the mod says when it is open and how to close it.
+Number keys 1 to 4 name the right weapons.
+
+
+VERSION 0.38.0
+Chapter 15 is guided from start to finish. Press N for the next step. See CHAPTER15_GUIDE.txt.
+Mounted gun: hold the fire key and the mod aims at the anti-aircraft gun for you.
+Cranks and closing shutters: the mod speaks the percent, says when to run and counts the seconds. The second shutter closes more slowly, about 38 seconds instead of 13.
+Laser turret near the temple: the mod tells you when it points away, so that you do not turn it back by mistake.
+Audio description for scenes of Chapter 15.
+All chapters, sharp bends: Leon could be turned back and forth for ever where the path bends sharply. That is fixed.
+All chapters, railings: the mod now says that you have to keep holding W, or the left stick forward, before you can jump over.
+All chapters, tripwire bombs: when a wall corner stops your shot, the mod says so and tells you which way to step. Before, it said "Fire" and you missed again and again.
+Loading screen: after a death it can wait for a key. Press N or W, and the mod tells you which key.
+Completed Challenges page at the main menu: the mod now says what the page is, which challenge you completed, and which key goes on. Before, you only heard "confirm Next".
+
+
+VERSION 0.37.5
+Chapter 7, the big gate at the far end of the hall: solved. N now leads you to the gate and stays with it until you have tried it. The gate gives no F until all soldiers in the hall are dead. It then stays shut, that is right, and the objective changes. If the objective does not change after the first F, press N and try F again.
+Chapter 7, after the gate: N leads to the wall where Leon boosts Ashley over, says "Wait here" while she works, and then tells you "Ashley opened the way. Press N." From there it leads on to the way to the dungeons. Before, N could send you to a much later place on the floor above.
+All chapters: when Leon bumped into something or left the route, the mod planned a new way and could forget to say "Wait for F ready". You only heard "Arrived". That is fixed.
+When somebody stands on the exact spot: if F for your goal already works, the mod now says that you are there, instead of letting you push on.
+
+
+VERSION 0.37.4
+"Wait for F ready, then press F", and then silence: fixed. With spoken directions turned on, the mod said nothing more if F already worked when you arrived, for example at the Hexagonal Emblem in Chapter 2. Now it says "F ready: Hexagonal Emblem. Press F."
+Said once more: if you don't press F, the mod repeats it once after about 5 seconds.
+Everywhere, not only at the emblem: every place where the mod tells you to wait for F now checks afterwards whether F works.
+On a controller the same messages name A instead of F.
+
+
+VERSION 0.37.3
+The timed run under the shutter in Chapter 2 has a shorter way: over a low wall, then through the window. The mod tells you when to tap F again and again. It no longer leads you into a gap where Leon gets stuck.
+Running on a controller: if Leon only walks during that run, the mod says to click the left stick in.
+Ladder at the Valley entrance: N now stops at the ladder itself, no longer beside it.
+The farm in Chapter 1: N now leads to the Wooden Cog, then to the machine and the lever that opens the gate. Before, it could lead to a dead end.
+By the lake in Chapter 1: N goes around the fence instead of through the gap with the bear trap.
+Using a key item: the mod no longer says "press Escape to go on" while you are putting an item in a machine or a lock. That closed the page before the item was used.
+Items behind a locked door: if there is a way in through a window or by a ladder close by, N takes it.
+Windows without glass: when Leon runs, the mod turns him to the window earlier.
+Shelves and carts you push in Chapter 1: N turns Leon to the right side every time.
+End of a chapter: N on the results screen says which button goes on.
+Fewer wrong messages: no "Locked door" at the wheel, no "still loading" while an item picture is open, and more messages name the right controller buttons.
+
+
+VERSION 0.37.2
+Chapter 2, from the cellar to the Hexagonal Emblem: N now leads the whole way: the wheel, the shutter, your weapons, the barred door, the Valley, and the ladder to the emblem.
+Emblem puzzle: N gives the next hint.
+When something blocks the way, such as an open item case, N says so and tells you what to press.
+Emblem and several other story items are no longer looked for by their English names, so N should find them in other languages too.
+Mod menu on a controller: left and right now only change the setting. Only B goes back.
+Mod button choices no longer erase commands. If some buttons do nothing, choose Controller, "Put the controller layout back to normal".
+Controller words: about 45 more messages name the right buttons.
+Audio description for more scenes of Chapter 1 and the start of Chapter 2.
+
+
+VERSION 0.37.1
+Sorting the case (Alt, or a click of the left stick) is now spoken, with the free squares and any item that found no room.
+Moving an item by hand (Shift, or X) is now spoken: the place, and whether it fits, swaps, combines or adds up.
+When the game refuses a place, the mod says so.
+
+
+VERSION 0.37.0
+Lists show what you can reach. Items, documents, lockers, typewriters and Merchants behind a locked door are left out of the lists until there is a way. The category says how many were left out. If the mod is not sure, it still shows them. A setting shows everything.
+Faster menus: options, the case, the typewriter and the shop keep up when you move quickly.
+Merchant: the first menu and the Trade page are now spoken, with spinel prices. Missing prices are fixed, and nothing cuts off a weapon's name any more.
+Aiming: the mod no longer locks onto an enemy behind a wall.
+New setting, aim by hand: you move the view, the mod says head, body, arm or legs, or which way to turn. Off at first.
+New setting, Quiet mod: one switch for much less talking. Warnings stay on.
+The update message no longer tells you to press Alt+Y.
+
+
+VERSION 0.36.2
+Changing weapons: the new weapon is now spoken also when Leon's hands were empty before, for example after a grenade.
+"No weapon in hand" when his hands stay empty.
+
+
+VERSION 0.36.1
+End of Chapter 1: N leads through the houses to the end of the tunnel, no longer back to a key hole.
+Padlocks: the mod says if you hit, missed or broke the lock, and aims through walls much less often.
+Bear traps have their own warning sound, and the enemy sound is louder and higher.
+Sounds stop while your case is open or the game is paused.
+Controller: more hints name controller buttons, also at the end of a chapter.
+Enemies before tripwire bombs: an enemy who has seen you and is close is aimed at first.
+
+
+VERSION 0.36.0
+Chapter 14 is guided from start to finish. Press N for the next step. See CHAPTER14_GUIDE.txt.
+Audio description for the opening of the game and the scenes of Chapter 14.
+Chapter 1 village: N no longer leads to the Town Hall key hole, which needs a key you get later.
+Three new settings, all off at first: "Only names and distances", "Next loot also turns you to it", and "Enemy sound".
+Knife on a controller: LB now turns Leon to the nearest enemy, like Space on the keyboard.
+Low health: the mod names a healing item on the ground near you when you have none in the case.
+Mod button: a warning if you choose LB, because that is also the knife.
+
+
+VERSION 0.35.4
+Enemy list in fights fixed: it said only "1 enemy". Now you hear each enemy with distance and direction.
+Village, the house with the shotgun: pick the W-870 and walk there; the mod leads you to the front door first, then up the stairs.
+Enemies on your route: the mod looks for a way around them.
+Attack sound: optional fast knocks from the side an enemy runs at you from. Off by default (F1, Settings).
+Low health: more warnings, and the mod names what you can heal with.
+Controller: more hints now name controller buttons instead of keys.
+Hunter's lodge: Leon no longer turns back and forth at the front door.
+
+
+VERSION 0.35.3
+Bear traps fixed: "Caught in a bear trap" is said only when a trap really snaps shut on Leon, no longer when you stand beside a trap that was already shut.
+The mod now reads the state of the trap itself to know if it is open or shut.
+
+
+VERSION 0.35.2
+Chapter 1, the hunter's lodge: N now leads you through all of it: the key, the basement, and the escape up to the room with the radio talk.
+New game fixed: N skipped the story scenes in the lodge if you had played them before.
+F sound: an optional ding when you can press F. Off by default (F1, Settings).
+NVDA users: if speech stops when you press W or Shift, uncheck "Speech interrupt for typed characters" in NVDA's Keyboard settings.
+
+
+VERSION 0.35.1
+When you pick up an item, the route to it and the direction sound stop at once.
+
+
+VERSION 0.35.0
+Following an enemy no longer stops at about 7 meters.
+Sneaking: the mod leads you behind an enemy that has not seen you, warns before you step into its view, and says when to press K for the stealth kill.
+Crows: L aims at them.
+Controller: right stick for the lists, and the mod menu works without a keyboard. The lists were tried on a real Xbox controller, the rest with a simulated one.
+Direction sound: optional 3D knocks from the side where your route or target is. Off by default (F1, Settings).
+
+
+VERSION 0.34.0
+Chapter 13 is guided from start to finish. Press N for the next step. It covers the laser turrets, both electric locks, the three keycards and the wrench.
+Routes go around laser beams, with a spoken warning 8 meters before a beam.
+F1 opens a mod menu: settings, your own keys, and controller buttons.
+Merchant, Tune Up: every upgrade is read with its level, price and what it changes.
+T chooses where L aims: body, head, legs or arms.
+A Spanish keyboard layout, and many route and speech fixes.
