@@ -822,6 +822,12 @@ local function follow(pos, now)
     -- Only near the end of the route (10/15: under the Chief's typewriter, one floor
     -- down, a fresh 26 m route via the stairs was replanned 7 times at once: "Stuck").
     local same_floor = math.abs(pts[#pts].y - pos.y) <= 1.8
+    -- 12/31: he kept holding W, dropped into the swamp and heard "No walking route found ... skip it for now"
+    if route.after_text and tostring(route.after_text):find("walk off the edge", 1, true) and pos.y < pts[#pts].y - 1.8 and dist2d(pts[#pts], pos) < 8 then
+        route = nil
+        say("You are down in the swamp. Enemies are near. Press N again.", true)
+        return
+    end
     if dist2d(pts[#pts], pos) < GOAL_RADIUS and not same_floor and ci >= #pts - 1 then
         R.replan(pos, "Wrong floor, finding the way")
         return
@@ -3959,7 +3965,9 @@ function R.on_frame(now)
                 if start_d < 3.5 and same_fl then
                     say(string.format("%s is very close, %d meters. Walk toward it yourself; Backslash faces it.", s.name, math.floor(start_d + 0.5)))
                 else
-                    say((s.partial_hop and ("Can't get closer to " .. s.name .. ". Route off.") or ("No walking route found to " .. s.name .. ". It may open later in the story")) .. hint .. ". Question mark: what now.")
+                    -- the story objective is never something to skip (12/31)
+                    local obj = tostring(s.name):find("^Objective") and not s.partial_hop
+                    say(obj and "I have no walking route to the objective from here. Walk on a little and press N again. Question mark: what now." or (s.partial_hop and ("Can't get closer to " .. s.name .. ". Route off.") or ("No walking route found to " .. s.name .. ". It may open later in the story")) .. hint .. ". Question mark: what now.")
                 end
                 -- 0.37.0: the lists leave it out until a way opens (reach.lua)
                 if RE4Access.reach and start_d >= 3.5 and not s.partial_hop then RE4Access.reach.route_failed(s.goal) end

@@ -4,7 +4,7 @@ A blind accessibility mod for **Resident Evil 4 (2023 remake)**, Steam PC versio
 Made by a totally blind player, built with Claude Code.
 
 ## How to install (the easy way)
-1. Download the installer: [RE4Access_Setup_0.39.4.exe](https://github.com/Mmaslo1/RE4-Access/releases/latest/download/RE4Access_Setup_0.39.4.exe).
+1. Download the installer: [RE4Access_Setup_0.39.5.exe](https://github.com/Mmaslo1/RE4-Access/releases/latest/download/RE4Access_Setup_0.39.5.exe).
    If your browser asks whether to keep the file, choose Keep.
 2. Close the game if it is running. Press Enter on the downloaded file.
 3. If Windows says "Windows protected your PC": press Tab to "More info", Enter, then Tab to "Run anyway", Enter.
@@ -20,11 +20,21 @@ If there is one it says so; press **Shift+F1** to download it. It installs by it
 
 To remove the mod: Windows Settings, Apps, Installed apps, "RE4 Access", Uninstall.
 
-Prefer copying files by hand? Download [RE4Access_Share_0.39.4.zip](https://github.com/Mmaslo1/RE4-Access/releases/latest/download/RE4Access_Share_0.39.4.zip)
+Prefer copying files by hand? Download [RE4Access_Share_0.39.5.zip](https://github.com/Mmaslo1/RE4-Access/releases/latest/download/RE4Access_Share_0.39.5.zip)
 and follow the file "01 START HERE - HOW TO INSTALL.txt" inside it.
 All downloads: the [Releases page](https://github.com/Mmaslo1/RE4-Access/releases).
 
 **Read the [manual](MANUAL.txt)** for all keys and controller buttons.
+
+## New in 0.39.5
+- **Town Hall**: N no longer leads you in circles around it.
+- **Cross the lake**: N now leads you step by step from the barn tunnel over the low rocks, through the quarry and to the binoculars. Before, it could run out of places and say "No walking route".
+- **Boat Fuel**: N leads you to the fuel in the fish farm building before it sends you to the boat. Before, it sent you to the boat without fuel, and the game asked for a key item.
+- **Way back with the fuel**: N now leads you to the dock and then to the boat.
+- **Swamp edge**: if you drop into the swamp early, the mod says you are down there and to press N again.
+- **Lake monster fight**: the mod explains the fight as soon as it starts, and N repeats it. Hold L, and press K each time it says fire. Fire is now repeated, not said only once.
+- **Lake monster grab**: when the monster grabs Leon, the mod now says "Break free! Tap F fast". Before, it said nothing, and you died about 3 seconds later.
+- **Lake monster health**: the mod says when the monster is at 75, 50, 25 and 10 percent.
 
 ## New in 0.39.4
 - **Chapter 2, Hexagonal Emblem**: N now says where the emblem is: you have it, you don't have it yet, or it is in the crank stand already.

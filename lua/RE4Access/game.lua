@@ -2063,6 +2063,35 @@ G.LAND_WAYS = {
           { name = "further east", x = 280.0, y = 10.9, z = -222.2, tip = "Keep going east." },
       } },
 }
+function G.load_land_ways()
+    G.land_way_passed = {}
+    pcall(function()
+        for k, v in (fs.read("REAccess_landway.txt") or ""):gmatch("([^=\n]+)=(%d+)") do G.land_way_passed[k] = tonumber(v) end
+    end)
+end
+-- 12/31: a new game kept the marks of the finished one: in Chapter 4 to 6 N would have skipped those places.
+-- In an earlier chapter than a way belongs to, its marks are from another game.
+function G.forget_later_ways(pos)
+    local ch = G.chapter and G.chapter()
+    if not ch or ch < 21000 then return end
+    -- the same for binoculars with a story scene: the first ones are at the lake (x 232), late in Chapter 3; from
+    -- there the way back to the village is shut. In the village or before, every mark is from another game.
+    if G.views_seen and next(G.views_seen) and (ch < 21300 or ch == 21300 and pos and pos.x < 95) then
+        G.views_seen = {}
+        fs.write(G.VIEWS_FILE, "")
+        log.info("[RE4Access] binocular marks of an earlier game forgotten")
+    end
+    if not G.land_way_passed then G.load_land_ways() end
+    local cut = false
+    for _, w in ipairs(G.LAND_WAYS) do
+        if w.min_chapter and ch < w.min_chapter and G.land_way_passed[w.objective] then G.land_way_passed[w.objective] = nil cut = true end
+    end
+    if cut then
+        local lines = {}
+        for k, v in pairs(G.land_way_passed) do if type(k) == "string" then lines[#lines + 1] = k .. "=" .. v end end
+        fs.write("REAccess_landway.txt", table.concat(lines, "\n") .. "\n")
+    end
+end
 function G.land_way(ot)
     if not ot then return nil end
     ot = ot:lower()
@@ -2095,12 +2124,7 @@ function G.land_way_step(pos, ot)
     -- Building G, N sent the user back to him through a window).
     -- kept in a file across game restarts (10/27: a fresh start would send the
     -- user back to the crank house - the crank is used up by then)
-    if not G.land_way_passed then
-        G.land_way_passed = {}
-        pcall(function()
-            for k, v in (fs.read("REAccess_landway.txt") or ""):gmatch("([^=\n]+)=(%d+)") do G.land_way_passed[k] = tonumber(v) end
-        end)
-    end
+    if not G.land_way_passed then G.load_land_ways() end
     local passed = G.land_way_passed[w.objective or w] or 0
     local passed_before = passed
     for i = passed + 1, #w.points do
@@ -5967,7 +5991,20 @@ local function next_step()
             return
         end
     end
+    if G.in_boat and G.lake_fight() then say(G.LAKE_HELP, true) return end   -- 12/31
     local best, best_n
+    do
+        local okt, ot = pcall(objective_text)
+        local okw, lw = pcall(G.lake_way_step, pos, okt and ot)
+        if not okw then log.info("[RE4Access] lake way error: " .. tostring(lw)) end
+        if okw and lw then
+            follow.on = false
+            selected = lw
+            say("Next: " .. lw.name .. ", " .. describe_position(lw.pos, pos, G.facing()) .. ". " .. (lw.tip or ""), true)
+            if RE4Access.route then RE4Access.speak_hold = true RE4Access.route.go(lw) RE4Access.speak_hold = nil end
+            return
+        end
+    end
     -- "Cross the lake" needs the Boat Fuel from the fish farm first (10/19: N
     -- said "no walking route" to the objective across the water, and later led
     -- to "the trail" with the fuel 8 m away). Its building is padlocked: the
@@ -6094,7 +6131,11 @@ local function next_step()
                 end
             end)
         end
-        if okt and ot and ot:lower():find("lake") then
+        if okt and ot then
+            local okf, fs1 = pcall(G.fuel_step, pos, ot)
+            if not okf then log.info("[RE4Access] fuel step error: " .. tostring(fs1)) elseif fs1 then fuel = fs1 end
+        end
+        if not fuel and okt and ot and ot:lower():find("lake") then
             for _, it in ipairs(items(pos, 400)) do
                 if G.is_item(it, "Boat Fuel", true) then
                     fuel = { name = "Boat Fuel, in the fish farm building", pos = it.pos, dist = it.dist, key = it.key, go = it.go, item = true }
@@ -6141,10 +6182,17 @@ local function next_step()
                 end
             end)
         end
+        if not fuel and not G.in_boat then
+            local okb, bs = pcall(G.boat_back_step, pos, okt and ot)
+            if not okb then log.info("[RE4Access] way to the boat error: " .. tostring(bs)) elseif bs then fuel = bs end
+        end
         if fuel then
             follow.on = false
             selected = fuel
-            say(pre .. "Next: " .. fuel.name .. ", " .. describe_position(fuel.pos, pos, G.facing()) .. ".", true)
+            -- 12/31: the same long tip came with every press; now again only after a minute
+            local ft = fuel.fuel and fuel.tip
+            if ft and G.fuel_tip == ft and os.clock() - (G.fuel_tip_at or -100) < 60 then ft = nil elseif ft then G.fuel_tip, G.fuel_tip_at = ft, os.clock() end
+            say(pre .. "Next: " .. (fuel.spoken_as or fuel.name) .. ", " .. describe_position(fuel.pos, pos, G.facing()) .. "." .. (ft and (" " .. ft) or ""), true)
             if RE4Access.route then RE4Access.speak_hold = true RE4Access.route.go(fuel) RE4Access.speak_hold = nil end
             return
         end
@@ -6312,6 +6360,7 @@ local function next_step()
         if RE4Access.route then RE4Access.speak_hold = true RE4Access.route.go(hd) RE4Access.speak_hold = nil end
         return
     end
+    pcall(G.forget_later_ways, pos)
     local okug, ug = pcall(G.unlocked_gate_step, pos)
     if okug and ug then
         follow.on = false
@@ -6377,7 +6426,14 @@ local function next_step()
                 -- The nearest trigger point on the way: at least 2 m closer to the
                 -- objective than you are, not much of a detour, not used yet.
                 local best_d
-                for _, w in ipairs(waypoints(pos, 60)) do
+                -- 12/31: every N crossed off one point, also when it was only pressed again in a fight; after
+                -- three presses none was left and he heard "No walking route".
+                local lp = G.way_last
+                if lp and RE4Access.route and RE4Access.route.active() and RE4Access.route.name() == "Way to the objective" and (lp.pos.x - pos.x) ^ 2 + (lp.pos.z - pos.z) ^ 2 > 25 then
+                    best = lp
+                    best.dist = math.sqrt((lp.pos.x - pos.x) ^ 2 + (lp.pos.z - pos.z) ^ 2)
+                end
+                for _, w in ipairs(best and {} or waypoints(pos, 60)) do
                     if w.dist > 5 and not follow.used[w.key] and math.abs(w.pos.y - pos.y) < 8
                         and not (RE4Access.ch1 and RE4Access.ch1.shut_in and RE4Access.ch1.shut_in(w.pos)) then
                         local to_obj = math.sqrt((op.x - w.pos.x) ^ 2 + (op.z - w.pos.z) ^ 2)
@@ -6390,6 +6446,7 @@ local function next_step()
                 if best then
                     follow.used[best.key] = true
                     best = { name = "Way to the objective", pos = best.pos, dist = best.dist, key = best.key, walk_point = true }
+                    G.way_last = best
                 else
                     best = { name = "Objective", pos = op, dist = d_obj, key = "objective", walk_point = true }
                 end
@@ -8704,6 +8761,26 @@ pcall(function()
         if n then G.gate_passed[n] = { c = { x = tonumber(cx), z = tonumber(cz) }, f = { x = tonumber(fx), z = tonumber(fz) }, far = tonumber(far) } end
     end
 end)
+-- 12/31 the user, Chapter 3: N led him out of the Town Hall again and again. The side was taken from where Leon stood
+-- when N was pressed; round the corner of the house he was "behind" the door in a straight line, still outside.
+-- Now: the side the walking way comes from, 1.5 m before the key hole. Doors walked by the user are fixed here,
+-- which also repairs a wrong side already saved in REAccess_gates.txt.
+G.GATE_FAR_KNOWN = { ["タウンホール扉"] = -1, ["村長の家正門"] = -1 }
+function G.gate_far_known(name)
+    for k, v in pairs(G.GATE_FAR_KNOWN) do if name:find(k, 1, true) then return v end end
+end
+function G.approach_point(pos, spot, pts)
+    local list, last = { pos }, spot
+    for _, q in ipairs(pts or {}) do list[#list + 1] = q end
+    local left = 1.5
+    for i = #list, 1, -1 do
+        local q = list[i]
+        local d = math.sqrt((q.x - last.x) ^ 2 + (q.z - last.z) ^ 2)
+        if d >= left then return { x = last.x + (q.x - last.x) * left / d, y = last.y, z = last.z + (q.z - last.z) * left / d } end
+        left, last = left - d, q
+    end
+    return last
+end
 function G.unlocked_gate_step(pos)
     for _, kh in ipairs(scan_things(pos, 60)) do
         if kh.name == "Key Hole" then
@@ -8718,6 +8795,9 @@ function G.unlocked_gate_step(pos)
                 local gname = gate:call("get_GameObject"):call("get_Name")
                 -- 12/23: the lodge basement door: outside again after the radio talk, N sent you back to it
                 if gname:find("小屋の鍵ドア", 1, true) then return nil end
+                -- the Town Hall door is a step of Chapter 3 only; later the way goes through the village the other way round
+                if gname:find("タウンホール", 1, true) and G.chapter() ~= 21300 then return nil end
+                G.gate_far[gname] = G.gate_far_known(gname) or G.gate_far[gname]
                 if not G.gate_far[gname] then
                     G.gate_far[gname] = side >= 0 and -1 or 1
                     pcall(function()
@@ -8907,8 +8987,9 @@ function G.keyhole_step(pos)
                     pcall(function()
                         local tr = gate:call("get_GameObject"):call("get_Transform")
                         local c, f = tr:call("get_Position"), tr:call("get_AxisZ")
-                        local side = (pos.x - c.x) * f.x + (pos.z - c.z) * f.z
-                        local far = side >= 0 and -1 or 1
+                        local a = G.approach_point(pos, spot, pts)
+                        local side = (a.x - c.x) * f.x + (a.z - c.z) * f.z
+                        local far = G.gate_far_known(gname) or side >= 0 and -1 or 1
                         if G.gate_far[gname] ~= far then
                             G.gate_far[gname] = far
                             local lines = {}
@@ -9095,6 +9176,87 @@ end
 function G.chapter()
     local ok, c = pcall(function() return sdk.get_managed_singleton("chainsaw.CampaignManager"):call("get_CurrentChapter") end)
     return ok and c or nil
+end
+-- 12/31 the user, Chapter 3 "Cross the lake": from the tunnel under the barn N only guessed from trigger point to
+-- trigger point, led him up a cliff ladder and ended in "No walking route". The way he walked in October, every leg
+-- checked on the game's walking map: tunnel, cliff path, low rocks (the log gate beside them stays shut in Chapter 3),
+-- open log gate, quarry with two sleeping wolves, uphill to the binoculars at the lake.
+G.LAKE = { rocks = { x = 163.0, y = 8.2, z = 157.5 }, up = { x = 165.3, y = 9.2, z = 159.5 }, quarry = { x = 180.8, y = 8.2, z = 153.1 },
+    south = { x = 186.0, y = 7.4, z = 120.0 }, look = { x = 232.7, y = 4.3, z = 81.8 } }
+function G.lake_way_step(pos, ot)
+    if G.chapter() ~= 21300 or G.in_boat or not ot or not ot:lower():find("cross the lake", 1, true) then return nil end
+    for n in pairs(G.views_seen or {}) do if n:find("csa017", 1, true) then return nil end end
+    local L, x, y, z = G.LAKE, pos.x, pos.y, pos.z
+    local function d(q) return math.sqrt((q.x - x) ^ 2 + (q.z - z) ^ 2) end
+    local function walk(q, name, key, tip) return { name = name, pos = q, dist = d(q), key = key, walk_point = true, tip = tip } end
+    local tunnel = y < 8 and x > 85 and x < 112 and z > 100 and z < 140
+    local cliff = x >= 86 and x < 176 and z >= 125 and not (x >= 164 and z < 143)
+    if tunnel or cliff then
+        local top = x > 163.9 and z > 155.8 and (y > 8.7 or x > 168)      -- up on the rocks
+        if top then return walk(L.quarry, "the quarry", "lake_quarry", "Through the open log gate on the right. Two wolves sleep in the quarry: get your gun ready.") end
+        return { name = "the low rocks before the quarry", pos = L.rocks, dist = d(L.rocks), key = "lake_rocks", face = L.up, latch = true, no_want = true, fname = "Low rocks", spoken = "low rocks",
+            tip = d(L.rocks) > 4 and "Follow the path along the cliff. The log gate at its end stays shut, so the way goes up over low rocks beside it." or "",
+            after = "Hold W, and while you hold it, tap F: Leon climbs up. Then press N." }
+    end
+    if x >= 164 and z > 126 and x < 215 and y > 5 then
+        return walk(L.south, "the way out of the quarry", "lake_south", "Through the quarry and out on its south side. Two wolves sleep here: get your gun ready.")
+    end
+    if x > 160 and x < 260 and z > 50 and z <= 126 and y > 0 then
+        for _, t in ipairs(scan_things(pos, 120)) do
+            local ok, gn = pcall(function() return t.go:call("get_Name") end)
+            if t.name == "Lookout point" and ok and gn and gn:find("csa017", 1, true) then
+                return { name = "the binoculars at the lake", pos = t.pos, dist = t.dist, key = t.key, go = t.go, face = t.face, sensor = t.sensor, tip = "They start the next scene." }
+            end
+        end
+        return walk(L.look, "the lookout at the lake", "lake_look", "Binoculars stand there. They start the next scene.")
+    end
+end
+-- 12/31 the user, Chapter 3: right after the binoculars N led to the boat, and the boat asked for a key item he did not
+-- have. The game hides the Boat Fuel while it is far away (115 m), so it was not in the item list, and the mod took
+-- "not listed" for "already taken". Now the game's own record of that item decides.
+G.FUEL = { id = 119273600, pos = { x = 110.6, y = -3.0, z = 45.7 }, lock = { x = 117.3, z = 47.7 } }
+-- true = he has it or it is gone from its place, false = it still lies there, nil = the game does not say
+function G.fuel_taken()
+    if G.has_item(G.FUEL.id) then return true end
+    local r
+    pcall(function()
+        for _, e in ipairs(sdk.get_managed_singleton("chainsaw.DropItemManager"):get_field("_DropItem"):get_field("_entries"):get_elements()) do
+            local di = e:get_field("value")
+            if di and G.item_id_of(di) == G.FUEL.id then local n = di:get_field("_Routine") r = n == 7 or n == 8 end
+        end
+    end)
+    return r
+end
+function G.fuel_step(pos, ot)
+    if G.chapter() ~= 21300 or G.in_boat or not ot or not ot:lower():find("cross the lake", 1, true) or G.fuel_taken() then return nil end
+    local F = G.FUEL
+    local function d(q) return math.sqrt((q.x - pos.x) ^ 2 + (q.z - pos.z) ^ 2) end
+    for _, t in ipairs(scan_things(pos, 400)) do
+        if t.name == "Padlock" and (t.pos.x - F.lock.x) ^ 2 + (t.pos.z - F.lock.z) ^ 2 < 4 and not G.lock_broken(t.go) then
+            return { name = t.name, pos = t.pos, dist = t.dist, key = t.key, go = t.go, fuel = true,
+                spoken_as = "the padlock of the fish farm building", tip = "The Boat Fuel is inside, and the boat needs it. The way goes through the swamp, with villagers and tripwire bombs." }
+        end
+    end
+    for _, it in ipairs(items(pos, 60)) do
+        if it.id == F.id then return { name = "Boat Fuel", pos = it.pos, dist = it.dist, key = it.key, go = it.go, item = true, fuel = true, spoken_as = "Boat Fuel, in the fish farm building", tip = "The boat needs it." } end
+    end
+    return { name = "Boat Fuel", pos = F.pos, dist = d(F.pos), key = "boat_fuel", item = true, fuel = true, spoken_as = "Boat Fuel, in the fish farm building", tip = "The boat needs it." }
+end
+-- 12/31 the user with the fuel: N said "the trail", then "Way to the objective", for four minutes. The game hides the boat
+-- too while it is far away. And after dying in the fight there is no objective: N said "not sure", 1 m from the boat.
+G.BOAT = { dock = { x = 182.0, y = 0.5, z = 77.0 }, stand = { x = 231.5, y = -7.5, z = 55.6 }, face = { x = 232.0, y = -7.5, z = 56.9 } }
+function G.boat_back_step(pos, ot)
+    if G.chapter() ~= 21300 or G.in_boat or pos.x < 95 or pos.x > 260 or pos.z < 25 or pos.z > 100 then return nil end
+    if ot and ot ~= "" and not ot:lower():find("cross the lake", 1, true) and not ot:lower():find("no objective", 1, true) then return nil end
+    local seen
+    for n in pairs(G.views_seen or {}) do if n:find("csa017", 1, true) then seen = true end end
+    if not seen or G.fuel_taken() == false then return nil end
+    local B = G.BOAT
+    local function d(q) return math.sqrt((q.x - pos.x) ^ 2 + (q.z - pos.z) ^ 2) end
+    if pos.x < 190 and (d(B.dock) > 6 or pos.y < -2) then
+        return { name = "the dock above the swamp", pos = B.dock, dist = d(B.dock), key = "boat_dock", walk_point = true, fuel = true, tip = "Then on to the boat with the fuel." }
+    end
+    return { name = "the boat", pos = B.stand, face = B.face, dist = d(B.stand), key = "boat", latch = true, fname = "Boat", spoken = "boat", after = "Press F to get in the boat." }
 end
 function G.hole_step(pos)
     -- The barn trapdoor was the chapter 3 way to the lake. In chapter 4 you
@@ -9513,6 +9675,40 @@ function G.boat_hook(args)
     if mp.ly == 3 then args[3] = sdk.float_to_ptr(au.ly) elseif mp.ly == 4 then args[4] = sdk.float_to_ptr(au.ly) end
 end
 function G.boat_debug() return boat end
+-- 12/31 the user after the harpoon fight: "did not get anywhere near enough prompts, I just kept hitting L and K". The help
+-- waited for an objective with the word "monster", which came 90 seconds into the fight, and "Fire" came once for each
+-- time L was held. In Chapter 3 the boat is only used for this fight.
+function G.lake_fight()
+    if G.chapter() == 21300 then return true end
+    local ok, ot = pcall(objective_text)
+    return ok and ot and ot:lower():find("monster", 1, true) ~= nil or false
+end
+G.LAKE_HELP = "The lake monster. Hold L: I turn you to it. Each time I say fire, press K. If I say break free, tap F fast."
+-- What to say now (nil = nothing). st keeps the times, o = { now, l = L held, on = aimed at it, dist, hp, max, grab }
+function G.lake_talk(st, o)
+    if o.hp and o.max and o.max > 0 and o.hp > 1 then
+        local pc = o.hp * 100 / o.max
+        if not st.pc or pc > st.pc + 5 then st.pc, st.step = pc, 0 end    -- a new try: full health again
+        st.pc = pc
+        local at, k
+        for i, v in ipairs({ 75, 50, 25, 10 }) do if pc <= v and i > (st.step or 0) then at, k = v, i end end
+        if at then st.step = k st.said_at = o.now return "Monster at " .. at .. " percent.", false end
+    end
+    if o.grab then st.fire_at, st.idle_at = o.now, o.now return end
+    if not o.l then
+        st.on_at = nil
+        st.idle_at = st.idle_at or o.now
+        if o.now - st.idle_at > 4 then st.idle_at = o.now - 2 return "Hold L.", false end
+        return
+    end
+    st.idle_at = o.now
+    if not o.on then st.on_at = nil return end
+    st.on_at = st.on_at or o.now
+    if o.now - st.on_at > 0.3 and o.now - (st.fire_at or -10) > 2.2 then
+        st.fire_at = o.now
+        return "Fire.", true
+    end
+end
 -- Backslash in the boat: the mod drives the whole way (10/20 user kept
 -- ending in dead ends and could not turn round in tight coves)
 function G.boat_toggle_drive()
@@ -9522,6 +9718,8 @@ function G.boat_toggle_drive()
     if not boat.drive_all then boat.auto_on = false say("Auto drive off. You steer.", true)
     else say("Auto drive. Starting.", true) end
 end
+-- Leon can act: no cutscene, no menu
+function G.in_control_boat() return G.in_boat and not (G.is_paused and G.is_paused()) end
 -- N while in the boat: say the steering line now (route.lua R.go)
 function G.boat_kick() boat.steer_at, boat.steer_key, boat.gname_said = 0, nil, nil end
 function G.update_boat(now)
@@ -9540,14 +9738,15 @@ function G.update_boat(now)
     if not boat.on then
         boat.on = true
         -- the camera flips away and back during the fight: the long help once a minute
-        if now - (boat.intro_at or -100) < 60 then return end
+        if now - (boat.intro_at or -1000) < (G.lake_fight() and 150 or 60) then return end
         boat.intro_at = now
         -- monster help only during the lake monster fight (10/20: said again on a
         -- plain boat trip in Chapter 4, objective "Find the key to the church")
-        local fight = false
-        pcall(function() fight = (objective_text() or ""):lower():find("monster") ~= nil end)
+        local fight = G.lake_fight()
         if fight then
-            say("In the boat. W goes forward, A and D steer. Hold L: I turn you to the monster. Press K when I say fire.", true)
+            say(G.LAKE_HELP, true)
+            boat.lake = boat.lake or {}
+            boat.lake.fire_at, boat.lake.idle_at = now + 3, now + 5   -- let the help be heard
         else
             say("In the boat. W goes forward, S backs up, A and D steer. Pick a place in a list and I tell you where to steer.", true)
         end
@@ -9831,7 +10030,7 @@ function G.update_boat(now)
     end
     -- Steering to the thing you picked in a list: direction and distance every 2.5 s
     local boss = false
-    pcall(function() boss = (objective_text() or ""):lower():find("monster") ~= nil end)
+    pcall(function() boss = G.lake_fight() end)
     boat.boss = boss
     if boss or not (selected and selected.pos and selected.name ~= "Boat") then boat.cur_goal = nil end
     -- (not when the picked thing is the boat itself: 10/19 "landing for Boat here, get off")
@@ -9946,10 +10145,19 @@ function G.update_boat(now)
             end
         end
     end
-    if not l then boat.fire_said, boat.none_said, boat.l_at = false, false, nil return end
+    local grab = boss and RE4Access.menu and RE4Access.menu.rapid_now or false
+    if not l then
+        boat.fire_said, boat.none_said, boat.l_at = false, false, nil
+        if boss and G.in_control_boat() then
+            boat.lake = boat.lake or {}
+            local t = G.lake_talk(boat.lake, { now = now, l = false, grab = grab })
+            if t then say(t, false) end
+        end
+        return
+    end
     boat.l_at = boat.l_at or now
     local pos = G.player_pos()
-    local tgt, td
+    local tgt, td, thp, tmax
     pcall(function()
         local list = sdk.get_managed_singleton("chainsaw.CharacterManager"):call("get_EnemyContextList")
         for i = 0, list:call("get_Count") - 1 do
@@ -9958,10 +10166,17 @@ function G.update_boat(now)
             if hp:call("get_IsLive") and hp:call("get_CurrentHitPoint") > 1 then
                 local p = ctx:call("get_Position")
                 local d = math.sqrt((p.x - pos.x) ^ 2 + (p.z - pos.z) ^ 2)
-                if not td or d < td then tgt, td = { x = p.x, y = p.y + 0.6, z = p.z }, d end
+                if not td or d < td then
+                    tgt, td, thp = { x = p.x, y = p.y + 0.6, z = p.z }, d, hp:call("get_CurrentHitPoint")
+                    pcall(function() tmax = hp:call("get_DefaultHitPoint") end)
+                end
             end
         end
     end)
+    if boss and tgt and now - (boat.log_at or 0) > 1 then
+        boat.log_at = now
+        log.info(string.format("[RE4Access] lake monster: %.0f m, height %.1f over Leon, health %s of %s, grab %s", td, tgt.y - 0.6 - pos.y, tostring(thp), tostring(tmax), tostring(grab)))
+    end
     if not tgt then
         if not boat.none_said then
             boat.none_said = true
@@ -9981,7 +10196,11 @@ function G.update_boat(now)
     v:set_field("_Yaw", v:get_field("_Yaw") + G.boat_ys * yaw_err * 0.5)
     v:set_field("_Pitch", v:get_field("_Pitch") + pitch_err * 0.5)
     G.boat_err = { yaw = yaw_err, pitch = pitch_err }
-    if math.abs(yaw_err) < 0.06 and math.abs(pitch_err) < 0.08 then
+    if boss then
+        boat.lake = boat.lake or {}
+        local t, cut = G.lake_talk(boat.lake, { now = now, l = true, on = math.abs(yaw_err) < 0.06 and math.abs(pitch_err) < 0.08, dist = td, hp = thp, max = tmax, grab = grab })
+        if t then say(t, cut) end
+    elseif math.abs(yaw_err) < 0.06 and math.abs(pitch_err) < 0.08 then
         if not boat.fire_said and now - boat.l_at > 0.3 and now - (boat.fire_at or -10) > 2 then
             boat.fire_said = true
             boat.fire_at = now

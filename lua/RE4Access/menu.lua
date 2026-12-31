@@ -60,6 +60,7 @@ function M.clean(s)
     end
     s = s:gsub("<ICON%s+([^>]+)>", function(icon)
         if M.icon_words then return " " .. tip_icon(icon) .. " " end
+        if icon:find("BUTTONRAPID", 1, true) then M.rapid_icon = icon end   -- 12/31: "tap this fast"; see the quick prompts
         -- 12/26: other button pictures are left out of the speech; their names go to the log once
         if not ICONS[icon] and not (M.icons_seen or {})[icon] then M.icons_seen = M.icons_seen or {} M.icons_seen[icon] = true log.info("[RE4Access] icon left out: " .. tostring(icon)) end
         return ICONS[icon] and (" " .. ICONS[icon] .. " ") or ""
@@ -994,7 +995,14 @@ local function keywin_update(go)
         elseif n == 0 then
             RE4Access.speak("Use a key item. Nothing you carry fits here; you need a key you don't have yet. Press Escape to close.", true)
         elseif M.none_fits(beh) then
-            RE4Access.speak("Use a key item. None of your key items fits here. You may need a key you don't have yet. Press Escape to close.", true)
+            local text = "Use a key item. None of your key items fits here. You may need a key you don't have yet. Press Escape to close."
+            pcall(function()   -- 12/31: at the boat the user was told he needs a key; it needs fuel
+                local G = RE4Access.game
+                if G.chapter() == 21300 and G.objective_text():lower():find("cross the lake", 1, true) and G.fuel_taken() == false then
+                    text = "The boat needs Boat Fuel, and you don't have it yet. Press Escape to close, then N: I lead you to it."
+                end
+            end)
+            RE4Access.speak(text, true)
         else
             keywin_state.want = nil
             pcall(function()
@@ -1937,12 +1945,17 @@ local function scan()
         pcall(function()
             local gn = go:call("get_Name")
             if gn:find("^Gui_ui2191") then
+                M.rapid_icon = nil
                 for _, s in ipairs(visible_texts(go)) do
                     if s:find("%a") then qte[gn] = s break end
                 end
+                -- 12/31 lake monster: only a picture of the key, no words. Nothing was said, 3 seconds later the user was dead.
+                if not qte[gn] and M.rapid_icon and gn:find("Grab", 1, true) then qte[gn] = "Break Free" end
             end
         end)
     end
+    M.rapid_now = false
+    for gn in pairs(qte) do if gn:find("Grab", 1, true) then M.rapid_now = true end end
     M.qte_keys = M.qte_keys or {}
     for gn, s in pairs(qte) do
         if not (M.qte and M.qte[gn] == s) then

@@ -2,6 +2,17 @@ RE4 ACCESS: WHAT IS NEW
 The newest version comes first.
 
 
+VERSION 0.39.5
+Town Hall: N no longer leads you in circles around it.
+Cross the lake: N now leads you step by step from the barn tunnel over the low rocks, through the quarry and to the binoculars. Before, it could run out of places and say "No walking route".
+Boat Fuel: N leads you to the fuel in the fish farm building before it sends you to the boat. Before, it sent you to the boat without fuel, and the game asked for a key item.
+Way back with the fuel: N now leads you to the dock and then to the boat.
+Swamp edge: if you drop into the swamp early, the mod says you are down there and to press N again.
+Lake monster fight: the mod explains the fight as soon as it starts, and N repeats it. Hold L, and press K each time it says fire. Fire is now repeated, not said only once.
+Lake monster grab: when the monster grabs Leon, the mod now says "Break free! Tap F fast". Before, it said nothing, and you died about 3 seconds later.
+Lake monster health: the mod says when the monster is at 75, 50, 25 and 10 percent.
+
+
 VERSION 0.39.4
 Chapter 2, Hexagonal Emblem: N now says where the emblem is: you have it, you don't have it yet, or it is in the crank stand already.
 Chapter 2, empty roof in the Valley: if the emblem is no longer on the roof and you don't have it, the mod now says so and N leads you to the crank stand. There, hold F, or A on a controller. Before, the mod told you to wait for "F ready", and it never came.
