@@ -1164,7 +1164,8 @@ function G.in_fight()
 end
 -- 12/26 (Discord): "Only names and distances". Facing and routes work as usual, but sentences that
 -- say what to press or what comes next are left out. Warnings, puzzles, menus and fights stay whole.
-G.BARE_KEEP = { "^#", "[Ll]aser", "[Tt]rap", "[Bb]omb", "[Dd]ynamite", "^Stop!", "^Danger", "Health", "^Ring ", "^Now,", "Ashley", "rabbed", "settings", "F1", "^Paused" }
+G.BARE_KEEP = { "^#", "[Ll]aser", "[Tt]rap", "[Bb]omb", "[Dd]ynamite", "^Stop!", "^Danger", "Health", "^Ring ", "^Now,", "Ashley", "rabbed", "settings", "F1", "^Paused",
+    "[Ww]heel", "[Ss]hutter", "^Turning,", "^You are walking", "tap F again and again" }   -- 12/31 (friend): the timed wheel can't be done without them
 G.BARE_DROP = { "^Press ", "^Hold ", "^HOLD ", "^Then ", "^Walk ", "^Go around", "^Let go", "^Step ", "^Shift", "^Keep ", "^Wait for F", "^First ", "^Tap ",
     "^New objective", "^Next step", "^Stop here", "^Slow down", "^Turned you", "^Closer", "^When I say", "^Use " }
 function G.bare_words(text)
@@ -1178,6 +1179,7 @@ function G.bare_words(text)
     for s in (text:gsub("([%.!%?])%s+", "%1\n") .. "\n"):gmatch("([^\n]+)\n") do
         local drop = false
         for _, p in ipairs(G.BARE_DROP) do if s:find(p) then drop = true break end end
+        if s:find("^H[Oo][Ll][Dd] F") or s:find("^Keep holding F") or s:find("^Let go of F") then drop = false end   -- a tap does nothing there
         if not drop then out[#out + 1] = s end
     end
     return table.concat(out, " ")
@@ -8030,22 +8032,35 @@ local function same_thing(ogo, w)
     return okp and p and w.pos and ((p.x - w.pos.x) ^ 2 + (p.y - w.pos.y) ^ 2 + (p.z - w.pos.z) ^ 2) < 0.35 ^ 2 or false
 end
 function G.want_clear() want, prompt.owed = nil, nil end
+-- 12/31 (friend's log): "Press A" at the factory wheel, which has to be held; he let go after 0.3 s. When the words
+-- at the goal say "Hold F ...", the ready message says the same.
+function G.press_words(t)
+    for _, s in ipairs({ tostring(t.after or ""), tostring(t.tip or "") }) do
+        local h = s:match("^H[Oo][Ll][Dd] F[^%.]*%.") or s:match("[Ww]ait for F ready, then (h[o]ld F[^%.]*%.)") or s:match("[Ww]ait for F ready, then (HOLD F[^%.]*%.)")
+        if h then return "Hold F" .. h:sub(7) end
+        if s:find("^Press F") or s:find("[Ww]ait for F ready, press F") then break end
+    end
+    return tostring(t.name or ""):find("hold F") and "Keep holding F." or "Press F."
+end
 function G.want_f(t)
     if not t or not t.pos or t.vault then return end   -- vault: a climb or jump, no F object
     local wp = t.face or t.pos
     -- 12/30 (forum): "Wait for F ready" was said and then nothing. The mod now owes it, see G.owed_tick.
     prompt.owed = { go = t.go, pos = { x = wp.x, y = wp.y, z = wp.z }, name = (tostring(t.name or "it"):gsub("^Path point, ", ""):gsub(", in a %a+$", "")),
-        from = os.clock(), until_t = os.clock() + 60, y0 = (G.player_pos() or wp).y }
+        press = G.press_words(t), from = os.clock(), until_t = os.clock() + 60, y0 = (G.player_pos() or wp).y }
     if G.spoken then return end   -- spoken directions: the mod never turns the camera, so no search
     want = { go = t.go, pos = { x = wp.x, y = wp.y, z = wp.z }, name = (tostring(t.name or "it"):gsub("^Path point, ", ""):gsub(", in a %a+$", "")),
-        check_at = os.clock() + 0.6, until_t = os.clock() + 12, searched = false }
+        press = G.press_words(t), check_at = os.clock() + 0.6, until_t = os.clock() + 12, searched = false }
 end
 local function update_want(now, on)
     local w = want
     if not w then return end
     if now > w.until_t or G.state_text ~= "In control" then want = nil return end
-    if now < w.check_at or not on or G.fsearch then return end
+    if not on or G.fsearch then return end
     local owner, ogo = prompt_owner()
+    -- 12/31 (friend): the words came 0.6 s after the game already allowed F. F is on the very thing: said at once.
+    -- Only "F is on something else" still waits, the camera may still be turning.
+    if now < w.check_at and not (ogo and same_thing(ogo, w)) then return end
             if owner then owner = owner:gsub("Cannon V2", "cannon") end
             if owner == "Map Icon Only" then owner = "the marked spot" end -- 11/26 Ch11 painted rock
     if not ogo then
@@ -8069,7 +8084,7 @@ local function update_want(now, on)
         want = nil
         prompt.said_at = now
         log.info("[RE4Access] F check: on " .. w.name)
-        say(w.searched and ("F is on the " .. w.name .. " now. Press F.") or ("F ready: " .. w.name .. ". Press F."), w.searched)
+        say((w.searched and "F is on the " .. w.name .. " now. " or "F ready: " .. w.name .. ". ") .. (w.press or "Press F."), w.searched)
         return
     end
     log.info("[RE4Access] F check: wanted " .. w.name .. ", F is for " .. tostring(owner))
@@ -8162,12 +8177,12 @@ function G.owed_tick(now, on)
     if o.told then
         if now - math.max(o.told, prompt.said_at) > 5 then
             prompt.owed, prompt.said_at = nil, now
-            say("F ready: " .. o.name .. ". Press F.", false)
+            say("F ready: " .. o.name .. ". " .. (o.press or "Press F."), false)
         end
         return
     end
-    if now - o.from < 0.6 or now - o.on_at < 0.3 then return end
     local owner, ogo = prompt_owner()
+    if (now - o.from < 0.6 or now - o.on_at < 0.3) and not (ogo and same_thing(ogo, o)) then return end
     local mine = not ogo or same_thing(ogo, o) or owner and owner:gsub(", pick it up$", "") == o.name
     -- F is on another thing: update_want says so and turns, where the mod may turn the camera
     if not mine and want then return end
@@ -8185,9 +8200,9 @@ function G.owed_tick(now, on)
         end
     end
     want, G.fsearch, prompt.reannounce, prompt.said_at, o.told = nil, nil, nil, now, now
-    if not mine then o.name = tostring(owner):gsub(", pick it up$", ""):gsub("^Path point, ", "") end
+    if not mine then o.press, o.name = nil, tostring(owner):gsub(", pick it up$", ""):gsub("^Path point, ", "") end
     log.info("[RE4Access] F promised, now said: " .. o.name)
-    say("F ready: " .. o.name .. ". Press F.", false)
+    say("F ready: " .. o.name .. ". " .. (o.press or "Press F."), false)
 end
 
 local function update_prompt(now)
@@ -8359,7 +8374,7 @@ local function update_prompt(now)
             want = nil
             prompt.said_at = now
             log.info(string.format("[RE4Access] F moved to %s at step %d", fs.want.name, fs.i))
-            say("F is on the " .. fs.want.name .. " now. Press F.", true)
+            say("F is on the " .. fs.want.name .. " now. " .. (fs.want.press or "Press F."), true)
         elseif fs.want and not moving and G.state_text == "In control" and (now > fs.until_t or not fs.steps[fs.i + 1]) and now >= fs.next_at then
             G.fsearch = nil
             -- not found: look back at the thing itself, not at the last search angle

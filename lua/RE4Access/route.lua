@@ -3097,7 +3097,7 @@ function R.go(target)
         if dist2d(goal, from) < 0.5 then
             pcall(RE4Access.game.face_item, target.face)
             say("The " .. tostring(target.spoken or "gate latch"):gsub("^an? ", "") .. " is in front of you. " .. after, true)
-            if not target.shoot_spot and not target.no_want and not tostring(after):find("^Hold W and walk into it") then pcall(RE4Access.game.want_f, { pos = target.face, name = fname, go = target.go }) end
+            if not target.shoot_spot and not target.no_want and not tostring(after):find("^Hold W and walk into it") then pcall(RE4Access.game.want_f, { pos = target.face, name = fname, go = target.go, after = after, tip = target.tip }) end
             return
         end
         if nav_route(from, goal, fname, false) then
@@ -3248,7 +3248,7 @@ function R.go(target)
                     pcall(RE4Access.game.face_item, goal)
                     say(tostring(target.name) .. " is in front of you. Wait for F ready, then press F.", true)
                     pcall(RE4Access.game.expect_prompt)
-                    pcall(RE4Access.game.want_f, { pos = goal, name = target.name, go = target.go })
+                    pcall(RE4Access.game.want_f, { pos = goal, name = target.name, go = target.go, after = target.after, tip = target.tip })
                     return
                 end
                 if nav_route(from, { x = spot.x, y = spot.y, z = spot.z }, tostring(target.name), false) then
@@ -3396,7 +3396,7 @@ function R.go(target)
                     pcall(RE4Access.game.face_item, goal)
                     say("Stand still here. " .. tostring(target.name) .. " is in front of you. Wait for F ready, then press F.")
                     pcall(RE4Access.game.expect_prompt)
-                    pcall(RE4Access.game.want_f, { pos = goal, name = target.name, go = target.go })
+                    pcall(RE4Access.game.want_f, { pos = goal, name = target.name, go = target.go, after = target.after, tip = target.tip })
                     return
                 end
                 if nav_route(from, { x = spot.x, y = spot.y, z = spot.z }, tostring(target.name), false) then
