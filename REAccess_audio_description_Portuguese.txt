@@ -194,6 +194,207 @@
 [1_20121] Chapter 4: the boathouse
 100 | Leon está numa casa de barcos escura. Alguns degraus sobem da água.
 
+[1_10022] Chapter 4: the quarry, and the giant
+10 | Um portão de grades. Leon entra numa pedreira iluminada por fogueiras, na chuva.
+430 | No alto das rochas, uma figura de manto vermelho e crânio com chifres, com um cajado e uma lanterna vermelha.
+880 | Uma grande porta dupla, fechada por uma trave.
+1130 | A poeira explode para fora. Leon protege o rosto.
+1470 | Um gigante com cordas no pescoço ruge para ele.
+
+[1_10023] Chapter 4: the wolf comes to help
+10 | Numa rocha acima da pedreira, um lobo branco uiva.
+300 | Ele salta para baixo e mostra os dentes.
+
+[1_10119] Chapter 4: the wolf attacks the giant
+10 | O lobo corre contra o gigante.
+280 | Ele crava os dentes no braço do gigante.
+540 | O lobo está de volta ao chão, rosnando.
+
+[1_20123] Chapter 4: the giant falls
+10 | O gigante se joga para trás, agitando os braços.
+290 | Ele ergue um braço para o céu.
+440 | Ele fica caído no chão, de boca aberta, sem se mexer.
+
+[1_10024] Chapter 4 ending: Leon finds Ashley
+10 | Leon abre uma porta.
+370 | Uma sala escura. Leon mira à frente.
+625 | Ashley ergue um castiçal contra ele.
+845 | Ela recua.
+1175 | Ela passa por ele e corre.
+1510 | Leon vai atrás dela pela igreja escura.
+1695 | Ashley está junto a uma janela alta.
+2285 | Lá fora, além dos túmulos, há fogo num arco de pedra.
+2590 | Um clarão. Com dor, eles veem um rosto encapuzado.
+2930 | Aldeões com tochas erguem a cabeça.
+3255 | Eles andam até a igreja, com tochas na mão.
+3560 | Luz branca. Leon e Ashley voltam a si.
+4060 | Pela janela: tochas se juntam no portão da igreja.
+
+[1_10025] Chapter 5 opening: Leon and Ashley at the window
+10 | Leon e Ashley estão junto à janela de treliça.
+
+[1_10086] Chapter 5: the jump from the window
+10 | Leon sai por uma janela alta, na chuva.
+250 | Agora ele está lá embaixo. Ashley está na janela.
+715 | Ashley sobe no parapeito da janela.
+1080 | Ela se senta na beirada, bem acima de Leon.
+1600 | Ela olha para baixo e se encolhe.
+1850 | Ela pula, e Leon a segura.
+2040 | Ela está nos braços dele, molhada da chuva.
+2270 | Ele a põe no chão e se curva, exausto.
+
+[1_10026] Chapter 5: Luis lets them into the cabin
+10 | Noite e chuva. Aldeões com tochas descem a trilha e cruzam uma ponte de cordas.
+440 | Leon e Ashley chegam à porta de uma casa.
+745 | Luis, com sua jaqueta de couro, fecha a porta.
+1000 | Ashley se curva, sem fôlego. Leon segura o ombro dela.
+1530 | Leon prensa Luis contra a parede.
+2110 | Luis levanta as mãos.
+2850 | Pela janela, aldeões se aproximam.
+3560 | Os dois inclinam um armário. Ashley se esconde atrás dele.
+3800 | Lá fora, aldeões com tochas e machados vêm de todos os lados.
+4070 | Luis prepara a pistola.
+
+[1_20132] Chapter 5: the ladder
+10 | Um aldeão barbudo, de boné, chega com uma escada.
+
+[1_10027] Chapter 5 ending: the sickness, and Luis has a plan
+215 | Aldeões entram pelas janelas.
+450 | Ashley e Luis fogem por uma passarela de madeira. Leon vem por último.
+780 | Ele para, se vira e mira a pistola.
+950 | Um guincho com corrente gira.
+1100 | Uma parede de troncos desce. O sangue espirra nela.
+1600 | Os três estão num galpão escuro de madeira.
+2060 | Luis se apoia na parede, sem fôlego.
+2590 | A palma da mão de Ashley está coberta de sangue.
+3450 | Leon e Ashley se olham.
+5640 | Luis abre a camisa. Uma cicatriz desce pelo peito.
+6330 | Leon e Ashley se olham.
+7380 | Luis vai embora sozinho entre as rochas.
+
+[1_10159] Chapter 6 opening: Luis meets Ada
+10 | Luis anda pela floresta escura.
+210 | Ele segura algo pequeno na mão.
+435 | Botas de salto alto pisam na rocha.
+1022 | Ada, de vermelho, olha para ele de cima.
+3255 | Ele estende a mão. Ada se agacha acima dele.
+3600 | Ela o puxa para cima. Os dois ficam de pé nas rochas.
+
+[1_10125] Chapter 6: two women with chainsaws
+10 | Leon estende a mão para algo num galpão.
+165 | Uma motosserra ensanguentada corta a parede!
+330 | Leon se abaixa.
+480 | A parede estoura.
+610 | Duas mulheres de rosto enfaixado, cada uma com uma motosserra vermelha.
+
+[1_10126] Chapter 6: the village chief at the gate
+10 | Leon puxa um ferrolho e abre um portão.
+470 | Ashley passa atrás dele.
+610 | Uma mão num casaco preto de couro agarra Ashley!
+830 | Leon parte para cima dele: o homem enorme de barba e chapéu.
+1080 | O homem derruba Leon.
+1250 | Ashley se ajoelha ao lado de Leon.
+1400 | O homem fecha o portão.
+1930 | Ele passa o ferrolho e prende um grande cadeado.
+2125 | Ele se vira, com raiva nos olhos.
+
+[1_10127] Chapter 6: the wooden walkway breaks
+10 | Leon e Ashley correm sobre tábuas à beira de um penhasco.
+350 | Um homem com um machado corre até eles.
+560 | Ele fica caído nas tábuas, e elas racham.
+1080 | A passarela desaba atrás deles.
+1240 | Eles se jogam nas últimas tábuas e se agarram.
+1660 | Do outro lado, o homem de barba e chapéu os encara.
+1900 | Ele se vira.
+2000 | Leon se levanta e segue.
+
+[1_10028] Chapter 6: Mendez in the barn
+10 | Leon cai num celeiro escuro. Barris, ossos e crânios.
+400 | Ele se levanta.
+520 | O homem de barba, sem o chapéu, olha para Ashley lá em cima.
+780 | Leon aponta a pistola para ele.
+1860 | O homem pega o chapéu.
+2710 | Lá em cima, Ashley se vira para sair.
+2850 | Leon derruba um barril vermelho.
+3060 | Tudo explode em chamas.
+3530 | No fogo, o corpo dele se estica. Garras crescem dele.
+
+[1_20111] Chapter 6: Mendez tears in half
+10 | O monstro está torcido entre as chamas.
+270 | A parte de cima do corpo cai no chão, sem as pernas.
+630 | Ele se ergue sobre as longas garras.
+820 | Vigas em chamas desabam.
+970 | Ele fica suspenso no alto, entre as garras.
+
+[1_20112] Chapter 6: the end of Mendez
+10 | O monstro cai.
+130 | Ele se arrasta pelo chão.
+590 | A cabeça dele cai. Ele não se mexe mais.
+
+[1_10029] Chapter 6: Ashley at the burning barn
+10 | Lá fora, Ashley corre até uma janela.
+210 | Lá dentro, tudo queima.
+350 | Ela pega um banco.
+510 | Ela quebra a janela. Chamas saem por ela.
+810 | Ela se protege do calor com as mãos.
+
+[1_10030] Chapter 6: out of the fire
+10 | Ashley espera junto à janela quebrada.
+230 | Leon cai para fora pela janela.
+380 | Ashley se curva sobre ele. Brasas brilham na roupa dele.
+700 | Ela estende a mão para ele.
+1200 | Ele se levanta. Os dois seguem juntos.
+
+[1_10031] Chapter 6 ending: the castle gate
+10 | Leon e Ashley param junto a um muro de pedra.
+330 | Atrás deles, a ponte levadiça sobe.
+640 | Está fechada. Não dá para voltar.
+1190 | À frente está o castelo, com o portão iluminado por fogueiras.
+
+[1_10090] Chapter 7: up to the castle wall
+10 | Leon sobe uma larga escadaria de pedra.
+230 | No alto, um homem de manto e elmo está na muralha.
+500 | À frente, as torres do castelo no escuro.
+
+[1_10104] Chapter 7: the catapult
+10 | Homens de manto junto a uma catapulta com fogo.
+220 | Uma bola de fogo voa.
+
+[1_10032] Chapter 7: Salazar welcomes them
+10 | Uma sacada num salão escuro.
+330 | Embaixo, Leon e Ashley olham para cima.
+2655 | Salazar: muito baixo, cachos brancos, rosto velho.
+5090 | Salazar sai, com dois guardas altos de manto e olhos vermelhos.
+5370 | A porta embaixo da sacada se abre.
+5740 | O salão. Uma larga escadaria com tapete vermelho.
+
+[1_10114] Chapter 7: the blind monster in the dungeon
+10 | Leon cai no escuro.
+165 | Ele se levanta e acende a lanterna.
+390 | A luz passa por entulho e sangue.
+720 | Bem ao lado dele: um homem enorme, o rosto numa grade de ferro, os olhos costurados.
+1230 | Os braços dele terminam em longas garras de metal. Leon se abaixa.
+
+[1_10144] Ashley is taken
+10 | Ashley está curvada, indefesa.
+215 | Ela estende a mão.
+
+[1_10149] Chapter 7: Salazar speaks through the wall
+10 | Na parede há um tubo de voz redondo, de latão.
+300 | Salazar segura um funil dourado junto à boca.
+
+[1_10034] Chapter 7 ending: Ashley under control
+10 | Leon e Ashley, num pátio do castelo.
+480 | Os olhos dela se fecham. Ela cai nos braços de Leon.
+1190 | Ela o esfaqueou. Ele segura a faca ensanguentada.
+1390 | Ashley sorri.
+1690 | Ela tem uma arma longa no ombro.
+1950 | Grades de ferro se fecham entre eles.
+2130 | Ashley volta a si. Ela olha para as próprias mãos.
+2500 | Ela se vira e foge.
+2690 | Leon segura as grades.
+2840 | Ele baixa a cabeça.
+
 [1_10092] Chapter 10 opening: Ada on the castle wall
 30 | Noite. Ada Wong, de suéter vermelho, caminha pelas ameias do castelo. O fogo arde em braseiros de metal.
 330 | Ela para e leva um rádio ao ouvido.
@@ -260,6 +461,13 @@
 1260 | Dentro de uma fundição enorme, iluminada de laranja pelo metal derretido: um gigante com cota de malha e armadura de sucata, e um segundo ao lado.
 1740 | Leon é jogado pelo chão de metal. Luis brinca que agora Leon deve uma a ele.
 2100 | Luis ajuda Leon a se levantar: agora estão quites. O gigante de armadura vem na direção deles com passos pesados.
+
+[1_20106] Chapter 11: Luis calls from above
+10 | Luis, no alto de uma passarela.
+
+[1_20102] Chapter 11: the giant roars
+10 | O gigante se ergue e ruge.
+240 | Ele se curva para a frente.
 
 [1_20107] Luis plants the dynamite
 0 | Luis sobe no parapeito acima do gigante de armadura, com um maço de dinamite vermelha na mão.
@@ -458,6 +666,10 @@
 3018 | Um soldado observa o guindaste por uma janela com grades.
 3300 | Três soldados vêm na direção de Leon, um deles com uma flecha de besta em chamas.
 
+[1_20134] Chapter 14: a soldier reaches the crane
+10 | Um soldado de olhos amarelos está na cabine do guindaste.
+230 | Ele agarrou Ashley.
+
 [1_10061] Chapter 14: Saddler takes Ashley
 30 | O pano foi retirado. Um bloco enorme de âmbar laranja brilhante, com formas escuras presas dentro.
 344 | Ashley e Leon olham para ele.
@@ -536,6 +748,12 @@
 6259 | Leon está sentado no escuro e abraça Ashley.
 6493 | Ele se levanta, com o braço dela em volta do pescoço.
 
+[1_10142] Leon carries Ashley, the voice in his head
+10 | Leon cambaleia por uma porta de metal, com veias pretas no pescoço.
+265 | Ele fecha a porta.
+770 | Ele segura Ashley, desacordada em seus braços.
+1000 | Luz branca. Depois, um túnel escuro cheio de vultos.
+
 [1_10068] Chapter 15: Luis's laboratory
 19 | Do alto: Leon deita Ashley em uma cadeira cheia de cabos e máquinas.
 262 | Leon se senta ao lado dela. Veias escuras cobrem os braços dela.
@@ -568,6 +786,9 @@
 2379 | Uma parede de fogo. Diante dela está Saddler com o cajado.
 2739 | Insetos voadores gigantes saem das chamas ao lado dele.
 2972 | Eles voam na direção de Leon.
+
+[1_20128] The wall between the walkways blows up
+10 | Duas passarelas de aço. A parede entre elas explode.
 
 [1_20130] Chapter 15: the helicopter blows the way open
 126 | O helicóptero dá um rasante sobre o forte.

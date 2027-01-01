@@ -195,6 +195,207 @@
 [1_20121] Chapter 4: the boathouse
 100 | Leon stands in a dark wooden boathouse. A few steps lead up from the water.
 
+[1_10022] Chapter 4: the quarry, and the giant
+10 | A barred gate. Leon walks into a quarry lit by fires, in the rain.
+430 | High on the rocks stands a figure in a red robe and a horned skull, with a staff and a red lantern.
+880 | A big double door, held by a wooden bar.
+1130 | Dust bursts out. Leon shields his face.
+1470 | A giant with ropes around its neck roars at him.
+
+[1_10023] Chapter 4: the wolf comes to help
+10 | On a rock above the quarry, a white wolf howls.
+300 | It leaps down and bares its teeth.
+
+[1_10119] Chapter 4: the wolf attacks the giant
+10 | The wolf runs at the giant.
+280 | It sinks its teeth into the giant's arm.
+540 | The wolf is back on the ground, growling.
+
+[1_20123] Chapter 4: the giant falls
+10 | The giant rears back, its arms swinging.
+290 | It throws one arm up to the sky.
+440 | It lies on the ground, mouth open, and does not move.
+
+[1_10024] Chapter 4 ending: Leon finds Ashley
+10 | Leon opens a door.
+370 | A dark room. Leon aims ahead.
+625 | Ashley raises a candlestick at him.
+845 | She backs away.
+1175 | She pushes past him and runs.
+1510 | Leon goes after her through the dark church.
+1695 | Ashley stands by a tall window.
+2285 | Outside, past the graves, fire glows in a stone arch.
+2590 | A flash. They hold their heads and see a hooded face.
+2930 | Villagers with torches lift their heads.
+3255 | They walk toward the church, torches in hand.
+3560 | White light. Leon and Ashley come back to themselves.
+4060 | Through the window: torches gather at the churchyard gate.
+
+[1_10025] Chapter 5 opening: Leon and Ashley at the window
+10 | Leon and Ashley stand at the latticed window.
+
+[1_10086] Chapter 5: the jump from the window
+10 | Leon climbs out of an upper window, into the rain.
+250 | Now he is down below. Ashley stands at the window.
+715 | Ashley climbs onto the window ledge.
+1080 | She sits on the edge, high above Leon.
+1600 | She looks down and holds herself tight.
+1850 | She jumps, and Leon catches her.
+2040 | She lies in his arms, wet from the rain.
+2270 | He sets her down and bends forward, worn out.
+
+[1_10026] Chapter 5: Luis lets them into the cabin
+10 | Night and rain. Villagers with torches come down the path and over a rope bridge.
+440 | Leon and Ashley reach the door of a house.
+745 | Luis, in his leather jacket, pushes the door shut.
+1000 | Ashley bends over, out of breath. Leon holds her shoulder.
+1530 | Leon pins Luis to the wall.
+2110 | Luis holds up his hands.
+2850 | Outside the window, villagers come closer.
+3560 | The two men tip a cabinet. Ashley hides behind it.
+3800 | Outside, villagers with torches and axes come from all sides.
+4070 | Luis holds his pistol ready.
+
+[1_20132] Chapter 5: the ladder
+10 | A bearded villager in a cap comes up with a ladder.
+
+[1_10027] Chapter 5 ending: the sickness, and Luis has a plan
+215 | Villagers climb in through the windows.
+450 | Ashley and Luis run out over a wooden walkway. Leon comes last.
+780 | He stops, turns and aims his pistol.
+950 | A winch with a chain spins.
+1100 | A wall of logs comes down. Blood sprays over it.
+1600 | The three stand in a dark wooden shed.
+2060 | Luis leans on the wall, out of breath.
+2590 | Ashley's palm is covered in blood.
+3450 | Leon and Ashley look at each other.
+5640 | Luis opens his shirt. A scar runs down his chest.
+6330 | Leon and Ashley look at each other.
+7380 | Luis walks off alone between the rocks.
+
+[1_10159] Chapter 6 opening: Luis meets Ada
+10 | Luis walks through the dark forest.
+210 | He holds something small in his hand.
+435 | Boots with high heels step onto the rock.
+1022 | Ada, in red, looks down at him.
+3255 | He reaches out his hand. Ada crouches above him.
+3600 | She pulls him up. They stand side by side on the rocks.
+
+[1_10125] Chapter 6: two women with chainsaws
+10 | Leon reaches for something in a shed.
+165 | A bloody chainsaw cuts through the wall!
+330 | Leon ducks.
+480 | The wall bursts.
+610 | Two women with bandaged faces, each with a red chainsaw.
+
+[1_10126] Chapter 6: the village chief at the gate
+10 | Leon slides back a bolt and pushes a gate open.
+470 | Ashley follows him through.
+610 | A hand in a black leather coat grabs Ashley!
+830 | Leon goes at him: the huge bearded man in the hat.
+1080 | The man knocks Leon to the ground.
+1250 | Ashley kneels down beside Leon.
+1400 | The man shuts the gate.
+1930 | He slides the bolt and hooks on a big padlock.
+2125 | He turns around and glares.
+
+[1_10127] Chapter 6: the wooden walkway breaks
+10 | Leon and Ashley run over planks along a cliff.
+350 | A man with an axe runs at them.
+560 | He lies on the planks, and they crack.
+1080 | The walkway breaks away behind them.
+1240 | They throw themselves onto the last planks and hold on.
+1660 | Across the gap, the bearded man in the hat stares at them.
+1900 | He turns away.
+2000 | Leon stands up and walks on.
+
+[1_10028] Chapter 6: Mendez in the barn
+10 | Leon falls down into a dark barn. Barrels, bones and skulls.
+400 | He pushes himself up.
+520 | The bearded man, his head bare, looks up at Ashley.
+780 | Leon aims his pistol at him.
+1860 | The man picks up his hat.
+2710 | Up above, Ashley turns to go.
+2850 | Leon knocks over a red barrel.
+3060 | Everything goes up in flames.
+3530 | In the fire, his body stretches. Claws grow out of it.
+
+[1_20111] Chapter 6: Mendez tears in half
+10 | The monster hangs twisted in the flames.
+270 | The upper body drops to the floor, without the legs.
+630 | It rises on its long claws.
+820 | Burning beams crash down.
+970 | He hangs high up between his claws.
+
+[1_20112] Chapter 6: the end of Mendez
+10 | The monster falls.
+130 | He drags himself over the floor.
+590 | His head drops. He lies still.
+
+[1_10029] Chapter 6: Ashley at the burning barn
+10 | Outside, Ashley runs to a window.
+210 | Inside, everything burns.
+350 | She picks up a stool.
+510 | She smashes the window. Flames shoot out.
+810 | She holds up her hands against the heat.
+
+[1_10030] Chapter 6: out of the fire
+10 | Ashley waits at the broken window.
+230 | Leon tumbles out of the window.
+380 | Ashley bends over him. Embers glow on his clothes.
+700 | She holds out her hand to him.
+1200 | He gets up. They walk on together.
+
+[1_10031] Chapter 6 ending: the castle gate
+10 | Leon and Ashley stop beside a stone wall.
+330 | Behind them, the drawbridge goes up.
+640 | It is shut. They cannot go back.
+1190 | Ahead of them is the castle, its gate lit by fires.
+
+[1_10090] Chapter 7: up to the castle wall
+10 | Leon walks up a wide stone stairway.
+230 | Above, a robed man in a helmet stands on the wall.
+500 | Ahead, the towers of the castle in the dark.
+
+[1_10104] Chapter 7: the catapult
+10 | Robed men stand by a catapult loaded with fire.
+220 | A ball of fire flies.
+
+[1_10032] Chapter 7: Salazar welcomes them
+10 | A balcony in a dark hall.
+330 | Below, Leon and Ashley look up.
+2655 | Salazar: very small, white curls, an old face.
+5090 | Salazar leaves, with two tall robed guards with red eyes.
+5370 | The door below the balcony opens.
+5740 | The hall. A wide stairway with a red carpet.
+
+[1_10114] Chapter 7: the blind monster in the dungeon
+10 | Leon drops into the dark.
+165 | He gets up and turns on his flashlight.
+390 | The light moves over rubble and blood.
+720 | Right beside him: a huge man, his face in an iron cage, his eyes sewn shut.
+1230 | His arms end in long metal claws. Leon ducks low.
+
+[1_10144] Ashley is taken
+10 | Ashley is bent over, helpless.
+215 | She reaches out.
+
+[1_10149] Chapter 7: Salazar speaks through the wall
+10 | On the wall is a round brass speaking tube.
+300 | Salazar holds a golden funnel to his mouth.
+
+[1_10034] Chapter 7 ending: Ashley under control
+10 | Leon and Ashley, in a courtyard of the castle.
+480 | Her eyes close. She falls into Leon's arms.
+1190 | She has stabbed him. He holds the bloody knife.
+1390 | Ashley smiles.
+1690 | She has a long gun over her shoulder.
+1950 | Iron bars shut between them.
+2130 | Ashley is herself again. She stares at her hands.
+2500 | She turns and runs away.
+2690 | Leon holds on to the bars.
+2840 | He lowers his head.
+
 [1_10092] Chapter 10 opening: Ada on the castle wall
 30 | Night. Ada Wong, in a red sweater, walks along the castle battlements. Fires burn in metal braziers.
 330 | She stops and raises a radio to her ear.
@@ -261,6 +462,13 @@
 1260 | Inside a huge foundry lit orange by molten metal: a giant in chain mail and scrap iron armor, a second one beside it.
 1740 | Leon is thrown across the metal floor. Luis jokes that now Leon owes him.
 2100 | Luis helps Leon up: now they are even. The armored giant stomps toward them.
+
+[1_20106] Chapter 11: Luis calls from above
+10 | Luis, high up on a walkway.
+
+[1_20102] Chapter 11: the giant roars
+10 | The giant rears up and roars.
+240 | It bends forward.
 
 [1_20107] Luis plants the dynamite
 0 | Luis climbs onto the railing above the armored giant, a bundle of red dynamite in his hand.
@@ -459,6 +667,10 @@
 3018 | A soldier watches the crane through a barred window.
 3300 | Three soldiers come toward Leon, one with a burning crossbow bolt.
 
+[1_20134] Chapter 14: a soldier reaches the crane
+10 | A soldier with yellow eyes is at the crane cabin.
+230 | He has got hold of Ashley.
+
 [1_10061] Chapter 14: Saddler takes Ashley
 30 | The sheet is off. A huge block of glowing orange amber, with dark shapes trapped inside.
 344 | Ashley and Leon stare at it.
@@ -537,6 +749,12 @@
 6259 | Leon sits in the dark and holds Ashley.
 6493 | He gets up, her arm around his neck.
 
+[1_10142] Leon carries Ashley, the voice in his head
+10 | Leon stumbles through a metal door, black veins on his neck.
+265 | He shuts the door.
+770 | He holds Ashley, who hangs limp in his arms.
+1000 | White light. Then a dark tunnel full of figures.
+
 [1_10068] Chapter 15: Luis's laboratory
 19 | From above: Leon lays Ashley on a chair full of cables and machines.
 262 | Leon sits beside her. Dark veins cover her arms.
@@ -569,6 +787,9 @@
 2379 | A wall of fire. In front of it stands Saddler with his staff.
 2739 | Giant flying insects rise out of the flames beside him.
 2972 | They fly at Leon.
+
+[1_20128] The wall between the walkways blows up
+10 | Two steel walkways. The wall between them blows up.
 
 [1_20130] Chapter 15: the helicopter blows the way open
 126 | The helicopter swoops low over the fort.

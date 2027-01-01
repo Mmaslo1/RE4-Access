@@ -4,7 +4,7 @@ A blind accessibility mod for **Resident Evil 4 (2023 remake)**, Steam PC versio
 Made by a totally blind player, built with Claude Code.
 
 ## How to install (the easy way)
-1. Download the installer: [RE4Access_Setup_0.39.8.exe](https://github.com/Mmaslo1/RE4-Access/releases/latest/download/RE4Access_Setup_0.39.8.exe).
+1. Download the installer: [RE4Access_Setup_0.39.9.exe](https://github.com/Mmaslo1/RE4-Access/releases/latest/download/RE4Access_Setup_0.39.9.exe).
    If your browser asks whether to keep the file, choose Keep.
 2. Close the game if it is running. Press Enter on the downloaded file.
 3. If Windows says "Windows protected your PC": press Tab to "More info", Enter, then Tab to "Run anyway", Enter.
@@ -20,11 +20,19 @@ If there is one it says so; press **Shift+F1** to download it. It installs by it
 
 To remove the mod: Windows Settings, Apps, Installed apps, "RE4 Access", Uninstall.
 
-Prefer copying files by hand? Download [RE4Access_Share_0.39.8.zip](https://github.com/Mmaslo1/RE4-Access/releases/latest/download/RE4Access_Share_0.39.8.zip)
+Prefer copying files by hand? Download [RE4Access_Share_0.39.9.zip](https://github.com/Mmaslo1/RE4-Access/releases/latest/download/RE4Access_Share_0.39.9.zip)
 and follow the file "01 START HERE - HOW TO INSTALL.txt" inside it.
 All downloads: the [Releases page](https://github.com/Mmaslo1/RE4-Access/releases).
 
 **Read the [manual](MANUAL.txt)** for all keys and controller buttons.
+
+## New in 0.39.9
+- **Chapter 7, protecting Ashley in the Water Hall**: while she turned the cranks on the high ledges, the mod often said "No enemy in sight" although villagers were right next to her. Now L aims first at whoever comes near her, unless an enemy is right next to you. The mod warns you when an enemy comes near her, tells you how far each crank is, and N leads you to a good guard spot for each crank.
+- **Chapter 7, the gongs at the iron gate**: for the Snake gong, N now leads you to the exact spot. Before, you could stand a little beside it and every shot missed. The mod also no longer forgets which gong to aim at when you press N.
+- **Chapter 7, the sword paintings**: when the shutter is open, N leads you through its doorway. Before, it kept leading you to the floor in front of it.
+- **Chapter 7, the stair machines and the first bridge crank**: N now leads you to the side with the crank. F does not work from behind.
+- **Aiming**: two kinds of invisible zones no longer count as walls. This can also help in other places where L said "No enemy in sight" although an enemy was in the open.
+- **Audio description**: 32 more scenes, in English and Brazilian Portuguese. Most are from the end of Chapter 4 to the end of Chapter 7.
 
 ## New in 0.39.8
 - **Chapter 6, the window after Mendez**: N stopped too far from the window, so F never came and you could be stuck there. N now leads you right up to it.

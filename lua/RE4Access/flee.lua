@@ -98,7 +98,7 @@ local CASTLE = {
 local GONGS = {
     { bit = 1, name = "Stag gong", aim = { x = -113.59, y = 20.44, z = 19.98 }, spot = { x = -115.5, y = 17.95, z = 20.0 } },
     { bit = 8, name = "Eagle gong", aim = { x = -109.54, y = 21.51, z = 24.92 }, spot = { x = -113.6, y = 17.95, z = 22.0 } },
-    { bit = 4, name = "Snake gong", aim = { x = -104.76, y = 20.31, z = 25.03 }, spot = { x = -114.6, y = 17.95, z = 23.7 } },
+    { bit = 4, name = "Snake gong", aim = { x = -104.76, y = 20.31, z = 25.03 }, spot = { x = -114.6, y = 17.95, z = 23.7 }, gate_z = { 23.55, 24.8 } },
 }
 -- 1/1/2027 (GitHub issue 2): which gongs hang where depends on the difficulty (object names 低難度 / 高難度
 -- = low / high difficulty); the tables hold what was seen on Assisted only. So: read every gong live
@@ -140,7 +140,7 @@ local function gongs_of(door, known, want)
                 if w & bit == 0 then return end
                 local g = { bit = bit, name = GONG_NAMES[bit] or "gong", aim = gong_plate(go, c) }
                 for _, k in ipairs(known) do
-                    if k.bit == bit and math.abs(k.aim.x - g.aim.x) < 1 and math.abs(k.aim.z - g.aim.z) < 1 and math.abs(k.aim.y - g.aim.y) < 1 then g.spot, g.far, g.aim = k.spot, k.far, k.aim end
+                    if k.bit == bit and math.abs(k.aim.x - g.aim.x) < 1 and math.abs(k.aim.z - g.aim.z) < 1 and math.abs(k.aim.y - g.aim.y) < 1 then g.spot, g.far, g.aim, g.gate_z = k.spot, k.far, k.aim, k.gate_z end
                 end
                 list[#list + 1] = g
             end) end
@@ -224,6 +224,156 @@ function F.gong_next()
         if s & g.bit == 0 then return g end
     end
 end
+-- 1/1/2027 live: 7 shots at the Snake gong missed from 1.5 m beside its spot (the line crossed the gate's crest panel).
+-- So: only a place whose line passes the gate beside the panel counts as the spot.
+function F.gong_clear(g, pos)
+    if not g.gate_z then return true end
+    local z = pos.z + (g.aim.z - pos.z) * (-112.66 - pos.x) / (g.aim.x - pos.x)
+    return z > g.gate_z[1] and z < g.gate_z[2]
+end
+-- N selects the spot itself and clears it on arrival: the gong has to become the aim target again. Something he
+-- picked himself stays.
+function F.gong_lost(prefix)
+    local t = RE4Access.game.get_selected()
+    return t == nil or type(t.key) == "string" and t.key:sub(1, #prefix) == prefix
+end
+-- 1/1/2027 live: the stair machines give F only on their crank side (the object's Z axis). N stopped him behind the machine:
+-- "Arrived", no F, and round again. So: the exact spot 0.9 m in front of the crank, facing it.
+function F.crank_front(t, pos)
+    local ok, z = pcall(function() return t.go:call("get_Transform"):call("get_AxisZ") end)
+    local l = ok and z and math.sqrt(z.x ^ 2 + z.z ^ 2) or 0
+    if l < 0.5 or t.latch then return t end
+    local p0 = t.pos
+    t.face = { x = p0.x, y = p0.y + 1.1, z = p0.z }
+    t.pos = { x = p0.x + z.x / l * 0.9, y = p0.y, z = p0.z + z.z / l * 0.9 }
+    t.dist = math.sqrt((t.pos.x - pos.x) ^ 2 + (t.pos.z - pos.z) ^ 2)
+    t.latch, t.fname, t.spoken = true, t.name, (t.name:gsub("^the ", ""))
+    t.after = (t.tip:gsub("^.-[Ww]ait for F ready", "Wait for F ready"))
+    return t
+end
+-- 1/1/2027 live, Water Hall: Ashley up on the ledges turns crank C, then B (GmHoldHandle _ProcessValue 0..1; let go before 1 =
+-- it runs back and the floor sinks). She was grabbed 6 times, once 2 s before the end: L took her
+-- attackers only once they carried her (an invisible zone counted as a wall, see G.clear_shot). Measured with the bullet
+-- line: GUARD.C sees the whole ledge of crank C, GUARD.B the one of crank B, also half a meter off.
+F.GUARD = { C = { x = -30.0, y = 17.95, z = 60.0, face = { x = -24, y = 21, z = 48 } }, B = { x = -33.0, y = 17.95, z = 67.0, face = { x = -37, y = 20, z = 74.5 } } }
+local ward = { at = 0, scan = -99, list = {}, max = {}, said = {} }
+F.ward = ward
+function F.ward_here(pos)
+    if not pos or pos.x < -46 or pos.x > 0 or pos.z < 44 or pos.z > 80 or pos.y < 16 or pos.y > 20 then return nil end
+    local a, q
+    pcall(function() a = RE4Access.ashley.partner() q = a:call("get_Position") end)
+    if not q or q.y < 19 then return nil end
+    return a, q
+end
+-- crank C and B: how far (0..1) and finished; nil when not loaded
+function F.ward_cranks()
+    local now = os.clock()
+    if now - ward.scan > 10 then
+        ward.scan, ward.list = now, {}
+        pcall(function()
+            for _, t in ipairs(RE4Access.game.scan_things({ x = -30, y = 20, z = 61.5 }, 22)) do
+                local n = t.go:call("get_Name")
+                if n:find("gm84_583", 1, true) then
+                    ward.list[n:sub(-1)] = { go = t.go, h = t.go:call("getComponent(System.Type)", sdk.typeof("chainsaw.GmHoldHandle")) }
+                end
+            end
+        end)
+    end
+    local out = {}
+    for _, k in ipairs({ "C", "B" }) do
+        local w = ward.list[k]
+        local ok = w and pcall(function()
+            out[k] = { v = w.h:get_field("_ProcessValue"):get_field("Value"), done = RE4Access.game.gimmick_done(w.go) }
+        end)
+        if w and not ok then ward.scan = -99 end
+    end
+    return out.C and out.B and out or nil
+end
+-- whoever is closest to her up there
+function F.ward_foe(pos, q, range)
+    local best, bd = nil, range
+    for _, e in ipairs(RE4Access.game.enemies(pos, 40)) do
+        if e.pos.y > 18.8 then
+            local d = math.sqrt((e.pos.x - q.x) ^ 2 + (e.pos.z - q.z) ^ 2)
+            if d < bd then best, bd = e, d end
+        end
+    end
+    return best, bd
+end
+function F.ward_sees(pos, e)
+    return RE4Access.game.clear_shot({ x = pos.x, y = pos.y + 1.4, z = pos.z }, { x = e.pos.x, y = e.pos.y + 1.2, z = e.pos.z }) and true or false
+end
+-- for L: her attacker comes first, unless somebody is right on Leon
+function F.ward_target(pos)
+    local _, q = F.ward_here(pos)
+    if not q then return nil end
+    for _, e in ipairs(RE4Access.game.enemies(pos, 3)) do
+        if math.abs(e.pos.y - pos.y) < 1.5 then return nil end
+    end
+    local e = F.ward_foe(pos, q, 14)
+    if e and F.ward_sees(pos, e) then return { name = "Enemy", pos = e.pos, dist = e.dist, key = e.key, ctx = e.ctx, picked = true } end
+end
+function F.ward_watch()
+    local now = os.clock()
+    if now - ward.at < 0.25 then return end
+    ward.at = now
+    local G = RE4Access.game
+    if not G or G.state_text ~= "In control" or G.is_paused() or RE4Access.menu and RE4Access.menu.plain_said then return end   -- it talked on in the pause
+    local pos = G and G.player_pos and G.player_pos()
+    local a, q = F.ward_here(pos)
+    if not a then return end
+    local held = false
+    pcall(function() held = a:get_field("<IsKidnapped>k__BackingField") == true end)
+    local c = F.ward_cranks()
+    if c then
+        for _, k in ipairs({ "C", "B" }) do
+            local name = k == "C" and "first" or "second"
+            local v, m, s = c[k].v, ward.max[k] or 0, ward.said[k] or 0
+            if c[k].done then
+                if s > 0 and s < 9 then
+                    say(k == "C" and "Ashley finished the first crank. That floor stays up. Now the second crank, on the other side. Press N, I take you to the second guard spot." or "Ashley finished the second crank. Press N.", true)
+                end
+                ward.said[k] = 9
+            else
+                if s == 9 then s, m = 0, 0 end   -- loaded an older save
+                if v > m then m = v end
+                if s == 0 and v > 0.03 then s = 1 say("Ashley turns the " .. name .. " crank.", false)
+                elseif s == 1 and v >= 0.5 then s = 2 say("The " .. name .. " crank is half done.", false)
+                elseif s > 0 and m > 0.1 and v < 0.02 then
+                    s, m = 0, 0
+                    if not held then say("The " .. name .. " crank ran back. She starts again when nobody is near her.", false) end
+                end
+                ward.max[k], ward.said[k] = m, s
+            end
+        end
+    end
+    if held or c and c.C.done and c.B.done then return end   -- both done: the bridge is up, she comes down
+    local e, d = F.ward_foe(pos, q, 9)
+    if e and not RE4Access.is_down(0x4C) and now - (ward.foe_at or -9) > 5 then
+        ward.foe_at = now
+        say("Enemy near Ashley, " .. math.floor(d + 0.5) .. " meters from her. " .. (F.ward_sees(pos, e) and "Hold L, I aim at it." or F.ward_at(pos, c) and "Something is in the way. Stay here, hold L and keep holding it: I aim as soon as the line is clear." or "No clear line from here. Press N, I take you to the guard spot."), true)
+    end
+end
+function F.ward_at(pos, c)
+    local g = c and c.C.done and F.GUARD.B or F.GUARD.C
+    return (g.x - pos.x) ^ 2 + (g.z - pos.z) ^ 2 < 0.8 ^ 2
+end
+function F.ward_step(pos)
+    local c = F.ward_cranks()
+    local g = c and c.C.done and F.GUARD.B or F.GUARD.C
+    local d = math.sqrt((g.x - pos.x) ^ 2 + (g.z - pos.z) ^ 2)
+    local how = not c and "" or c.C.done and "The first crank is finished, she works on the second. " or "She has to finish two cranks, this is the first. "
+    local tip = how .. "If she is grabbed the crank runs back, and she starts again. I tell you when an enemy comes near her: hold L, I aim at it, press K. Shoot before it grabs her. You cannot go up there, and you do not need to."
+    if d < 0.8 then return { name = "Stay here, this is the guard spot", no_route = true, key = "ch7_protect", pos = pos, dist = 0, tip = tip } end
+    return { name = "the spot to shoot from, below Ashley", pos = { x = g.x, y = g.y, z = g.z }, key = "ch7_protect", walk_point = true, dist = d,
+        latch = true, no_want = true, face = g.face, spoken = "guard spot", fname = "The ledge with Ashley", after = "Stay here. Hold L when I say an enemy is near Ashley.", tip = tip }
+end
+-- N leads to the exact spot (0.45 m), not about 1 m beside it
+function F.gong_exact(t, g)
+    t.latch, t.no_want, t.face, t.spoken, t.fname = true, true, g.aim, g.name, g.name
+    t.after = "Hold L, then press K when I say fire."
+    return t
+end
 local gong_at = 0
 local function gong_watch()
     local now = os.clock()
@@ -256,11 +406,12 @@ local function gong_watch()
     local sp = gong_spot(g, pos, true)
     if not sp then return end
     local d = math.sqrt((sp.x - pos.x) ^ 2 + (sp.z - pos.z) ^ 2)
-    if d < 1.7 and st.gong_sel ~= g.bit then   -- 1.3 missed: route stopped 1.1-1.4 m off (11/8)
+    local again = st.gong_sel == g.bit
+    if d < 1.7 and F.gong_clear(g, pos) and (not again or F.gong_lost("ch7_gong")) then   -- 1.3 missed: route stopped 1.1-1.4 m off (11/8)
         st.gong_sel = g.bit
         G.set_selected({ name = g.name, pos = g.aim, key = "gong" .. g.bit, dist = d,
             shoot = { x = g.aim.x, y = g.aim.y, z = g.aim.z, what = "lantern", label = g.name } })
-        say("This is the spot. Hold L, it aims at the " .. g.name .. ". Press K when I say fire.", true)
+        if not again then say("This is the spot. Hold L, it aims at the " .. g.name .. ". Press K when I say fire.", true) end
     end
 end
 F.gong_watch = gong_watch
@@ -346,11 +497,12 @@ local function hall_watch()
         local sp = s & g.bit == 0 and gong_spot(g, pos, true)
         if sp then
             local d = math.sqrt((sp.x - pos.x) ^ 2 + (sp.z - pos.z) ^ 2)
-            if d < 1.7 and st.hall_sel ~= g.bit then
+            local again = st.hall_sel == g.bit
+            if d < 1.7 and (not again or F.gong_lost("ch7_hallgong")) then
                 st.hall_sel = g.bit
                 G.set_selected({ name = g.name, pos = g.aim, key = "hallgong" .. g.bit, dist = d,
                     shoot = { x = g.aim.x, y = g.aim.y, z = g.aim.z, what = "lantern", label = g.name } })
-                say("This is the spot. Hold L, it aims at the " .. g.name .. ". Press K when I say fire.", true)
+                if not again then say("This is the spot. Hold L, it aims at the " .. g.name .. ". Press K when I say fire.", true) end
             end
         end
     end
@@ -614,21 +766,26 @@ local function castle_step(pos)
                     return { name = "the " .. g.name, pos = g.aim, no_route = true,
                         tip = "I find no free line to it from here. Walk a few steps into the room, then press N again." }
                 end
-                return { name = "the spot to shoot the " .. g.name, pos = sp, key = "ch7_gong" .. g.bit, walk_point = true,
+                return F.gong_exact({ name = "the spot to shoot the " .. g.name, pos = sp, key = "ch7_gong" .. g.bit, walk_point = true,
                     dist = math.sqrt((sp.x - pos.x) ^ 2 + (sp.z - pos.z) ^ 2),
-                    tip = "These gongs open the iron gate: " .. gong_list((gongs_of(crest_door(), GONGS, 13))) .. ". Other gongs reset it. At the spot I tell you when to shoot." }
+                    tip = "These gongs open the iron gate: " .. gong_list((gongs_of(crest_door(), GONGS, 13))) .. ". Other gongs reset it. At the spot I tell you when to shoot." }, g)
             end
             return { name = "Bloodied Sword", pos = sw.pos, key = sw.key, item = true, go = sw.go, dist = sw.dist,
                 tip = "The iron gate is open. Hold W. When I say F ready, press F. Then press N." }
         end
         if st.castle_i < 18 then st.castle_i = 18 end
         if st.castle_i <= 19 and pos.z < 27.8 then
-            local shut = false
+            local shut, open = false, false
             pcall(function()
                 for _, t in ipairs(G.scan_things({ x = -121.13, y = 17.95, z = 27.8 }, 1)) do
-                    if t.go:call("get_Name"):find("gm80_596", 1, true) and not G.gimmick_done(t.go) then shut = true end
+                    if t.go:call("get_Name"):find("gm80_596", 1, true) then
+                        if G.gimmick_done(t.go) then open = true else shut = true end
+                    end
                 end
             end)
+            -- 1/1/2027 live: the shutter was open, N led to the floor in front of it again and again ("Keep holding W", no
+            -- direction, he slid along the wall). The doorway (x -121.65 to -120.75) is on the way to the hall: go on there.
+            if open and st.castle_i == 18 then st.castle_i = 19 end
             if shut then
                 st.castle_i = 18
                 local nx = F.sword_next()
@@ -740,8 +897,8 @@ local function castle_step(pos)
             end
         end)
         local function ped(p0, name, tip)
-            return { name = name, pos = { x = p0.x, y = p0.y, z = p0.z }, go = p0.go, key = "ch7_ped" .. math.floor(p0.x),
-                dist = math.sqrt((p0.x - pos.x) ^ 2 + (p0.z - pos.z) ^ 2), tip = tip }
+            return F.crank_front({ name = name, pos = { x = p0.x, y = p0.y, z = p0.z }, go = p0.go, key = "ch7_ped" .. math.floor(p0.x),
+                dist = math.sqrt((p0.x - pos.x) ^ 2 + (p0.z - pos.z) ^ 2), tip = tip }, pos)
         end
         log.info("[RE4Access] water hall: wheel " .. tostring(wheel ~= nil) .. " small " .. tostring(small and small.empty) .. "/" .. tostring(small_st)
             .. " big " .. tostring(big and big.empty) .. "/" .. tostring(big_st) .. " y " .. string.format("%.1f", pos.y))
@@ -824,16 +981,13 @@ local function castle_step(pos)
             st.castle_i = 31
             local a = cranks.A
             if a and not a.turned then
-                return { name = "crank A, by the bridge", pos = { x = a.x, y = a.y, z = a.z }, go = a.go, key = "ch7_bridgeA",
+                return F.crank_front({ name = "crank A, by the bridge", pos = { x = a.x, y = a.y, z = a.z }, go = a.go, key = "ch7_bridgeA",
                     dist = math.sqrt((a.x - pos.x) ^ 2 + (a.z - pos.z) ^ 2),
-                    tip = "The way out is a bridge of three floors that cranks raise. Hold W until I say it is in front of you. Wait for F ready, then HOLD F until it stops turning. Then press N." }
+                    tip = "The way out is a bridge of three floors that cranks raise. Hold W until I say it is in front of you. Wait for F ready, then HOLD F until it stops turning. Then press N." }, pos)
             end
             if ash_up then
-                -- 11/8: routing to her on the ledge failed every time (Leon cannot go up).
-                -- Guard spot on Leon's level by crank A, in the middle between both ledges.
-                return { name = "the guard spot below Ashley", pos = { x = -30.5, y = 17.95, z = 63.5 }, key = "ch7_protect", walk_point = true,
-                    dist = math.sqrt((-30.5 - pos.x) ^ 2 + (63.5 - pos.z) ^ 2),
-                    tip = "Ashley is up on the ledge turning cranks. You cannot go up there, and you do not need to. Stay down here, hold L and shoot every enemy: if she is grabbed I aim at her carrier, press K. When the bridge is up I tell you. Press N to check." }
+                -- 11/8: routing to her on the ledge failed every time (Leon cannot go up): a guard spot on Leon's level.
+                return F.ward_step(pos)
             end
             if boost then
                 return { name = "the spot to boost Ashley up", pos = { x = boost.x, y = boost.y, z = boost.z }, go = boost.go, key = "ch7_boostash",
@@ -890,8 +1044,10 @@ local function castle_step(pos)
     local c = CASTLE[st.castle_i]
     local q = { x = c[2], y = c[3], z = c[4] }
     log.info("[RE4Access] castle step " .. st.castle_i .. " of " .. #CASTLE)
+    local tip = c[5]
+    if st.castle_i == 19 and pos.y > 16 and pos.z < 27.8 then tip = "The shutter is open. I lead you through its doorway, it is narrow. Hold W." end
     return { name = c[1], pos = q, key = "ch7_castle" .. st.castle_i, walk_point = true,
-        dist = math.sqrt((c[2] - pos.x) ^ 2 + (c[4] - pos.z) ^ 2), tip = c[5] }
+        dist = math.sqrt((c[2] - pos.x) ^ 2 + (c[4] - pos.z) ^ 2), tip = tip }
 end
 
 -- N during the chase: always east (partial route); never back west.
@@ -1616,7 +1772,7 @@ local function ramp_warn()
     end
 end
 
-F.update = function() wrap() pcall(gong_watch) pcall(hall_watch) pcall(sword_watch) pcall(ramp_warn) pcall(field_f_guard) pcall(cannon_log) pcall(cannon_guide) pcall(weight_watch) pcall(catapult_watch) pcall(gap_watch) pcall(F.ch7_corner_watch) update() end
+F.update = function() wrap() pcall(gong_watch) pcall(F.ward_watch) pcall(hall_watch) pcall(sword_watch) pcall(ramp_warn) pcall(field_f_guard) pcall(cannon_log) pcall(cannon_guide) pcall(weight_watch) pcall(catapult_watch) pcall(gap_watch) pcall(F.ch7_corner_watch) update() end
 F.state = st
 F.intro = INTRO
 RE4Access.flee = F

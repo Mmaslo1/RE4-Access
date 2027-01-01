@@ -4433,6 +4433,11 @@ local function pick_aim_target(pos)
             return { name = "Enemy", pos = carrier.pos, dist = carrier.dist, key = carrier.key, ctx = carrier.ctx, picked = true, carrier = true }
         end
     end
+    -- 1/1/2027 Ch7 Water Hall: Ashley alone up on the ledge: whoever comes near her first, before he grabs her
+    if RE4Access.flee and RE4Access.flee.ward_target then
+        local okw, wt = pcall(RE4Access.flee.ward_target, pos)
+        if okw and wt then return wt end
+    end
     -- 12/26 Ch14: the soldier sitting on the crane is the only one who damages it: L takes him first
     local rd = RE4Access.ch14 and RE4Access.ch14.crane_rider and RE4Access.ch14.crane_rider(pos)
     if rd and rd.dist <= AIM_RANGE and rd.clear then
@@ -6961,7 +6966,10 @@ function G.clear_shot(eye, tgt)
                 -- and so did the invisible flashlight zones of dark places ("..._HandLightZoneParam")
                 or (cfg.layer == 8 and (nm:find("^gm03_") or nm:find("ZoneParam", 1, true)
                     -- a bear trap's own catch zone (1.3 m round it): close by, L said "No enemy in sight"
-                    or nm:find("^gm84_515")))
+                    or nm:find("^gm84_515")
+                    -- 1/1/2027 Ch7 Water Hall: the zones that bring Ashley back (round both ledges) and the notice
+                    -- zones: L said "No enemy in sight" for everybody on the ledges until they carried her
+                    or nm:find("ZoneGroup", 1, true) or nm == "AdditionalNotice"))
             if not zone then break end
             tries = tries + 1
             local k = math.min(1, (d + 0.05) / math.max(full, 0.01))

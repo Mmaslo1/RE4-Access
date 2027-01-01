@@ -1,5 +1,5 @@
 RE4 ACCESS MANUAL
-Version 0.39.8. A blind accessibility mod for Resident Evil 4, the 2023 remake, on Steam.
+Version 0.39.9. A blind accessibility mod for Resident Evil 4, the 2023 remake, on Steam.
 
 Move through this file with your screen reader's find command. The parts are:
 PART 1: INSTALLING AND UPDATING
@@ -310,7 +310,7 @@ PART 11: ITEMS, SHOP AND DOCUMENTS
   To close one, press Enter until the last page, then Escape.
 - Options: Q and E change the tab, W and S move, A and D change a value.
 - End of a chapter: Enter is next chapter, Tab is chapter results.
-- Cutscenes in Chapters 1, 2 and 10 to 16 have audio description. It speaks by itself.
+- Cutscenes in Chapters 1 to 7 and 10 to 16 have audio description. It speaks by itself.
   It is in English and Brazilian Portuguese. It follows the language of the game. To choose one yourself: mod
   menu, Settings, near the end, "Audio description language". Your screen reader needs a voice for that language.
 - Chapters 1 to 15 have step-by-step guidance with N. Chapter 16 has none yet.
