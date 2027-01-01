@@ -1,7 +1,7 @@
 -- RE4 Access - blind accessibility mod for Resident Evil 4 (2023)
 -- Speech goes through the REAccessSpeech plugin (reframework\plugins\REAccessSpeech.dll).
 
-local VERSION = "0.39.5"
+local VERSION = "0.39.6"
 local SPEECH_FILE = "REAccess_speech.txt"   -- inside reframework\data
 local KEEP = 30                              -- recent messages kept in the file
 
@@ -53,6 +53,8 @@ local function speak_tracked(text, interrupt)
     if text then text = tostring(text):gsub("{%d+} CP:? ?", "") end   -- 12/24: "{0} CP: Knife Basics"
     if RE4Access and RE4Access.speak_hold then interrupt = false end
     if interrupt and text and tostring(text):sub(1, 1) ~= "#" and protected_now(text) then interrupt = false end
+    if text then text = tostring(text):gsub("the your ", "your ") end   -- "not the your weapons on the table"
+    if RE4Access and RE4Access.stun then pcall(RE4Access.stun.on_text, text) end
     if RE4Access and RE4Access.controls and RE4Access.controls.pad_words then
         local okw, tw = pcall(RE4Access.controls.pad_words, text)
         if okw and tw then text = tw end
@@ -62,11 +64,20 @@ local function speak_tracked(text, interrupt)
     speak(text, interrupt)
 end
 
+-- Text that is already in the player's language (audio descriptions): no key names, no translation.
+local function speak_ready(text)
+    if RE4Access.speak_mute or not text or text == "" then return end
+    last_spoken = tostring(text)
+    speak(text, false)
+end
+
 -- reframework\data\REAccess_owner.txt exists only on the owner's PC and is never packaged.
 -- Without it: no unlimited ammo, no developer channel. fs.read gives "" for a missing file.
-RE4Access = { speak = speak_tracked, version = VERSION, owner = (fs.read("REAccess_owner.txt") or "") ~= "" }
+RE4Access = { speak = speak_tracked, speak_ready = speak_ready, version = VERSION, owner = (fs.read("REAccess_owner.txt") or "") ~= "" }
 -- Warning sound: the plugin plays reframework\data\REAccess_<name>.wav (plugin 0.2.0+).
 function RE4Access.sound(name) speak("#sound " .. name, false) end
+-- 1/1/2027 (Discord): silence at once (plugin 0.8.0). controls.lua: when the mod button goes down.
+function RE4Access.stop_speech() speak("#stop", true) end
 -- 12/21: every mod key is read through key_down. controls.lua replaces it so the
 -- controller and the mod menu can press mod keys, and so the mod menu keeps the
 -- keys it uses for itself.
@@ -111,7 +122,7 @@ do
     if ok then RE4Access.lang = lang else log.info("[RE4Access] language files off: " .. tostring(lang)) end
 end
 
-for _, mod in ipairs({ "RE4Access.menu", "RE4Access.game", "RE4Access.lasers", "RE4Access.route", "RE4Access.reach", "RE4Access.stalk", "RE4Access.beacon", "RE4Access.fsound", "RE4Access.places", "RE4Access.hex", "RE4Access.dial", "RE4Access.crystal", "RE4Access.money", "RE4Access.guide", "RE4Access.endscreen", "RE4Access.mapread", "RE4Access.stained", "RE4Access.ashley", "RE4Access.siege", "RE4Access.flee", "RE4Access.files", "RE4Access.explore", "RE4Access.describe", "RE4Access.ch1", "RE4Access.ch10", "RE4Access.ch11", "RE4Access.ch12", "RE4Access.ch13", "RE4Access.ch14", "RE4Access.ch15", "RE4Access.minecart", "RE4Access.scooter", "RE4Access.ch16", "RE4Access.controls", "RE4Access.update" }) do
+for _, mod in ipairs({ "RE4Access.menu", "RE4Access.game", "RE4Access.lasers", "RE4Access.route", "RE4Access.reach", "RE4Access.stalk", "RE4Access.beacon", "RE4Access.fsound", "RE4Access.stun", "RE4Access.places", "RE4Access.hex", "RE4Access.dial", "RE4Access.crystal", "RE4Access.money", "RE4Access.guide", "RE4Access.endscreen", "RE4Access.mapread", "RE4Access.stained", "RE4Access.ashley", "RE4Access.siege", "RE4Access.flee", "RE4Access.files", "RE4Access.explore", "RE4Access.describe", "RE4Access.ch1", "RE4Access.ch10", "RE4Access.ch11", "RE4Access.ch12", "RE4Access.ch13", "RE4Access.ch14", "RE4Access.ch15", "RE4Access.minecart", "RE4Access.scooter", "RE4Access.ch16", "RE4Access.controls", "RE4Access.update" }) do
     local ok, err = pcall(require, mod)
     if not ok then log.info("[RE4Access] " .. mod .. " failed: " .. tostring(err)) end
 end

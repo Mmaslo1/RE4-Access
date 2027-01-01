@@ -2,6 +2,17 @@ RE4 ACCESS: WHAT IS NEW
 The newest version comes first.
 
 
+VERSION 0.39.6
+Audio description in Brazilian Portuguese: all described scenes. It follows the language of the game, or you choose it in the mod menu, Settings, "Audio description language".
+Stunned enemies: the mod says "Stunned", how far away and on which side, so you can run there and press F. You can turn this off.
+Stun sound: quick bright pings from the side of the stunned enemy. Off until you turn it on in Settings.
+Cue sounds: short sounds for the aim on an enemy, the aim on a thing, a stealth kill that is ready, and a way that is shut for now. Off until you turn them on in Settings.
+Enemy sound: now a low growl, so you can't mix it up with the direction sound.
+Aiming: an enemy within 15 meters who has seen you now comes before a bird's nest, a crow or a padlock.
+Controller: pressing the mod button stops the speech at once.
+Merchant: if an item in the sell list stays silent, the mod now reads it again by itself. The selling help now says what to do with the stick on a controller.
+
+
 VERSION 0.39.5
 Town Hall: N no longer leads you in circles around it.
 Cross the lake: N now leads you step by step from the barn tunnel over the low rocks, through the quarry and to the binoculars. Before, it could run out of places and say "No walking route".

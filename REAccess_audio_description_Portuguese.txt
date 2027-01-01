@@ -1,0 +1,592 @@
+# RE4 Access: audio descriptions in Brazilian Portuguese. Same scenes and frames as REAccess_audio_description.txt.
+# [Kind_ID] title, then lines: frame | text.
+
+[1_10157] Opening of the game: the ritual
+20 | Noite. Figuras de manto e capuz cercam um altar de pedra iluminado por velas. Atrás dele pende um pano com um símbolo parecido com uma árvore dentro de um círculo.
+600 | Um prisioneiro está deitado no altar. Uma mão suja passa sobre a pele ensanguentada.
+850 | O prisioneiro está amordaçado, com o rosto coberto de sangue.
+980 | Uma figura mascarada se aproxima com um machado e o ergue.
+1590 | O sangue escorre sobre um símbolo entalhado na pedra.
+
+[1_10003] Opening of the game: Leon's story and the police car
+1000 | Uma nuvem em forma de cogumelo sobe sobre a cidade.
+1343 | A Casa Branca à noite.
+2465 | No treinamento, Leon luta com facas contra um homem de boina vermelha.
+3146 | Uma lembrança: Leon segura Ada sobre um abismo.
+3340 | Agora. Noite. Leon está no banco de trás de um carro, com a cabeça apoiada no punho.
+3750 | Do alto, um único par de faróis segue por uma estrada escura na floresta.
+3990 | Leon segura a foto de uma jovem loira.
+5642 | Leon olha pela janela lateral.
+7378 | Dois policiais espanhóis vão na frente. O mais velho tem bigode. O mais novo, de óculos, dirige.
+7740 | O carro da polícia some na neblina.
+8130 | Ele sacoleja por uma trilha estreita e pedregosa.
+8465 | O carro para na mata.
+8915 | O policial mais velho desce.
+9545 | Ele se afasta dos faróis e entra na escuridão.
+9992 | O motorista acende um cigarro. Leon olha para as árvores.
+10370 | Atrás de uma cerca de madeira, tábuas amarradas em forma de estrela pendem de um poste na neblina.
+10895 | Visto por entre os galhos: alguém pode estar observando o policial mais velho.
+11376 | Ele caminha pela lama.
+11640 | Uma figura de pedra está caída no chão, com uma corda no pescoço. Velas queimam junto à cabeça.
+11800 | Ele olha em volta, inquieto.
+11930 | Ele segue em frente, passa por uma carroça velha e desaparece na neblina.
+12400 | No carro, o motorista desliga o rádio.
+12700 | Ele espera e olha pela janela.
+13480 | Leon sai do carro.
+14255 | Leon desce sozinho a trilha escura da floresta.
+
+[1_10008] Chapter 1: the man with the chainsaw
+10 | Um portão alto de madeira no muro da vila.
+230 | Um homem entra com uma motosserra laranja nas mãos.
+470 | A camisa dele está encharcada de sangue. Um saco está amarrado sobre a cabeça.
+600 | Olhos vermelhos espiam por dois buracos rasgados.
+
+[1_10011] Chapter 1: the bell rings, the villagers leave
+10 | Os aldeões param e olham para cima, com o rosto vazio.
+610 | Um machado baixa até o chão.
+980 | Uma bota pisa na lama.
+1240 | Eles viram as costas e vão embora.
+1600 | Uma velha de lenço na cabeça passa por Leon sem olhar para ele.
+1980 | Um homem de barba faz o mesmo.
+2220 | Leon fica sozinho junto à estaca em chamas.
+2360 | Do alto: alguns aldeões se afastam na névoa.
+
+[1_10012] End of Chapter 1: the man in the sack
+10 | Leon aponta a lanterna para um saco grande.
+110 | Ele se abaixa até o saco.
+230 | Um homem de cabelo escuro e comprido olha para fora, com a boca tapada por fita.
+390 | Leon arranca a fita.
+1733 | Um homem enorme, de barba comprida e chapéu, está ali.
+1840 | Ele arremessa Leon pela sala.
+2070 | Leon está no chão, atordoado.
+2210 | O homem barbudo ergue uma seringa grande.
+2470 | Ele encosta a agulha no pescoço de Leon.
+2690 | Na seringa flutua um ovo claro, com algo escuro dentro.
+
+[1_10013] Chapter 2 opening: chained to Luis
+452 | Um homem encapuzado de olhos brilhantes se inclina para perto.
+740 | Leon acorda no escuro.
+960 | As mãos dele estão algemadas acima da cabeça.
+1670 | O homem do saco também está acorrentado.
+1818 | Uma sala vazia sob uma única lâmpada.
+2742 | Uma corrente que passa por uma roldana prende os dois um ao outro.
+3944 | Leon puxa a corrente e iça Luis.
+5254 | Luis está no chão.
+5480 | Leon dá um tranco na corrente. Luis é arrastado e cai.
+5740 | Um aldeão careca ataca com um machado.
+5960 | Leon joga o peso do corpo na corrente. Ela aperta o pescoço do aldeão.
+6400 | O aldeão se debate entre os dois.
+6640 | Ele cai.
+6780 | Luis se inclina sobre o corpo.
+7020 | Ele se levanta com as mãos livres e sorri.
+7340 | Ele abre os braços e se afasta.
+7500 | Luis se foi. Leon está sozinho ao lado do aldeão morto.
+
+[1_10092] Chapter 10 opening: Ada on the castle wall
+30 | Noite. Ada Wong, de suéter vermelho, caminha pelas ameias do castelo. O fogo arde em braseiros de metal.
+330 | Ela para e leva um rádio ao ouvido.
+1265 | Lá embaixo, uma parede de madeira: o corpo de um Ganado pende das vigas quebradas. Leon lutou aqui.
+1445 | Ada olha por cima da muralha para os destroços.
+2350 | Ela baixa o rádio e olha para o castelo.
+2700 | Por entre barras de ferro, passa um guarda de manto. Ada fica escondida.
+3050 | Ada se vira e segue pela muralha, passando por uma fogueira.
+
+[1_10041] Chapter 10: the throne room, Ashley is made to drink, Leon falls into the pit
+60 | As altas portas de madeira entalhada da sala do trono.
+180 | Leon entra, com a pistola erguida.
+300 | Ashley está à frente, segurada por um cultista encapuzado. Um símbolo vermelho está desenhado com sangue no rosto dela. Ela sorri de um jeito estranho.
+780 | O chão cede sob Leon. Ele cai estirado, atordoado.
+900 | Salazar, o pequeno e velho castelão, está sentado em um enorme trono de couro vermelho, com um casaco azul de bordas douradas e gola de babados. Ele faz um gesto com a mão.
+1260 | Um cultista estende um cálice de prata ornamentado.
+1500 | Do alto: um altar redondo e elevado, escadas com tapete vermelho, chamas cor-de-rosa em pedestais de pedra. Cultistas de manto seguram Ashley ali.
+1920 | Eles forçam o cálice contra os lábios de Ashley e despejam o líquido na boca dela.
+2280 | Ashley cai de joelhos, engasgando e tossindo sangue escuro.
+2760 | Veias escuras se espalham pela palma da mão dela. O parasita está tomando conta.
+3120 | Leon aperta a garganta. O parasita dele reage.
+3720 | Ashley estende a mão para Leon, com veias escuras subindo pelos braços.
+3840 | Um alçapão se abre sob Leon. Ele cai na escuridão.
+4000 | Ele despenca por um poço fundo de rocha, passando por ossos e caveiras.
+4500 | Leon agarra uma corrente pendurada e desliza por ela na escuridão.
+5100 | Ele cai em água rasa no fundo de uma caverna, entre ossos.
+5220 | Leon se levanta, arma na mão, e olha para a luz fraca lá no alto.
+
+[1_10042] Chapter 10: something watches Leon from the sewers
+0 | Visto pelos olhos de uma criatura, tudo turvo e avermelhado. Ela sai correndo de um túnel escuro de rocha.
+120 | Ela corre sobre uma grade de metal, olhando para baixo por entre as barras.
+360 | Ela para sobre uma grade e espia lá embaixo. Algo está caçando Leon.
+
+[1_10044] End of Chapter 10: in the elevator, the parasite strikes, Saddler's vision, Luis
+0 | Dentro do elevador que sobe. O braço de Leon, de perto.
+240 | Veias escuras sobem pelo antebraço dele. O parasita está se mexendo.
+360 | Leon agarra a cabeça de dor.
+480 | A visão dele embaça e se inclina. Ele cai no chão.
+720 | Escuridão. Uma figura encapuzada aparece em uma visão: Saddler, o líder do culto, de manto escuro e pingente dourado, com um cajado retorcido e brilhante ao lado.
+1200 | Saddler estende a mão para Leon enquanto fala.
+2580 | Saddler dá a ordem. Um rosto na sombra, sob um chapéu preto de aba larga, responde.
+2940 | Leon acorda de repente no chão do elevador, ofegante, com suor no rosto.
+3300 | Ele se levanta, segura a espingarda e sai pela grade do elevador.
+3780 | Luis está esperando, encostado em uma escada de aço. Ele sorri e mostra uma latinha prateada com fita amarela: os comprimidos supressores.
+
+[1_10045] Chapter 11 opening: Luis and Leon in the mine
+60 | Um túnel de mina escuro com vigas de madeira. Leon está sentado em um caixote, com a mão no joelho, mexendo os dedos.
+300 | Ele olha para o braço. As veias escuras sumiram por enquanto.
+540 | Luis estende a mão, com anéis nos dedos.
+660 | Luis se encosta em uma viga, observando Leon.
+1020 | Leon gira na mão uma caneta injetora usada.
+1260 | Leon se levanta, pronto para seguir.
+1620 | Luis batuca em uma pequena caixa de latão nas mãos.
+1920 | Luis pega uma vara comprida de madeira e sorri, segurando-a como a lança de um cavaleiro.
+2160 | Ele a balança para o lado. Leon a toma dele e a joga fora.
+2400 | Luis ergue os braços em um protesto de brincadeira e segue Leon.
+
+[1_10046] Chapter 11: the foundry, two giants
+0 | Uma grade enferrujada em uma parede de rocha, com luz laranja brilhando atrás.
+360 | Leon e Luis forçam a grade juntos até ela abrir.
+600 | Leon para e deixa Luis passar primeiro pela passagem estreita.
+900 | Um gigante salta da escuridão e tenta agarrar Leon.
+1140 | Luis segura a mão de Leon e o puxa para longe.
+1260 | Dentro de uma fundição enorme, iluminada de laranja pelo metal derretido: um gigante com cota de malha e armadura de sucata, e um segundo ao lado.
+1740 | Leon é jogado pelo chão de metal. Luis brinca que agora Leon deve uma a ele.
+2100 | Luis ajuda Leon a se levantar: agora estão quites. O gigante de armadura vem na direção deles com passos pesados.
+
+[1_20107] Luis plants the dynamite
+0 | Luis sobe no parapeito acima do gigante de armadura, com um maço de dinamite vermelha na mão.
+120 | Ele pula nas costas do gigante.
+240 | Ele enfia a dinamite na armadura e grita: Entrega!
+360 | A dinamite vermelha está presa nas costas do gigante. Atire nela.
+
+[1_20127] The armored giant falls
+0 | A explosão arranca a armadura.
+240 | O gigante se ergue, de braços levantados, e desaba no chão de grade, com a mandíbula aberta. Ele está morto.
+
+[1_10047] End of the cart ride: the fall into the hive
+0 | Leon e Luis no carrinho, olhando para a frente.
+240 | Um gancho de guindaste sobre um trilho quebrado. Luis: Só pode ser brincadeira.
+600 | Os dois se seguram enquanto o carrinho voa para fora dos trilhos.
+1080 | O carrinho atravessa uma rampa de madeira. Leon e Luis são lançados pelo ar.
+1500 | Eles caem com força entre madeiras quebradas, em uma caverna escura cheia de colmeias de insetos penduradas.
+2100 | Luis se levanta: da próxima vez, conte três, dois, um. Leon não dá atenção e segue em frente.
+
+[1_10048] Krauser
+0 | Um elevador gradeado sobe até um galpão industrial escuro.
+480 | Leon e Luis saem. Luis: o ar fresco está nos chamando.
+1080 | De repente Luis é agarrado e arremessado. Leon se vira.
+1620 | Das sombras sai Jack Krauser, antigo instrutor de Leon no exército: boina vermelha, colete de combate, uma faca.
+2700 | Leon o reconhece: Major Krauser? Por quê?
+3180 | Krauser avança. Leon bloqueia com a própria faca. As lâminas se travam.
+4320 | Krauser sorri em meio à disputa: nada mau.
+5400 | Krauser está em uma passarela de metal, com a faca pronta. Leon o encara. A luta começa.
+
+[1_10049] After Krauser: Luis and the plan
+60 | Leon, machucado, ainda com a faca erguida.
+660 | Luis ergue uma pistola nas sombras.
+1140 | Do alto: Krauser recua pelas passarelas e vai embora. Você não mudou nada, diz ele.
+1740 | Krauser lança um olhar de raiva e some.
+2340 | Luis se ajoelha junto a uma lona e olha para Leon: a coisa está feia, hein, meu amigo? Tome isto.
+3480 | Luis acende um cigarro, e a chama do isqueiro brilha no escuro.
+4680 | Luis pergunta baixinho: as pessoas podem mudar, não é?
+5820 | Leon o observa. Escuridão. Fim do capítulo 11.
+
+[1_20135] Chapter 12 opening: Leon says goodbye to Luis
+120 | Escuro. Luis está morto, encostado em uma parede, de cabeça baixa, com sangue na camisa branca e na jaqueta preta ornamentada.
+200 | Leon se ajoelha ao lado dele e toca o peito dele.
+480 | Leon se levanta, vira as costas, com a espingarda presa às costas, e se afasta sob as vigas de ferro.
+
+[1_10147] Chapter 12: Salazar in the clock tower
+30 | Dentro da torre do relógio: vigas de madeira e andaimes. Lá do alto, Salazar olha para baixo de uma passarela.
+150 | Salazar ergue a mão e aponta para Leon lá embaixo.
+520 | De perto, o rosto pálido e rachado dele. Atrás dele, a cabeça de uma enorme estátua de pedra.
+760 | Salazar se afasta pelo andaime. Cultistas de manto, com tochas acesas e armas, avançam abaixo dele.
+980 | Mais cultistas sobem nas vigas para atacar.
+
+[1_10150] Chapter 12: through the binoculars, Ashley carried off
+30 | Pelo binóculo: um pátio de pedra bem lá embaixo, com tochas junto a uma pesada porta de madeira em arco.
+250 | Cultistas de manto entram. Um deles carrega Ashley no ombro.
+600 | A grande porta se abre. Os cultistas levam Ashley para a escuridão.
+950 | A porta se fecha atrás deles.
+
+[1_10051] Chapter 12: Ashley taken by Krauser, Salazar's transformation
+150 | Noite, em uma passarela alta do castelo.
+280 | Ashley, atordoada, com a cabeça erguida por uma mão enluvada.
+520 | Krauser, de boina vermelha e colete de combate, segura Ashley pelo ombro. Salazar está ao lado deles.
+880 | Salazar abre os braços e ri para o céu.
+1140 | Krauser põe Ashley no ombro.
+1260 | Leon chega correndo lá de baixo. Krauser já leva Ashley pelos degraus de pedra até um arco.
+1500 | Ashley estende a mão para Leon enquanto Krauser a leva embora.
+1700 | Dentro do salão da catedral: Salazar, sozinho, sorri para Leon com dentes podres.
+2000 | Salazar está no fundo do salão, junto a velas e grades de ferro. Leon o encara.
+2300 | Salazar, furioso, grita com Leon. Há sangue na gola de babados.
+2700 | Salazar pisa em uma ponte sobre um poço escuro.
+2860 | Leon ergue a pistola.
+3100 | Leon olha para um poço fundo com velas e raízes retorcidas.
+3350 | Leon olha em volta, atento.
+3700 | Algo enorme se move no escuro. Leon ergue a arma.
+4050 | Leon olha para cima, para a coisa.
+4330 | Uma criatura gigante com um olho amarelo brilhante sai do poço. Salazar está unido a ela.
+4560 | Ela ataca. Leon é jogado para trás pelo chão. A luta contra o chefe começa.
+
+[1_20115] Chapter 12: Salazar defeated
+30 | A grande criatura se debate. A carne dela está rasgada e coberta de espinhos.
+300 | As garras enormes se fecham para dentro.
+430 | Salazar, fundido ao corpo da criatura, murcho e cinzento, estende a mão e grita.
+600 | A criatura desaba, morta.
+670 | Leon olha por um arco para uma ponte de madeira na noite.
+
+[1_10123] Chapter 12: the dock elevator, Leon sees Krauser
+30 | Leon entra em um elevador de grade.
+300 | Ele aperta o botão de latão. O elevador desce entre paredes de rocha.
+440 | Leon olha pela grade. Krauser está lá embaixo, levando Ashley embora.
+800 | O elevador continua descendo. Leon espera junto ao botão.
+
+[1_10054] Chapter 12: the boat, Ada has the key
+30 | Uma pequena lancha em um cais de pedra, no escuro.
+150 | Leon sobe nela e procura nos controles. Sem chave.
+400 | Ada, de vestido vermelho e botas, chega por trás do barco.
+640 | Ada se encosta em um pilar de pedra.
+760 | Ela mostra a chave do barco e sorri.
+
+[1_10055] Chapter 12 ending: the boat ride with Ada
+100 | Noite, mar aberto. A lancha corre pela água escura, deixando um rastro branco.
+500 | Ada pilota. Leon está ao lado dela, e a água respinga pela lateral.
+880 | Ada olha de relance para Leon.
+1130 | Leon, molhado e cansado, olha para ela.
+1500 | Ada se vira para ele.
+1630 | Leon olha para baixo, pensativo.
+2110 | Ada escuta, olhando para a frente.
+2600 | Ada sorri para ele.
+2970 | Eles estão sentados perto um do outro no barco.
+3460 | À frente, na neblina, brilha uma ilha iluminada sobre um penhasco.
+3590 | Leon olha para Ada, sério.
+4200 | Ada retribui o olhar.
+4560 | Do alto: o barco para ao lado de uma rocha escura.
+4690 | Ada dispara um gancho para o alto do penhasco.
+5060 | Ada sobe na borda do barco.
+5180 | Ada sumiu penhasco acima. Leon está sozinho no volante.
+5420 | Leon suspira e segue para a fortaleza da ilha, iluminada no penhasco.
+5680 | A ilha surge da escuridão. Fim do capítulo 12.
+
+[1_10117] Chapter 13: through the binoculars, Krauser takes Ashley
+30 | Visto pelo binóculo, à noite: homens atrás de arame farpado na ilha. Um deles carrega uma tocha acesa.
+290 | Krauser, de boina vermelha, passa com Ashley no ombro.
+430 | Eles somem atrás de uma máquina grande sobre um suporte: uma torreta a laser. Um guarda com uma tocha fica para trás.
+
+[1_10056] Chapter 13: Leon finds Ashley's cell
+30 | Leon atravessa uma sala em ruínas, com paredes quebradas.
+150 | Ele chega a uma janela larga com grades enferrujadas.
+270 | Lá embaixo, em uma sala escura, Ashley está deitada imóvel em uma cama baixa.
+395 | Visto de baixo: Leon segura as grades, bem acima dela.
+515 | Ashley não se mexe.
+640 | Leon solta as grades e vira as costas.
+
+[1_10060] Chapter 13 ending: Leon reaches Ashley
+10 | A porta da cela se abre deslizando. Leon entra depressa.
+148 | Ashley está deitada em uma cama baixa de metal. Leon se ajoelha ao lado dela.
+390 | Os olhos dela estão fechados. Veias escuras aparecem no rosto.
+760 | As veias escuras descem por todo o braço nu até a mão.
+1130 | Leon pega uma pequena caneta injetora.
+1380 | Ele a encosta no pescoço dela e aplica a injeção.
+1740 | Ele deixa cair a caneta vazia. Aos poucos, as veias escuras somem do braço dela.
+2200 | Leon observa o rosto dela.
+2330 | Com cuidado, ele afasta o cabelo do rosto dela.
+2730 | Leon olha para o próprio braço. As mesmas veias escuras estão se espalhando ali.
+2850 | Ele ergue o braço, olha fixamente para ele e baixa a cabeça.
+3220 | De fora da cela aberta: Leon inclinado sobre ela, escuro contra a luz.
+3345 | Ele se senta com as costas na cama, cansado.
+3590 | Ele saca a pistola e fica de guarda enquanto ela dorme.
+4000 | A imagem escurece. Fim do capítulo 13.
+
+[1_10077] Chapter 14 opening: Ashley wakes up in the cell
+30 | Leon está sentado no chão, encostado em uma cama, com a arma na mão. Ashley dorme atrás dele.
+380 | Do outro lado da sala, a porta da cela está aberta.
+552 | Ela acorda e toca o ombro dele.
+780 | Ele a ajuda a se sentar.
+1440 | Leon não diz nada. Ashley baixa a cabeça.
+1770 | Ela segura as lágrimas.
+2250 | Leon se levanta e estende a mão.
+2480 | Ashley a segura e fica de pé.
+
+[1_10136] Chapter 14: Krauser on top of the ruins
+382 | Leon está em uma torre redonda de pedra, sob um céu escuro, e olha para cima. Krauser espera na muralha. O peito dele está nu e ensanguentado.
+800 | Krauser salta da muralha. Os dois braços dele agora são garras enormes e retorcidas de osso e carne.
+1025 | Leon rola para o lado e cai apoiado nas mãos.
+1115 | Krauser se inclina para perto dele, com sangue escorrendo pelo rosto.
+1478 | Krauser ergue uma garra gigante.
+1640 | Leon se ergue. Krauser está acima dele, na beira da muralha.
+
+[1_10064] Chapter 14: the end of Krauser
+79 | Krauser se ergue, com os dois braços gigantes abertos.
+451 | Leon está de pé diante dele, à luz das tochas. Krauser está caído de costas no chão de madeira, coberto de sangue.
+1398 | Leon olha para ele e hesita.
+1766 | Leon se ajoelha ao lado dele.
+2127 | Uma faca de combate está sobre as tábuas. O rosto de Leon se reflete na lâmina.
+3261 | Leon pega a faca e a segura sobre Krauser.
+3629 | Leon baixa a cabeça.
+4400 | Krauser está imóvel. Leon se levanta com a faca na mão.
+5100 | Leon fecha os olhos e ergue o rosto para o céu noturno.
+
+[1_10093] Chapter 14 ending: Leon goes on
+65 | Leon está em um portal de pedra, com uma tocha ao lado.
+302 | Ele se vira e olha para trás. Lá longe, o corpo de Krauser está no chão de madeira.
+660 | Leon vira as costas e segue em frente.
+902 | O corpo de Krauser fica sozinho entre as ruínas.
+1080 | Uma ponte levadiça de madeira sobe e o esconde. Escuridão.
+
+[1_20131] Chapter 14: the cracked wall
+20 | Por uma abertura em uma parede de concreto: um pátio com empilhadeiras e um elevador alto com luzes vermelhas.
+450 | Ashley e Leon estão junto à abertura. Barras de ferro a bloqueiam.
+
+[1_10082] Chapter 14: Ashley drives the crane
+20 | Um grande guindaste amarelo. A porta da cabine se abre.
+230 | Ashley passa por Leon e sobe na cabine.
+640 | Leon está lá embaixo. O motor do guindaste liga.
+989 | Leon sobe até a janela da cabine.
+1224 | O guindaste gira com Leon agarrado na lateral.
+2171 | Ele pula para o chão.
+2405 | Bem do alto: uma pesada bola de ferro pende do braço do guindaste.
+3018 | Um soldado observa o guindaste por uma janela com grades.
+3300 | Três soldados vêm na direção de Leon, um deles com uma flecha de besta em chamas.
+
+[1_10061] Chapter 14: Saddler takes Ashley
+30 | O pano foi retirado. Um bloco enorme de âmbar laranja brilhante, com formas escuras presas dentro.
+344 | Ashley e Leon olham para ele.
+660 | Um homem alto de capuz roxo entra. Servos de branco, com o rosto coberto por panos, o cercam. Um deles carrega um cajado dourado.
+1000 | Leon aponta a pistola. Ashley se esconde atrás dele.
+1249 | Tentáculos grossos se enrolam no cajado.
+1700 | O capuz do homem está abaixado. A cabeça dele é careca, com protuberâncias grossas atrás.
+2487 | Leon atira. O homem se curva, atingido no rosto.
+2955 | Ele ergue os olhos. Sangue escorre de um deles. Ele continua de pé.
+3067 | Ele golpeia com o cajado. Leon e Ashley caem de joelhos.
+3185 | Ashley se levanta, rígida.
+3409 | Saddler estende a mão na direção dela.
+3700 | Leon não consegue se levantar.
+3970 | Ashley se abaixa e pega a pistola de Leon.
+4416 | Ela aponta para Leon e atira.
+4600 | O tiro não o acerta. Um servo atrás de Leon é atingido.
+5000 | A mão dela treme. A arma aponta para o rosto de Leon.
+5668 | Ela está chorando, lutando contra isso.
+5783 | Ela desvia a arma.
+6671 | Ashley caminha até Saddler.
+7119 | Saddler olha para Leon, depois se vira e sai com ela.
+7732 | Eles saem pela grande porta para a escuridão.
+8106 | Leon, com um joelho no chão, pega a pistola.
+8457 | Ele se levanta e a recarrega.
+
+[1_10062] Chapter 14: Krauser waits in the ruins
+133 | Leon caminha entre pilares quebrados.
+300 | Um homem com um fuzil está acima dele, em uma muralha.
+939 | Krauser. Boina vermelha, o rosto coberto de sangue. Ele joga a faca para o alto e a pega.
+1283 | Atrás dele: uma torre alta em ruínas, iluminada por tochas, com uma ponte de madeira.
+2294 | Um vão profundo separa os dois.
+2600 | Leon abre os braços.
+4909 | O rosto de Krauser endurece.
+5274 | Ele ergue o fuzil e atira.
+5450 | Leon mergulha atrás de um pilar e se agacha, protegido.
+
+[1_10063] Chapter 14: Krauser changes
+180 | Krauser está em uma muralha alta, com um holofote atrás, e tira a boina vermelha.
+405 | Leon olha para ele, lá no alto.
+893 | O peito de Krauser está nu, o rosto riscado de sangue.
+1137 | Ele joga a cabeça para trás.
+1371 | Um dos braços se rompe. Membros pretos e gotejantes crescem de dentro dele.
+1830 | Eles se entrelaçam, grossos como raízes.
+2424 | O braço agora é uma lâmina gigante, maior que ele.
+2675 | Ele ataca. O chão se quebra, e Leon cai.
+2898 | Leon está caído no escuro, cercado de poeira.
+3137 | Ele se levanta.
+3375 | Ele acende a lanterna. A luz passa por uma parede de tijolos.
+
+[1_10145] Chapter 14: Ashley is carried off
+20 | Um soldado de capuz leva Ashley embora por uma porta. Missão fracassada.
+
+[1_10067] Chapter 15: Ashley on the altar, and Saddler
+9 | Ashley está inconsciente em um altar de pedra. Veias escuras cobrem o pescoço e os braços dela.
+149 | Leon estende a mão para ela.
+367 | Atrás do altar cresce algo parecido com uma árvore, feito de ossos e carne brilhante.
+510 | Saddler está diante dela, com um longo manto escuro.
+713 | A mão de Leon para no ar sobre Ashley. Ela treme.
+883 | Saddler segura um cajado que parece vivo. Figuras encapuzadas estão ao longo das paredes.
+1942 | Saddler se inclina até o ouvido de Leon. A pele da cabeça dele é rachada como terra seca.
+2659 | O braço de Leon se estende sobre Ashley, contra a vontade dele.
+3360 | Saddler sorri.
+3723 | A cabeça de Leon é jogada para trás. Ele não consegue se mexer.
+4053 | Os olhos de Saddler estão brancos.
+4419 | Uma figura encapuzada explode em uma nuvem de poeira.
+4648 | Leon está no chão. No alto, em uma sacada, está Ada, de vermelho.
+4889 | Saddler está caído nos escombros. O braço dele está em chamas.
+5001 | Leon se levanta com dificuldade e chega até Ashley.
+5332 | Ele a põe no ombro.
+5440 | A pistola de Ada está vazia.
+5677 | A mão de Saddler se abre devagar.
+5802 | Ada aponta para ele outra vez.
+5912 | Uma enorme estátua de pedra está pendurada no alto, presa por correntes.
+6019 | Ela despenca. Leon leva Ashley para fora em meio à poeira.
+6133 | Pedras fecham o caminho atrás deles.
+6259 | Leon está sentado no escuro e abraça Ashley.
+6493 | Ele se levanta, com o braço dela em volta do pescoço.
+
+[1_10068] Chapter 15: Luis's laboratory
+19 | Do alto: Leon deita Ashley em uma cadeira cheia de cabos e máquinas.
+262 | Leon se senta ao lado dela. Veias escuras cobrem os braços dela.
+940 | Leon liga um computador antigo. A tela brilha em verde.
+1840 | A tela mostra o parasita no corpo de Ashley, vermelho, com braços compridos. Uma pergunta: eliminar? Sim ou não.
+2064 | Ashley olha para Leon.
+2286 | A máquina começa. Na tela, raios cortam a forma vermelha.
+2519 | Ashley grita. As mãos dela apertam a cadeira.
+2747 | Uma luz azul arde nos braços de metal acima dela. Leon só pode assistir.
+3435 | Na tela resta apenas um pequeno ponto vermelho.
+3674 | A tela diz: sucesso.
+3892 | Ashley respira com calma. Leon segura a mão dela.
+4143 | As veias escuras agora estão no rosto de Leon.
+4376 | Ele se levanta e cambaleia.
+4595 | Leon cai no chão ao lado da cadeira.
+
+[1_10066] Chapter 15: the helicopter
+55 | Vento e poeira. Leon protege os olhos.
+307 | O helicóptero passa sobre ele, com o holofote aceso.
+525 | Ele paira devagar ao longo do penhasco.
+634 | Na cabine está Mike, o piloto, de capacete verde e máscara.
+980 | Insetos gigantes se agarram à cauda do helicóptero.
+1340 | Eles invadem a cabine e atacam Mike.
+1449 | O helicóptero gira sem controle, bem na direção de Leon.
+1684 | Ele passa voando, soltando fogo e fumaça preta.
+1794 | Leon se jogou no chão. Ele se levanta.
+2037 | Leon corre para a frente. O helicóptero gira em chamas.
+2145 | Ele raspa no penhasco. O holofote balança descontrolado.
+2270 | Ele desaparece atrás de um portão de pedra e cai.
+2379 | Uma parede de fogo. Diante dela está Saddler com o cajado.
+2739 | Insetos voadores gigantes saem das chamas ao lado dele.
+2972 | Eles voam na direção de Leon.
+
+[1_20130] Chapter 15: the helicopter blows the way open
+126 | O helicóptero dá um rasante sobre o forte.
+243 | Ele dispara. A barreira explode em uma bola de fogo.
+
+[1_20129] Chapter 15: the tower
+119 | Visto da cabine: foguetes atingem a torre. Ela explode.
+
+[1_10118] Chapter 15: the anti-aircraft gun
+113 | Um canhão enorme de muitos canos gira em uma torre redonda.
+231 | Ele dispara contra o helicóptero. O helicóptero desvia.
+353 | Um homem de colete camuflado está nos controles.
+600 | Os canos disparam sem parar. Projéteis explodem no céu noturno.
+
+[1_20117] Chapter 16: through the lookout glass
+260 | Bem longe, em uma torre de aço, Ada está pendurada por correntes, com os braços presos acima da cabeça.
+
+[1_10071] Chapter 16: Saddler
+360 | Ashley fica para trás. O elevador leva Leon sozinho para baixo.
+800 | Lá embaixo: um canteiro de obras à noite, torres de aço e passarelas. No alto de uma torre, Ada está pendurada.
+940 | Leon sai correndo do elevador, arma na mão.
+1180 | Ele caminha sozinho pela larga plataforma de aço.
+1390 | Ada está caída em uma passarela acima dele, imóvel.
+1610 | Algo voa na direção de Leon. Pelos olhos da coisa, ele é uma pequena figura verde.
+1832 | Insetos gigantes o atacam dos dois lados.
+2090 | Um deles o prende no chão. Atrás está Saddler com o cajado.
+2330 | Saddler estende a mão. Tentáculos grossos saem dela e se enrolam em Leon.
+2531 | Saddler o puxa para perto e sorri.
+2760 | Na torre, Ada se mexe.
+2867 | Ela se balança e salta da torre.
+3094 | Ela cai ao lado de Leon. Os tentáculos o soltaram.
+3432 | Lado a lado, eles atiram em Saddler.
+3546 | Saddler cai de joelhos, com o manto cheio de buracos ensanguentados.
+3664 | Ele ergue a cabeça. A pele está cinzenta e rachada.
+3970 | Leon e Ada mantêm as armas apontadas para ele.
+5080 | As costas de Saddler se rompem. Pernas pretas e compridas, como as de uma aranha, se abrem e o erguem do chão.
+5265 | Uma garra afiada perfura o chão de aço.
+5770 | Ele se ergue sobre eles, alto como uma casa. Na boca escancarada há um enorme olho laranja. Mais olhos brilham nas pernas.
+6055 | Ele ataca. Leon salta para o lado e cai na plataforma de baixo.
+6170 | Leon se levanta. O monstro rasteja na direção dele.
+
+[1_10139] Chapter 16: Saddler changes again
+49 | Leon está na beira da plataforma e olha para baixo. Faíscas flutuam no ar.
+264 | O aço cede sob os pés dele. Ele cai.
+377 | Ele agarra uma viga com uma das mãos e fica pendurado.
+500 | Abaixo dele, tentáculos gigantes rastejam sobre os destroços.
+890 | Leon se puxa para cima.
+1057 | Ele desce correndo por uma viga que se inclina e salta.
+1393 | Ele cai na plataforma mais baixa, cercado de tentáculos.
+1740 | Uma montanha de carne preta se ergue diante dele. No alto, bem no meio, brilha um enorme olho laranja.
+
+[1_10158] Chapter 16: the end of Saddler
+5 | O foguete atinge o olho. Uma explosão gigantesca.
+245 | Um tentáculo em chamas despenca ao lado de Leon.
+400 | A cabeça de Saddler sai da fumaça em um pescoço comprido, com o olho na boca. Leon agarra o cajado quebrado.
+700 | Ele o crava no olho.
+917 | Um líquido amarelo e viscoso jorra.
+1135 | A cabeça se joga para trás, e os tentáculos ficam moles.
+1470 | Leon é arremessado e cai.
+1795 | Ele está caído de costas na plataforma.
+2011 | A massa escura afunda em volta dele.
+2343 | Tudo escurece.
+
+[1_10073] Chapter 16: Ada says goodbye
+377 | Leon se senta, exausto.
+499 | Ele estende a mão para algo ao lado: o recipiente de Luis com o âmbar.
+621 | Ada é mais rápida. Ela o pega e aponta a arma para ele.
+1390 | Um helicóptero surge atrás da plataforma.
+1559 | Ada caminha até ele. Leon não a impede.
+1927 | Ela para e olha por cima do ombro.
+2420 | Por um momento, os dois se olham.
+2700 | Ela vira o rosto.
+2888 | Ela sobe e se segura na moldura da porta.
+3122 | O helicóptero decola. Incêndios começam nas torres atrás de Leon.
+3850 | Na mão de Leon está uma chave que Ada lhe deu, com um ursinho amarelo pendurado.
+4030 | O helicóptero se afasta. Ada, com fones de ouvido, olha para ele lá embaixo.
+4400 | Leon a vê partir.
+4640 | Ashley vem correndo pela plataforma. Atrás dela, tudo queima.
+5301 | Os dois correm para o elevador.
+5414 | Leon aperta o botão. O elevador desce.
+
+[1_10074] Chapter 16: the water scooter
+10 | Leon está em uma moto aquática. Ashley sobe atrás dele.
+359 | O farol acende.
+478 | Eles disparam por um longo túnel.
+
+[1_10075] The ending
+60 | A moto aquática sai da caverna para o mar aberto.
+306 | Ela diminui a velocidade. Atrás deles, a ilha inteira queima.
+940 | Eles olham para trás.
+1008 | Na ilha, um tanque enorme explode.
+1129 | Uma explosão atrás da outra despedaça as rochas.
+1547 | Ashley estende a mão, maravilhada.
+2003 | O sol está nascendo sobre o mar.
+2238 | Ashley fecha os olhos por um momento e se encosta em Leon.
+2801 | Ela olha para ele.
+3471 | Ela sorri.
+3825 | Leon também sorri.
+4049 | Ele se vira para a frente e segura o guidão.
+4281 | A moto aquática dispara, espirrando água.
+4503 | Eles se afastam pelo mar vermelho, rumo ao nascer do sol, cada vez menores.
+5851 | Escuridão.
+
+[1_10076] After the credits: Ada
+156 | O nascer do sol, visto pela porta aberta de um helicóptero em voo.
+269 | Uma mão de luva preta ergue o recipiente de vidro com o âmbar.
+606 | Ada o coloca em uma maleta preta e a fecha.
+722 | Ela põe fones de ouvido com microfone.
+954 | O sol brilha dentro da cabine.
+1120 | Uma sala escura, muito longe dali. Um homem está sentado diante de telas azuis brilhantes.
+1412 | Ada parece pensativa.
+2250 | O homem na sala escura: loiro, camisa preta, luvas pretas. Ele ergue um dedo.
+2600 | Ele usa óculos escuros. É Albert Wesker.
+3338 | O rosto de Ada endurece.
+3564 | Ela tira os fones e vai até a cabine do piloto.
+3793 | Ela encosta a arma na cabeça do piloto.
+4142 | O helicóptero dá meia-volta.
+4254 | Ada olha para fora.
+4367 | Lá fora, algo pequeno cai pelo céu, em chamas, deixando um rastro de fumaça.
+4705 | Ada observa com calma.
+4930 | O helicóptero voa rumo ao nascer do sol.
+
+[1_10069] Chapter 16: Leon wakes up
+21 | Escuridão. Uma lâmpada cirúrgica redonda aparece aos poucos lá no alto.
+354 | Ashley se inclina sobre Leon e sorri de alívio.
+480 | Ela o abraça. Ele está deitado na cadeira do laboratório de Luis.
+760 | Ele dá tapinhas leves nas costas dela.
+800 | Ashley se levanta. Leon se senta e verifica a arma.
+1605 | Leon mexe nas coisas de Luis.
+1800 | Na mesa, entre computadores antigos, há uma folha de papel amassada.
+2070 | Ashley a pega.
+2440 | É um mapa desenhado à mão, com uma saída circulada em vermelho.
+2720 | Leon ergue os olhos.
+3040 | Ele quase sorri. Ashley sorri de volta e segue na frente.

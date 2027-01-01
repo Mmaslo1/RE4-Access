@@ -403,6 +403,8 @@ local function hid_frame()
         held = true
         for _, b in ipairs(modifier_def().bits) do if (v & (PAD_BIT[b] or 0)) == 0 then held = false end end
     end
+    -- 1/1/2027 (Discord): with a controller nothing cut the speech off. The mod button does it now.
+    if held and not hid.mod_held and RE4Access.stop_speech then RE4Access.stop_speech() end
     hid.mod_held = held
     -- a button pressed for the mod stays hidden from the game until it is let go
     for id, bit in pairs(PAD_BIT) do
@@ -471,7 +473,7 @@ local function settings_items()
         { text = function() return "Attack sound, fast knocks from the side an enemy runs at you from: " .. (RE4Access.beacon and RE4Access.beacon.attack or "off") .. "." end,
           act = function() if RE4Access.beacon then RE4Access.beacon.next_attack_level() end end,
           adj = function(d) if RE4Access.beacon then RE4Access.beacon.next_attack_level(d) end end },
-        { text = function() return "Enemy sound, a low knock from the nearest enemy within 15 meters, all the time: " .. (RE4Access.beacon and RE4Access.beacon.enemy or "off") .. "." end,
+        { text = function() return "Enemy sound, a low growl from the nearest enemy within 15 meters, all the time: " .. (RE4Access.beacon and RE4Access.beacon.enemy or "off") .. "." end,
           act = function() if RE4Access.beacon then RE4Access.beacon.next_enemy_level() end end,
           adj = function(d) if RE4Access.beacon then RE4Access.beacon.next_enemy_level(d) end end },
         { text = function() return "List range for single categories: " .. tostring(g.list_range) .. " meters." end, act = function() g.next_list_range() end, adj = function(d) g.next_list_range(d) end },
@@ -484,6 +486,14 @@ local function settings_items()
         { text = function() return "Quiet mod, one switch for short messages, only names, quiet combat and no walking reports: " .. onoff(g.is_quiet and g.is_quiet()) .. "." end, act = function() g.toggle_quiet() end },
         { text = function() return "Aiming at enemies: " .. (g.hand_aim and "by hand, I say what you point at" or "automatic") .. "." end, act = function() g.toggle_hand_aim() end },
         { text = function() return "Things you can't reach yet: " .. (RE4Access.reach and RE4Access.reach.show_all and "shown in the lists" or "left out of the lists") .. "." end, act = function() g.toggle_show_all() end },
+        { text = function() return "Say where a stunned enemy is: " .. onoff(RE4Access.stun and RE4Access.stun.words) .. "." end, act = function() if RE4Access.stun then RE4Access.stun.toggle_words() end end },
+        { text = function() return "Stun sound, quick bright pings from a stunned enemy you can kick: " .. (RE4Access.beacon and RE4Access.beacon.stun or "off") .. "." end,
+          act = function() if RE4Access.beacon then RE4Access.beacon.next_stun_level() end end,
+          adj = function(d) if RE4Access.beacon then RE4Access.beacon.next_stun_level(d) end end },
+        { text = function() return "Audio description language: " .. (RE4Access.describe and RE4Access.describe.language_name() or "English") .. "." end,
+          act = function() if RE4Access.describe then RE4Access.describe.next_language(1) end end,
+          adj = function(d) if RE4Access.describe then RE4Access.describe.next_language(d) end end },
+        { text = function() return "Cue sounds, for aim on target, stealth kill ready and a way that is shut: " .. onoff(RE4Access.stun and RE4Access.stun.cues) .. "." end, act = function() if RE4Access.stun then RE4Access.stun.toggle_cues() end end },
     }
     if RE4Access.owner then
         if RE4Access.private_menu then RE4Access.private_menu(items, onoff, press_action, BY_ID) end
@@ -954,6 +964,11 @@ function C.pad_words(text)
     -- 12/29: found by running every sentence of the mod through here (tools/release/padwords_sweep.py)
     text = text:gsub("Shift F2 walks you to the Merchant, Shift F3 to the typewriter", function() return C.pad_go_words(true) end)
         :gsub("Shift F2 walks you to the Merchant", function() return C.pad_go_words(false) end)
+    -- 1/1/2027 (friend's log): at the Merchant "A one less; A on an unmarked item marks all" was read as the
+    -- A button, which SELLS when held. He tried for minutes.
+    text = text:gsub("D marks one more to sell, A one less; A on an unmarked item marks all of it, D on a fully marked item unmarks it%.",
+        "Right on the left stick marks one more to sell, left one less. Left on an unmarked item marks all of it, right on a fully marked item unmarks it.")
+    if not (C.pad.on and mod_words("Equals")) then text = text:gsub("%s*Press Equals any time to hear your money%.", "") end
     for _, r in ipairs({
         { "Sprint now: hold Shift and W%.", "Sprint now: hold the left stick forward, and click it in as soon as Leon moves." },
         { "([Hh]old) W and Shift%f[%A]", "%1 the left stick forward and click it in" },

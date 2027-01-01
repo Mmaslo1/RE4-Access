@@ -4,7 +4,7 @@ A blind accessibility mod for **Resident Evil 4 (2023 remake)**, Steam PC versio
 Made by a totally blind player, built with Claude Code.
 
 ## How to install (the easy way)
-1. Download the installer: [RE4Access_Setup_0.39.5.exe](https://github.com/Mmaslo1/RE4-Access/releases/latest/download/RE4Access_Setup_0.39.5.exe).
+1. Download the installer: [RE4Access_Setup_0.39.6.exe](https://github.com/Mmaslo1/RE4-Access/releases/latest/download/RE4Access_Setup_0.39.6.exe).
    If your browser asks whether to keep the file, choose Keep.
 2. Close the game if it is running. Press Enter on the downloaded file.
 3. If Windows says "Windows protected your PC": press Tab to "More info", Enter, then Tab to "Run anyway", Enter.
@@ -20,11 +20,21 @@ If there is one it says so; press **Shift+F1** to download it. It installs by it
 
 To remove the mod: Windows Settings, Apps, Installed apps, "RE4 Access", Uninstall.
 
-Prefer copying files by hand? Download [RE4Access_Share_0.39.5.zip](https://github.com/Mmaslo1/RE4-Access/releases/latest/download/RE4Access_Share_0.39.5.zip)
+Prefer copying files by hand? Download [RE4Access_Share_0.39.6.zip](https://github.com/Mmaslo1/RE4-Access/releases/latest/download/RE4Access_Share_0.39.6.zip)
 and follow the file "01 START HERE - HOW TO INSTALL.txt" inside it.
 All downloads: the [Releases page](https://github.com/Mmaslo1/RE4-Access/releases).
 
 **Read the [manual](MANUAL.txt)** for all keys and controller buttons.
+
+## New in 0.39.6
+- **Audio description in Brazilian Portuguese**: all described scenes. It follows the language of the game, or you choose it in the mod menu, Settings, "Audio description language".
+- **Stunned enemies**: the mod says "Stunned", how far away and on which side, so you can run there and press F. You can turn this off.
+- **Stun sound**: quick bright pings from the side of the stunned enemy. Off until you turn it on in Settings.
+- **Cue sounds**: short sounds for the aim on an enemy, the aim on a thing, a stealth kill that is ready, and a way that is shut for now. Off until you turn them on in Settings.
+- **Enemy sound**: now a low growl, so you can't mix it up with the direction sound.
+- **Aiming**: an enemy within 15 meters who has seen you now comes before a bird's nest, a crow or a padlock.
+- **Controller**: pressing the mod button stops the speech at once.
+- **Merchant**: if an item in the sell list stays silent, the mod now reads it again by itself. The selling help now says what to do with the stick on a controller.
 
 ## New in 0.39.5
 - **Town Hall**: N no longer leads you in circles around it.

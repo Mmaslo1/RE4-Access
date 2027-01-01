@@ -4418,6 +4418,13 @@ local function pick_aim_target(pos)
         end)
         if sel then return sel end
     end
+    -- 1/1/2027 (Discord): L stayed on the picked bird's nest in the middle of a fight, 6 times. An enemy who
+    -- has seen Leon and is in clear view within 15 m comes first. Story things to shoot (with their own
+    -- label: counterweights and so on) keep their place, they can end the fight.
+    if selected and not (selected.shoot and selected.shoot.label) and (selected.shoot or selected.name == "Crow" or tostring(selected.name):find("bird's nest", 1, true)) then
+        local foe = G.awake_foe(pos, { x = pos.x, y = pos.y + 1.4, z = pos.z }, 15)
+        if foe then return foe end
+    end
     if selected and selected.name == "Crow" and #enemies(pos, 8) == 0 then
         local c = G.crow_target(pos, selected.key)
         if c then return c end
@@ -4489,6 +4496,10 @@ local function pick_aim_target(pos)
     -- A padlock within 8 m in view comes before far villagers and tripwire bombs
     -- (10/12 PM: at the boathouse padlock spot L aimed at the bomb inside, 14 m).
     if not near_enemy then
+        -- 12/27 (Discord): an enemy who has seen Leon and is in clear view within 15 m comes before the bomb;
+        -- 1/1/2027: and before a padlock
+        local foe = G.awake_foe(pos, eye, 15)
+        if foe then return foe end
         for _, t in ipairs(scan_things(pos, 8)) do
             if t.name == "Padlock" and math.abs(t.pos.y - pos.y) < 4 then
                 local c
@@ -4504,9 +4515,6 @@ local function pick_aim_target(pos)
         -- A tripwire bomb within 12 m in clear view comes before far villagers
         -- (10/12 PM: at the boathouse bomb spot L locked a villager 12 m away behind
         -- cover and the shot went to him; the bomb stayed live).
-        -- 12/27 (Discord): an enemy who has seen Leon and is in clear view within 15 m comes before the bomb
-        local foe = G.awake_foe(pos, eye, 15)
-        if foe then return foe end
         for _, b in ipairs(G.laser_bombs(pos, 12)) do
             local ap = G.bomb_aim_point(b.go)
             if ap and sees(ap) then
@@ -4925,6 +4933,8 @@ local function aim_lock_frame(now)
         if not aim.hand and key ~= aim.said then
             aim.said = key
             if aim.target then
+                -- cue sound: on an enemy or on a thing (also in quiet combat, where the words are left out)
+                if RE4Access.stun then RE4Access.stun.cue((aim.target.fixed or aim.target.crow) and "lockthing" or "lock") end
                 if aim.target.say then
                     if now - (aim.own_said or -10) > 1.5 then aim.own_said = now say(aim.target.say, true) end
                 elseif aim.target.fixed then

@@ -1532,6 +1532,41 @@ function M.trade_update(nav, root)
     RE4Access.speak(s, not first)
 end
 
+-- 1/1/2027 (forum: in the SELL list the arrow keys were silent at times, until A or D): the game's own
+-- cursor number is watched. It moved and no row was spoken within 0.35 s: the list is read again without
+-- any waiting; still nothing after 0.35 s more: name, price and count straight from the game's data.
+function M.shop_cursor(nav, root, tab)
+    M.row_force = nil
+    if tab ~= 2 then nav.cur = nil return end
+    local sl = root:get_field("<SellRootGui>k__BackingField"):get_field("<SellListGui>k__BackingField")
+    local idx = sl:get_field("<CurrSelectedIndex>k__BackingField")
+    local now = os.clock()
+    local c = nav.cur
+    if not c then nav.cur = { idx = idx } return end   -- just opened: the list is still filling
+    if idx ~= c.idx then c.idx, c.at, c.step = idx, now, 0 return end
+    if not c.at then return end
+    if M.said and M.said.at >= c.at - 0.1 then c.at = nil return end
+    if now - c.at < 0.35 then return end
+    if c.step == 0 then
+        c.step, c.at = 1, now
+        log.info("[RE4Access] shop cursor on row " .. tostring(idx) .. " was silent, reading it again")
+        lists_state, M.settle, M.list_cache, M.row_force = {}, {}, {}, true
+        return
+    end
+    c.at = nil
+    local text
+    pcall(function()
+        local it = sl:call("getCurrSelectedSellItem")
+        local g = sdk.find_type_definition("via.gui.message"):get_method("get(System.Guid)")
+        local nm = M.clean(g:call(nil, sdk.get_managed_singleton("chainsaw.ItemManager"):call("get_ItemMessageManager"):call("getItemNameMsgId", it:call("get_ItemId"))))
+        if nm == "" then return end
+        text = nm
+        pcall(function() text = text .. ", " .. commas(it:call("get_Price")) .. " pesetas each" end)
+        pcall(function() text = text .. ", you have " .. it:call("get_CurrMaxSellCount") .. ", marked to sell " .. it:call("get_CurrSellCountSum") end)
+    end)
+    log.info("[RE4Access] shop cursor on row " .. tostring(idx) .. " still silent, from the game's data: " .. tostring(text))
+    if text then RE4Access.speak(text, true) last_item_text = text end
+end
 function M.shop_nav_update()
     local sc = sdk.call_native_func(sdk.get_native_singleton("via.SceneManager"), sdk.find_type_definition("via.SceneManager"), "get_CurrentScene")
     -- 10/27 live: findComponents returns nil every other frame while the shop
@@ -1616,6 +1651,8 @@ function M.shop_nav_update()
         log.info(string.format("[RE4Access] shop money %s -> %s keys %s", tostring(nav.ptas), tostring(ptas), keys_down()))
     end
     nav.ptas = ptas
+    local okc, errc = pcall(M.shop_cursor, nav, root, tab)
+    if not okc and not nav.cursor_err then nav.cursor_err = true log.info("[RE4Access] shop cursor: " .. tostring(errc)) end
     if tab == 3 then M.trade_update(nav, root) else nav.trade_key = nil end
     if tab == 1 then M.tune_update(nav) else nav.tune_said, nav.tune_weapon, nav.tune_seen = nil, nil, nil end
 end
@@ -2176,11 +2213,14 @@ local function scan()
                         if oks then text = st2 end
                         -- 12/28 live: the numbers of a SELL row come a moment after the tab opens ("Wrench: /")
                         if text:find(": /", 1, true) then
-                            M.row_wait = M.row_wait or scan_tick
-                            if scan_tick - M.row_wait < 90 then goto next_list end
+                            -- 1/1/2027: one clock for each list and row. With one clock for all, another list on the same
+                            -- screen set it back every time: a row whose numbers never came stayed silent for good.
+                            local rk = laddr .. "|" .. tostring(item:get_address()) .. "|" .. text
+                            if not M.row_wait or M.row_wait.key ~= rk then M.row_wait = { key = rk, at = os.clock(), list = laddr } end
+                            if os.clock() - M.row_wait.at < 0.3 and not M.row_force then goto next_list end
                             text = text:gsub(": /", "", 1)
                         else
-                            M.row_wait = nil
+                            if M.row_wait and M.row_wait.list == laddr then M.row_wait = nil end
                         end
                         -- 12/31: right after a sale the list is empty: "Empty row" cut off "Sold. You have ..."
                         if text == "Empty row" and M.shop_nav and M.shop_nav.paid_at and os.clock() - M.shop_nav.paid_at < 4 then goto next_list end
@@ -2195,7 +2235,7 @@ local function scan()
                     pcall(function() idx = list:call("get_SelectedIndex") end)
                     -- the words follow the cursor a frame later: speak what is the same on two scans
                     local sig = tostring(iaddr) .. "|" .. tostring(idx) .. "|" .. text
-                    if M.fast and not (st and st.item == iaddr and st.idx == idx and st.text == text) and M.settle[laddr] ~= sig then
+                    if M.fast and not M.row_force and not (st and st.item == iaddr and st.idx == idx and st.text == text) and M.settle[laddr] ~= sig then
                         M.settle[laddr] = sig
                         if st then st.seen = scan_no end
                         goto next_list

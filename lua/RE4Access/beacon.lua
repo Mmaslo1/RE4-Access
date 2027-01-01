@@ -64,7 +64,18 @@ function B.next_enemy_level(d)
     B.enemy = step(B.enemy, d)
     pcall(fs.write, ESET, B.enemy)
     if B.enemy == "off" then say("Enemy sound off.")
-    else say("Enemy sound " .. B.enemy .. ". A low knock from the nearest enemy, up to 15 meters. Faster means closer, duller means behind you.") end
+    else say("Enemy sound " .. B.enemy .. ". A low growl from the nearest enemy, up to 15 meters. Faster means closer, duller means behind you.") end
+end
+-- 1/1/2027 stun sound (Discord): quick bright pings from an enemy Leon can kick now (stun.lua), until
+-- the chance is over. OFF by default. Only the attack sound goes before it.
+local SSET = "REAccess_stunsound_set.txt"
+B.stun = (fs.read(SSET) or ""):match("%a+") or "off"
+if not VOL[B.stun] then B.stun = "off" end
+function B.next_stun_level(d)
+    B.stun = step(B.stun, d)
+    pcall(fs.write, SSET, B.stun)
+    if B.stun == "off" then say("Stun sound off.")
+    else say("Stun sound " .. B.stun .. ". Quick bright pings from a stunned enemy, as long as you can kick it. A third ping: you face it. Faster means closer, duller means behind you.") end
 end
 local near = { at = 0 }
 local function nearest_enemy(G, pos, now)
@@ -87,7 +98,7 @@ end
 
 local at = 0
 re.on_frame(function()
-    if RE4Access.beacon ~= B or B.level == "off" and B.enemy == "off" and not foe then return end
+    if RE4Access.beacon ~= B or B.level == "off" and B.enemy == "off" and B.stun == "off" and not foe then return end
     local now = os.clock()
     if now - at < 0.1 then return end
     at = now
@@ -102,6 +113,15 @@ re.on_frame(function()
     end
     if not G or G.state_text ~= "In control" or G.is_dead or RE4Access.controls and RE4Access.controls.menu_open then return end
     local okp, paused = pcall(G.halted)   -- 12/27: also while the case is open
+    if B.stun ~= "off" and not (okp and paused) and RE4Access.stun and G.has_focus() then
+        local ok, q, d = pcall(RE4Access.stun.target)
+        local pos, f = G.player_pos(), G.facing()
+        if ok and q and pos and f then
+            local h = math.deg(math.atan(q.x - pos.x, q.z - pos.z))
+            fs.write(FILE, string.format("%.0f %.1f %.2f STUN\n", -((h - f + 540) % 360 - 180), d, VOL[B.stun]))
+            return
+        end
+    end
     if B.enemy ~= "off" and not (okp and paused) and G.has_focus() then
         local pos, f = G.player_pos(), G.facing()
         if pos and f then

@@ -1,5 +1,5 @@
 RE4 ACCESS MANUAL
-Version 0.39.5. A blind accessibility mod for Resident Evil 4, the 2023 remake, on Steam.
+Version 0.39.6. A blind accessibility mod for Resident Evil 4, the 2023 remake, on Steam.
 
 Move through this file with your screen reader's find command. The parts are:
 PART 1: INSTALLING AND UPDATING
@@ -145,6 +145,7 @@ Y (triangle)         item case
 LB (L1)              knife, parry
 View (Share)         map
 
+Pressing the mod's buttons also stops the speech at once.
 THE MOD'S BUTTONS: hold both bumpers, LB and RB, and then use:
 Right stick right    Next category
 Right stick left     Previous category
@@ -239,8 +240,15 @@ Fight sound, a low thud: an enemy is close or in your way. It is not an attack.
 Attack sound, very fast knocks for a moment: an enemy runs at you from that side. A duller sound
 means behind you. It is off until you turn it on: mod menu, Settings, "Attack sound" (number 10).
 Each time you choose it, it changes: off, quiet, medium, loud. Wear headphones.
-Enemy sound, a low knock: the side of the nearest enemy, up to 15 meters away. Faster means closer,
+Enemy sound, a low growl: the side of the nearest enemy, up to 15 meters away. Faster means closer,
 duller means behind you. It is off until you turn it on: mod menu, Settings, "Enemy sound" (number 11).
+Stun sound, quick bright pings: the side of an enemy you can kick now. Faster means closer, one more ping
+means you are facing it. Run to it and press F. It is off until you turn it on: mod menu, Settings, near the
+end, "Stun sound". Each time you choose it, it changes: off, quiet, medium, loud.
+Cue sounds, off until you turn them on: mod menu, Settings, near the end, "Cue sounds".
+  Two quick high clicks: the aim is on an enemy. One low click: the aim is on a thing, for example a lock.
+  Three rising notes: you can do a stealth kill now.
+  A low falling buzz: the way is shut now, for example locked, or it opens later in the story.
 Buzz: you were grabbed, are burning, or are caught in a bear trap.
 Two bell notes, high then low: you reached a spot where F is needed. Let go of W and listen.
 Click: you lost health. Off until you turn it on with F7.
@@ -254,7 +262,9 @@ PART 9: FIGHTING
 ----------------
 Hold L. The mod aims at the nearest enemy and says "Locked". Keep holding L and press K.
 On a controller, hold LT and press RT.
-Head or leg shots can stun an enemy. When the mod says it is ready, press F to kick.
+Head or leg shots can stun an enemy. The mod says "Stunned", how far away and on which side. Run to it,
+and when the mod says it is ready, press F to kick. You can turn these words off: mod menu, Settings,
+near the end, "Say where a stunned enemy is".
 Space gets you free when you are grabbed. It is also the knife.
 With no enemy near, L can aim at a crate you picked in the list.
 Aiming by hand: mod menu, Settings, "Aiming at enemies". Hold aim and move the view yourself with
@@ -298,7 +308,9 @@ PART 11: ITEMS, SHOP AND DOCUMENTS
   To close one, press Enter until the last page, then Escape.
 - Options: Q and E change the tab, W and S move, A and D change a value.
 - End of a chapter: Enter is next chapter, Tab is chapter results.
-- The first scene of the game and the cutscenes in Chapters 10 to 15 have audio description. It speaks by itself.
+- Cutscenes in Chapters 1, 2 and 10 to 16 have audio description. It speaks by itself.
+  It is in English and Brazilian Portuguese. It follows the language of the game. To choose one yourself: mod
+  menu, Settings, near the end, "Audio description language". Your screen reader needs a voice for that language.
 - Chapters 1 to 15 have step-by-step guidance with N. Chapter 16 has none yet.
 
 

@@ -249,7 +249,11 @@ end
 local ready_at, ready_was = -10, false
 local function watch_icon(now)
     local on = K.ready()
-    if on and (not ready_was or now - ready_at > 4) then ready_at = now say("Stealth kill, press K now!") end
+    if on and (not ready_was or now - ready_at > 4) then
+        ready_at = now
+        if RE4Access.stun then RE4Access.stun.cue("stealth") end
+        say("Stealth kill, press K now!")
+    end
     if on then K.on_at = now end
     ready_was = on
     return on

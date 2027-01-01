@@ -1,6 +1,8 @@
 // REAccessSpeech - REFramework plugin that speaks text through the player's screen reader.
 // 0.7.2 (2026-12-28): speech file read every 8 ms (was 25); older lines are skipped when a newer one cuts them off.
 // 0.7.1 (2026-12-27): enemy sound louder and higher (218 Hz at half volume was lost under the game).
+// 0.8.0 (2027-01-01): the enemy sound is a growl now (players mixed the two knocks up), "STUN" = quick
+//   bright pings from a stunned enemy, "#stop" = silence at once (mod button of the controller).
 // 0.7.0 (2026-12-26): enemy sound: "ENEMY" instead of "END" in the beacon file = a lower, rougher knock.
 // 0.6.0 (2026-12-22): direction sound (see "beacon" below), asked for on the forum.
 // 0.5.0 (2026-11-25): update check - asks GitHub for a newer RE4 Access, downloads it
@@ -168,6 +170,7 @@ static decltype(&prism_init) p_init = nullptr;
 static decltype(&prism_registry_create_best) p_create_best = nullptr;
 static decltype(&prism_backend_name) p_name = nullptr;
 static decltype(&prism_backend_speak) p_speak = nullptr;
+static decltype(&prism_backend_stop) p_stop = nullptr;   // optional
 static decltype(&prism_backend_free) p_free = nullptr;
 static decltype(&prism_error_string) p_errstr = nullptr;
 static decltype(&prism_version_string) p_version = nullptr;
@@ -183,6 +186,7 @@ static bool PrismLoad() {
     p_create_best = (decltype(p_create_best))GetProcAddress(m, "prism_registry_create_best");
     p_name = (decltype(p_name))GetProcAddress(m, "prism_backend_name");
     p_speak = (decltype(p_speak))GetProcAddress(m, "prism_backend_speak");
+    p_stop = (decltype(p_stop))GetProcAddress(m, "prism_backend_stop");
     p_free = (decltype(p_free))GetProcAddress(m, "prism_backend_free");
     p_errstr = (decltype(p_errstr))GetProcAddress(m, "prism_error_string");
     p_version = (decltype(p_version))GetProcAddress(m, "prism_version_string");
@@ -225,6 +229,11 @@ static void Speak(const std::string& utf8, bool interrupt) {
     PrismCreate();
     if (g_backend && p_speak(g_backend, utf8.c_str(), interrupt) == PRISM_OK) { Log(g_backendName + " (retry): " + utf8); return; }
     OldSpeak(utf8, interrupt);
+}
+
+static void StopSpeech() {
+    if (g_prism && g_backend && p_stop && p_stop(g_backend) == PRISM_OK) return;
+    if (g_nvdaCancel) g_nvdaCancel();
 }
 
 // ---------------- updater (0.5.0) ----------------
@@ -417,7 +426,7 @@ static DWORD WINAPI UpdateWorker(LPVOID) {
 // The knock comes from that side (louder and earlier in the near ear, duller from
 // behind), faster when closer, with a second higher knock while you face the target.
 // No new file for 0.6 s = silence, and the sound device is closed after 5 s.
-static bool ReadBeacon(const std::wstring& path, double& ang, double& dist, double& vol, bool& enemy) {
+static bool ReadBeacon(const std::wstring& path, double& ang, double& dist, double& vol, int& kind) {
     WIN32_FILE_ATTRIBUTE_DATA d;
     if (!GetFileAttributesExW(path.c_str(), GetFileExInfoStandard, &d)) return false;
     FILETIME n; GetSystemTimeAsFileTime(&n);
@@ -427,8 +436,8 @@ static bool ReadBeacon(const std::wstring& path, double& ang, double& dist, doub
     if (b.QuadPart > a.QuadPart + 6000000ULL) return false;
     std::ifstream f(path);
     std::string end;
-    bool ok = (f >> ang >> dist >> vol >> end) && (end == "END" || end == "ENEMY") && vol > 0.0;
-    enemy = ok && end == "ENEMY";
+    bool ok = (f >> ang >> dist >> vol >> end) && (end == "END" || end == "ENEMY" || end == "STUN") && vol > 0.0;
+    kind = !ok ? 0 : end == "ENEMY" ? 1 : end == "STUN" ? 2 : 0;
     return ok;
 }
 
@@ -443,14 +452,15 @@ static DWORD WINAPI BeaconWorker(LPVOID) {
     bool logged = false;
     double ang = 0, dist = 10, vol = 0, wait = 0;
     // one knock being played: position in samples, two ears
-    struct Knock { double t = -1, f = 0, l = 0, r = 0, dl = 0, dr = 0, dull = 0; } k[2];
+    struct Knock { double t = -1, f = 0, l = 0, r = 0, dl = 0, dr = 0, dull = 0; int kind = 0; } k[3];
     double lpL = 0, lpR = 0;
-    bool foe = false;
+    int kind = 0;   // 0 direction knock, 1 enemy growl, 2 stun pings
+    const double LEN[3] = { 0.09, 0.17, 0.05 }, STEP[3] = { 0.085, 0.20, 0.06 };   // one note, seconds between notes
     for (;;) {
         double a, d, v;
-        bool en = false;
-        bool on = ReadBeacon(path, a, d, v, en);
-        if (on) { foe = en; ang = a; dist = d; vol = v < 1.0 ? v : 1.0; lastOn = GetTickCount(); }
+        int kn = 0;
+        bool on = ReadBeacon(path, a, d, v, kn);
+        if (on) { if (kn != kind) wait = 0; kind = kn; ang = a; dist = d; vol = v < 1.0 ? v : 1.0; lastOn = GetTickCount(); }
         if (!dev) {
             if (!on) { Sleep(100); continue; }
             WAVEFORMATEX wf = {}; wf.wFormatTag = WAVE_FORMAT_PCM; wf.nChannels = 2; wf.nSamplesPerSec = RATE;
@@ -485,16 +495,19 @@ static DWORD WINAPI BeaconWorker(LPVOID) {
                     double p = (side + 1.0) * PI / 4.0;
                     double behind = std::cos(rad) < 0 ? -std::cos(rad) : 0.0;
                     bool facing = std::fabs(ang) < 10.0;
-                    for (int q = 0; q < (facing ? 2 : 1); q++) {
-                        k[q].t = q ? -0.085 * RATE : 0.0;
-                        k[q].f = (q ? 780.0 : 520.0 - 130.0 * behind) * (foe ? 0.65 : 1.0);
-                        double gain = foe ? 1.9 : 1.0;
+                    int notes = (kind == 2 ? 2 : 1) + (facing ? 1 : 0);
+                    for (int q = 0; q < 3; q++) if (q >= notes) k[q].f = 0;
+                    for (int q = 0; q < notes; q++) {
+                        k[q].t = -q * STEP[kind] * RATE;
+                        k[q].kind = kind;
+                        k[q].f = kind == 1 ? (q ? 150.0 : 105.0) : kind == 2 ? 1300.0 + 450.0 * q : q ? 780.0 : 520.0 - 130.0 * behind;
+                        double gain = kind == 1 ? 1.5 : 1.0;
                         k[q].l = std::cos(p) * vol * gain; k[q].r = std::sin(p) * vol * gain;
                         k[q].dl = side > 0 ? side * 0.0006 * RATE : 0; k[q].dr = side < 0 ? -side * 0.0006 * RATE : 0;
                         k[q].dull = behind;
                     }
-                    if (!facing) k[1].f = 0;
-                    double gap = 0.28 + (dist < 25.0 ? dist : 25.0) * 0.036;   // 0.3 s close, 1.2 s far
+                    double far_ = dist < 25.0 ? dist : 25.0;
+                    double gap = kind == 1 ? 0.45 + far_ * 0.045 : kind == 2 ? 0.26 + far_ * 0.02 : 0.28 + far_ * 0.036;   // direction: 0.3 s close, 1.2 s far
                     wait = gap * RATE;
                 }
                 wait -= 1;
@@ -502,15 +515,26 @@ static DWORD WINAPI BeaconWorker(LPVOID) {
                 for (auto& n : k) {
                     if (n.f <= 0) continue;
                     auto s = [&](double t) {
-                        if (t < 0 || t > 0.09 * RATE) return 0.0;
+                        double len = LEN[n.kind] * RATE;
+                        if (t < 0 || t > len) return 0.0;
                         double x = t / RATE;
+                        if (n.kind == 1) {   // a growl: rich low tone, rattling 27 times a second
+                            double w = 0;
+                            for (int h = 1; h <= 8; h++) w += std::sin(2 * PI * n.f * h * x) / std::sqrt((double)h);
+                            double e1 = t < 300 ? t / 300.0 : t > len - 900 ? (len - t) / 900.0 : 1.0;
+                            return e1 * 0.42 * w * (0.45 + 0.55 * std::sin(2 * PI * 27.0 * x));
+                        }
+                        if (n.kind == 2) {   // a ping: one clear high tone
+                            double e2 = (t < 60 ? t / 60.0 : 1.0) * (t > len - 300 ? (len - t) / 300.0 : 1.0) * std::exp(-x * 25.0);
+                            return e2 * 0.9 * std::sin(2 * PI * n.f * x);
+                        }
                         double env = (t < 60 ? t / 60.0 : 1.0) * std::exp(-x * 55.0);
                         return env * (std::sin(2 * PI * n.f * x) + 0.35 * std::sin(2 * PI * n.f * 2.4 * x) * std::exp(-x * 60.0));
                     };
                     l += s(n.t - n.dl) * n.l; r += s(n.t - n.dr) * n.r;
                     if (n.dull > dull) dull = n.dull;
                     n.t += 1;
-                    if (n.t > 0.12 * RATE) n.f = 0;
+                    if (n.t > (LEN[n.kind] + 0.03) * RATE) n.f = 0;
                 }
                 double c = 1.0 - 0.8 * dull;     // from behind: less treble
                 lpL += (l - lpL) * c; lpR += (r - lpR) * c;
@@ -625,6 +649,7 @@ static DWORD WINAPI Worker(LPVOID) {
             if (m.id <= lastId) continue;
             lastId = m.id;
             if (m.id < lastCut && m.text.rfind("#sound ", 0) != 0) { Log("skipped, newer speech: " + m.text); continue; }
+            if (m.text == "#stop") { StopSpeech(); Log("Speech stopped"); continue; }
             // "#sound <name>": play reframework\data\REAccess_<name>.wav (warning cues).
             if (m.text.rfind("#sound ", 0) == 0) {
                 std::wstring wav = g_gameDir + L"\\reframework\\data\\REAccess_" + Utf8ToWide(m.text.substr(7)) + L".wav";
@@ -650,7 +675,7 @@ static void Start() {
     // keep the previous run's log (10/12: an earlier fight's log was lost on restart)
     MoveFileExW(g_logFile.c_str(), (g_gameDir + L"\\REAccess_speech_log_prev.txt").c_str(), MOVEFILE_REPLACE_EXISTING);
     { std::ofstream f(g_logFile, std::ios::trunc); }
-    Log("REAccessSpeech 0.7.2 loaded");
+    Log("REAccessSpeech 0.8.0 loaded");
     g_dataDir = g_gameDir + L"\\reframework\\data";
     HANDLE h = CreateThread(nullptr, 0, Worker, nullptr, 0, nullptr);
     if (h) CloseHandle(h);

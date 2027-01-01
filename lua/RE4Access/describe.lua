@@ -21,18 +21,48 @@
 local A = {}
 local function log_ad(s) log.info("[RE4Access] AD " .. s) end
 
+-- LANGUAGES (1/1/2027, asked for on the forum): REAccess_audio_description_<Language>.txt has the same
+-- scenes and frames with translated text. A scene missing there is spoken in English. The setting is
+-- "same as the game", or one language: many play in English and still want Portuguese descriptions.
+A.LANGS = { "Portuguese", "Spanish", "French", "German", "Italian", "Polish", "Russian", "Turkish", "Arabic", "Thai" }
+local GAME_LANG = { PortugueseBr = "Portuguese", LatinAmericanSpanish = "Spanish" }   -- names in via.Language
+local LSET = "REAccess_audiodesc_language.txt"
+A.want = (fs.read(LSET) or ""):match("%a+") or "game"
+local function file_of(l) return "REAccess_audio_description_" .. l .. ".txt" end
+function A.available()   -- the settings that make sense here
+    local t = { "game", "English" }
+    for _, l in ipairs(A.LANGS) do if (fs.read(file_of(l)) or "") ~= "" then t[#t + 1] = l end end
+    return t
+end
+function A.language()
+    if A.want ~= "game" then return A.want end
+    local L = RE4Access.lang
+    local g = L and L.current or "English"
+    return GAME_LANG[g] or g
+end
+local function source()
+    local l = A.language()
+    return fs.read("REAccess_audio_description.txt") or "", l ~= "English" and fs.read(file_of(l)) or ""
+end
+function A.next_language(d)
+    local t, i = A.available(), 1
+    for k, v in ipairs(t) do if v == A.want then i = k end end
+    A.want = t[(i - 1 + (d or 1)) % #t + 1]
+    pcall(fs.write, LSET, A.want)
+    A.load()
+    RE4Access.speak("Audio description language: " .. A.language_name() .. ".", true)
+end
+function A.language_name() return A.want == "game" and "same as the game" or A.want end
+
 A.data = {}
-function A.load()
-    A.data = {}
-    local src = fs.read("REAccess_audio_description.txt") or ""
+local function read_into(src, lang)
     local cur, n = nil, 0
-    A.src = src
     for raw in src:gmatch("[^\r\n]+") do
         local line = raw:gsub("^%s+", ""):gsub("%s+$", "")
         if line ~= "" and line:sub(1, 1) ~= "#" then
             local key, title = line:match("^%[(%d+_%d+)%]%s*(.*)$")
             if key then
-                cur = { title = title, lines = {} }
+                cur = { title = title, lines = {}, lang = lang }
                 A.data[key] = cur
                 n = n + 1
             elseif cur then
@@ -42,7 +72,15 @@ function A.load()
         end
     end
     for _, sc in pairs(A.data) do table.sort(sc.lines, function(a, b) return a.frame < b.frame end) end
-    log_ad("loaded descriptions for " .. n .. " scenes")
+    return n
+end
+function A.load()
+    A.data = {}
+    local en, other = source()
+    A.src = en .. other
+    local n = read_into(en, "English")
+    local m = other ~= "" and read_into(other, A.language()) or 0
+    log_ad("loaded descriptions for " .. n .. " scenes" .. (m > 0 and ", " .. m .. " in " .. A.language() or ""))
 end
 pcall(A.load)
 
@@ -171,7 +209,7 @@ local function tick()
             local now = os.clock()
             S.waited_since = S.waited_since or now
             if n == 0 or now - S.waited_since > 4 then
-                RE4Access.speak(ln.text, false)
+                if d.lang ~= "English" then RE4Access.speak_ready(ln.text) else RE4Access.speak(ln.text, false) end
                 rec_line(string.format("DESCRIBED %s line %d at frame %.0f (wanted %.0f, subs %d)", S.key, S.next, s.frame, ln.frame, n))
                 S.next = S.next + 1
                 S.waited_since = nil
@@ -195,8 +233,8 @@ re.on_frame(function()
     end
     if not S and os.clock() > next_check then
         next_check = os.clock() + 5
-        local src = fs.read("REAccess_audio_description.txt") or ""
-        if src ~= A.src then pcall(A.load) end
+        local en, other = source()
+        if en .. other ~= A.src then pcall(A.load) end
     end
 end)
 
