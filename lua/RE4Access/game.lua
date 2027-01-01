@@ -2293,8 +2293,19 @@ end
 -- attic ladder 強力おろしハシゴ教会用 (foot 108.2,16.2,95.7, top 20.2); the attic
 -- leads to the window where Leon jumps and catches Ashley (LevelKey csa086,
 -- 111.3,22.2,105.1; nav from the ladder top verified, 9 points).
+-- 1/1/2027 live: after the jump out of the window the objective stays "Escape from the church" for 40 s, and N sent him
+-- back up to the attic ladder ("No walking route"). Same height as the upper floor, but no way in from there.
+function G.church_jumped(pos)
+    local foot = { x = 108.22, y = 16.21, z = 95.74 }
+    if pos.y < 14 or math.sqrt((pos.x - foot.x) ^ 2 + (pos.z - foot.z) ^ 2) < 2 then return false end
+    local ok, pts = pcall(RE4Access.route.nav_points, pos, foot)
+    if not ok then return false end
+    local l = pts and pts[#pts]
+    return not l or math.sqrt((l.x - foot.x) ^ 2 + (l.z - foot.z) ^ 2) > 2.5
+end
 function G.church_escape_step(pos)
     if pos.y < 19 then
+        if G.church_jumped(pos) then return nil end
         for _, c in ipairs(RE4Access.route.connectors({ x = 108.8, y = 16.2, z = 96.2 })) do
             if c.kind == "ladder" and math.abs(c.a.x - 108.22) < 1 and math.abs(c.a.z - 95.74) < 1 then
                 local d = math.sqrt((c.a.x - pos.x) ^ 2 + (c.a.z - pos.z) ^ 2)
@@ -3117,7 +3128,7 @@ local function update_reach(pos, now)
                 if t.dist < 1.8 and dy < 2 and not G.in_chase and not (G.story_is_done and G.story_is_done(t)) then
                     st.said = true
                     face_point(t.pos)
-                    say(t.name:gsub("^Path point, ", "") .. " here. " .. G.turned() .. ". Press F.", false)
+                    say(t.name:gsub("^Path point, ", "") .. " here. " .. G.turned() .. ". When I say F ready, press F.", false)   -- 1/1/2027: "Press F" while still too far
                     G.want_f(t)
                 end
             elseif t.item and t.locked then
@@ -9819,6 +9830,10 @@ end
 function G.in_control_boat() return G.in_boat and not (G.is_paused and G.is_paused()) end
 -- N while in the boat: say the steering line now (route.lua R.go)
 function G.boat_kick() boat.steer_at, boat.steer_key, boat.gname_said = 0, nil, nil end
+-- 1/1/2027: by hand he drove 5 minutes for 10 m: pressed against the shore with W, D only tapped for a second at a time.
+-- Now W works as on foot: while it is held the mod steers and backs out by itself. A or D = he steers.
+-- Settings, Turning: spoken = no help, only words.
+function G.boat_helps() return not G.spoken end
 function G.update_boat(now)
     local mc = main_camera_controller()
     local v = mc and mc:get_field("_BusyCameraController")
@@ -9845,22 +9860,30 @@ function G.update_boat(now)
             boat.lake = boat.lake or {}
             boat.lake.fire_at, boat.lake.idle_at = now + 3, now + 5   -- let the help be heard
         else
-            say("In the boat. W goes forward, S backs up, A and D steer. Press N for the way.", true)
+            say(G.boat_helps() and "In the boat. Press N for the way, then hold W: I steer. Or press Backslash and I drive."
+                or "In the boat. W goes forward, S backs up, A and D steer. Press N for the way.", true)
         end
     end
     if G.is_paused and G.is_paused() then return end
     -- Blocked: W held, the boat hardly moves for 3 s (10/19: nose against a cave wall)
     do
         local pos = G.player_pos()
-        if pos and RE4Access.is_down(0x57) then
+        if pos and RE4Access.is_down(0x57) and not boat.auto_on then
             local an = boat.anchor
             if not an or math.sqrt((pos.x - an.x) ^ 2 + (pos.z - an.z) ^ 2) > 1.5 then
                 boat.anchor = { x = pos.x, z = pos.z, at = now }
-            elseif now - an.at > 4 and not boat.block_said then
-                boat.block_said = true
+            elseif now - an.at > 4 and (not boat.block_said or now - boat.block_said > 10) then
+                boat.block_said = now
                 if not G.boat_planning then boat.plan_goal = nil end   -- plan again from here; a running search goes on
                 pcall(function() G.boat_block_ahead(pos, G.boat_state() or G.facing()) end)
-                say("Blocked. Let go of W, hold S for 2 seconds to back up, then hold W again. Or press Backslash and I drive.", true)
+                -- backing out with the other key swings the nose to the side he needs (the mod's own way out, live 11:17)
+                local k
+                if boat.cur_goal then
+                    local r = (heading_of(boat.cur_goal.x - pos.x, boat.cur_goal.z - pos.z) - (G.boat_state() or G.facing() or 0) + 540) % 360 - 180
+                    if math.abs(r) > 30 then k = r > 0 and { "D", "A" } or { "A", "D" } end
+                end
+                say(k and ("Blocked. Let go of W. Hold S and " .. k[1] .. " together for 3 seconds, then hold W and " .. k[2] .. ". Or press Backslash and I drive.")
+                    or "Blocked. Let go of W, hold S for 2 seconds to back up, then hold W again. Or press Backslash and I drive.", true)
             end
         else
             boat.anchor, boat.block_said = nil, false
@@ -9875,7 +9898,7 @@ function G.update_boat(now)
             local t = {}
             for _, q in ipairs(res.pts) do t[#t + 1] = string.format("(%.0f,%.0f)", q.x, q.z) end
             log.info("[RE4Access] boat route path: " .. table.concat(t, " "))
-            say(res.reached and ("Water route found, " .. (#res.pts - 1) .. " legs. Hold W and steer as I say.")
+            say(res.reached and ("Water route found, " .. (#res.pts - 1) .. " legs. Hold W" .. (G.boat_helps() and ", I steer." or " and steer as I say."))
                 or "Only part of the water route is known. Hold W and steer as I say, then I look further.", false)
             boat.steer_at = 0
         end
@@ -9898,7 +9921,8 @@ function G.update_boat(now)
         local pos = G.player_pos()
         local pier = boat.cur_goal and boat.pier
         local pkey = pier and string.format("%.0f,%.0f", pier.x, pier.z)
-        if RE4Access.is_down(0x53) and boat.auto_on then
+        local wkey = RE4Access.is_down(0x57)
+        if RE4Access.is_down(0x53) and boat.auto_on and not boat.assist then
             boat.auto_on, boat.drive_all, boat.auto_cancel = false, false, pkey
             say("Auto drive off. You steer.", true)
         end
@@ -9906,12 +9930,22 @@ function G.update_boat(now)
         if fon and dp and dp < 25 then
             if boat.auto_on then
                 boat.auto_on, boat.drive_all = false, false
-                boat.auto_hold = now
+                boat.auto_hold, boat.hold_w = now, wkey
                 say("Stopped at the landing. Press F to get off.", true)
             end
-            if boat.auto_hold and now - boat.auto_hold < 2 then G.boat_auto = { lx = 0, ly = 0 } end
-        elseif pier and pos and not boat.boss and boat.auto_cancel ~= pkey and (boat.drive_all or dp < 20) then
-            if not boat.auto_on then
+            boat.hold_w = boat.hold_w and wkey   -- W still held from the drive: do not run up the shore
+            if boat.auto_hold and (now - boat.auto_hold < 2 or boat.hold_w) then G.boat_auto = { lx = 0, ly = 0 } end
+        end
+        local full = boat.auto_cancel ~= pkey and (boat.drive_all or (dp or 99) < 20)
+        local help = not full and wkey and G.boat_helps() and boat.route and boat.wp and not G.boat_planning and G.boat_map and G.boat_map.ly
+            and not (RE4Access.is_down(0x41) or RE4Access.is_down(0x44) or RE4Access.is_down(0x53))
+        if boat.auto_on and boat.assist and not help then boat.auto_on, boat.assist = false, nil end
+        if not (fon and dp and dp < 25) and pier and pos and not boat.boss and (full or help) then
+            if help and not boat.auto_on then
+                boat.auto_on, boat.assist = true, true
+                boat.man = { mode = "fwd", since = now }
+                if now - (boat.help_said or -100) > 30 then boat.help_said = now say("I steer. Keep W held.", false) end
+            elseif not boat.auto_on then
                 if not G.boat_map or not G.boat_map.ly then
                     if now - (boat.nomap_said or -100) > 15 then
                         boat.nomap_said = now
@@ -9927,7 +9961,8 @@ function G.update_boat(now)
                 -- Route far longer than the straight line to a landing that is close:
                 -- drive straight at it and back out of what is in the way (10/20:
                 -- 60 m from the landing the route went 650 m round the lake).
-                local direct = dp < 20
+                -- 1/1/2027: on the fixed lake map the route ends at the landing: no straight line over a corner of the shore
+                local direct = dp < 20 and not (boat.on_lake and boat.route and boat.wp and boat.wp < #boat.route)
                 if not direct and dp < 150 and boat.route and boat.wp then
                     local len, prev = 0, pos
                     for k = boat.wp, #boat.route do
@@ -9961,7 +9996,13 @@ function G.update_boat(now)
                         local dw = math.sqrt((w.x - pos.x) ^ 2 + (w.z - pos.z) ^ 2)
                         local lx, lz = nx.x - w.x, nx.z - w.z
                         local beyond = (pos.x - w.x) * lx + (pos.z - w.z) * lz > 0
-                        if dw < 10 or (beyond and dw < 30) then boat.wp = boat.wp + 1 else break end
+                        -- 1/1/2027: in the lake's narrow channels the points are 3 m apart: skipping all within 10 m cut the corners
+                        local past
+                        if boat.mid_until and now < boat.mid_until then past = dw < 1.5
+                        elseif boat.on_lake then
+                            past = G.boat_passed(pos, w, nx) or dw < 12 and math.sqrt((nx.x - pos.x) ^ 2 + (nx.z - pos.z) ^ 2) < dw   -- slipped past it
+                        else past = dw < 10 or (beyond and dw < 30) end
+                        if past then boat.wp = boat.wp + 1 else break end
                     end
                     boat.cur_goal = boat.route[boat.wp]
                     -- The game loads walls and shores only near the boat: a far leg
@@ -10022,9 +10063,21 @@ function G.update_boat(now)
                         man.mode, man.since, man.slow_at, man.anchor = "rev", now, nil, nil
                         man.rev_lx = -sgn * (rel >= 0 and 1 or -1)   -- back out swinging the nose toward the way on
                         man.tries = (man.tries or 0) + 1
+                        if boat.assist and now - (boat.back_said or -100) > 8 then boat.back_said = now say("Backing out. Keep W held.", true) end
                         log.info(string.format("[RE4Access] auto drive: back up (%s), rel %.0f, front %.1f, try %d", stuck and "stuck" or "way behind", rel, front, man.tries))
                         -- stuck 3 times within 4 m: mark it and plan another way
                         if stuck then
+                            -- pinned on a corner of a channel: first back to the nearest point in the middle of it
+                            local rt = boat.route
+                            if boat.on_lake and not direct and rt and rt[boat.wp] and rt[boat.wp].lane then
+                                local bk, bd2
+                                for k = math.max(2, boat.wp - 4), boat.wp do
+                                    local q = rt[k]
+                                    local d2 = (q.x - pos.x) ^ 2 + (q.z - pos.z) ^ 2
+                                    if not bd2 or d2 < bd2 then bk, bd2 = k, d2 end
+                                end
+                                boat.wp, boat.mid_until = bk, now + 10
+                            end
                             local sp = man.stuck_pos
                             if sp and math.sqrt((sp.x - pos.x) ^ 2 + (sp.z - pos.z) ^ 2) < 4 then
                                 man.stuck_n = (man.stuck_n or 0) + 1
@@ -10107,7 +10160,7 @@ function G.update_boat(now)
             if a < 10 then
                 if not boat.straight_said then
                     boat.straight_said = true
-                    say("Straight. Let go.", true)
+                    say(RE4Access.is_down(0x41) and "Straight. Let go of A, keep W held." or "Straight. Let go of D, keep W held.", true)
                 end
                 boat.turn_at = now
             elseif now - (boat.turn_at or 0) > 0.7 then
@@ -10123,7 +10176,14 @@ function G.update_boat(now)
             local c = compass(h)
             if c ~= boat.compass_said then boat.compass_said = c say(c, true) end
         end
-        if not turning then boat.turn_last, boat.straight_said = nil, false end
+        if not turning then
+            -- he tapped D for a second at a time: a full turn needs it held for up to 10 seconds
+            if boat.turn_last and boat.turn_last > 25 and not boat.straight_said and not boat.auto_on and now - (boat.longer_said or -100) > 8 then
+                boat.longer_said = now
+                say("Hold it longer, together with W, until I say Straight.", false)
+            end
+            boat.turn_last, boat.straight_said = nil, false
+        end
     end
     -- Steering to the thing you picked in a list: direction and distance every 2.5 s
     local boss = false
@@ -10206,9 +10266,10 @@ function G.update_boat(now)
             local dx, dz = goal.x - pos.x, goal.z - pos.z
             local d = math.sqrt(dx * dx + dz * dz)
             local dir = relative(heading_of(dx, dz) - h)
-            local key = dir .. math.floor(d / 5)
+            local helps = G.boat_helps() and boat.route and not (RE4Access.is_down(0x41) or RE4Access.is_down(0x44))
+            local key = helps and "help" or dir .. math.floor(d / 5)
             -- say it when it changed, or every 10 s
-            if key ~= boat.steer_key or now - (boat.steer_said or 0) > (dir == "ahead" and 10 or 5) then
+            if key ~= boat.steer_key or now - (boat.steer_said or 0) > (helps and 15 or dir == "ahead" and 10 or 5) then
                 boat.steer_key, boat.steer_said = key, now
                 -- straight behind: keep turning the same way (10/19: "behind left, A",
                 -- "behind, D" flipped every 2.5 s and the boat never turned round)
@@ -10235,10 +10296,11 @@ function G.update_boat(now)
                     local rel = (heading_of(dx, dz) - h + 540) % 360 - 180
                     local a = math.abs(rel)
                     local line
-                    if a < 10 then line = string.format("Straight, %s, %d meters", compass(heading_of(dx, dz)), math.floor(d + 0.5))
+                    if helps then line = string.format("Hold W, I steer. %d meters", math.floor(d + 0.5))
+                    elseif a < 10 then line = string.format("Straight, %s, %d meters", compass(heading_of(dx, dz)), math.floor(d + 0.5))
                     else
                         local k = a > 165 and side or (rel > 0 and "A" or "D")
-                        line = string.format("Turn %s with %s, %d degrees, to face %s. %d meters", k == "A" and "left" or "right", k, math.floor(a / 5 + 0.5) * 5, compass(heading_of(dx, dz)), math.floor(d + 0.5))
+                        line = string.format("Turn %s: hold %s and W together, %d degrees, to face %s. %d meters", k == "A" and "left" or "right", k, math.floor(a / 5 + 0.5) * 5, compass(heading_of(dx, dz)), math.floor(d + 0.5))
                     end
                     if gname ~= boat.gname_said then boat.gname_said = gname line = gname .. ". " .. line end
                     if not boat.auto_on then say(line, false) end

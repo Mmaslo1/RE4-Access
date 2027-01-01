@@ -51,7 +51,7 @@ local function update_kidnap()
     -- paused or alt-tabbed: silent (10/22 user: "hearing Ashley over and over, especially when paused")
     local focus = true
     pcall(function() focus = sdk.call_native_func(sdk.get_native_singleton("via.Application"), sdk.find_type_definition("via.Application"), "get_HasFocus") end)
-    local paused = (G.is_paused and G.is_paused()) or not focus
+    local paused = (G.is_paused and G.is_paused()) or not focus or G.is_dead   -- 1/1/2027: "Her carrier" on the death screen
     if k and paused then return end
     if k and G.cam_busy == "chainsaw.PlayerCameraController" then
         local pos = G.player_pos()

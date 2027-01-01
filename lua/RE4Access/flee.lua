@@ -895,6 +895,16 @@ local function castle_step(pos)
 end
 
 -- N during the chase: always east (partial route); never back west.
+-- 1/1/2027 live: the game gives F only within 1 m of (280.05,10.9,-222.2), just outside the sill (x 280.8). The old spot
+-- was 1.7 m away: "Arrived", no F, and every N the same again. Now an F target: right up to the sill, facing out.
+function F.slaughter_window(pos)
+    local q = { x = 280.85, y = 9.9, z = -222.2 }
+    return { name = "the window, the way out", pos = q, key = "slaughter_window", face = { x = 280.05, y = 10.9, z = -222.2 },
+        latch = true, fname = "the window", spoken = "window",
+        dist = math.sqrt((q.x - pos.x) ^ 2 + (q.z - pos.z) ^ 2),
+        after = "When I say F ready, press F to jump out. If F does not come, hold W against the window.",
+        tip = "Hold W until I say stop." }
+end
 function F.step(pos)
     -- 11/1 after Mendez: way out = slaughterhouse window, story key Csa_030 just past it.
     -- His False Eye drops in the room (guide: sells for 12,000).
@@ -1061,10 +1071,7 @@ function F.step(pos)
             eye.tip = "It sells for a lot. Press F when I say. Then press N for the way out."
             return eye
         end
-        local q = { x = 281.7, y = 10.0, z = -222.5 }
-        return { name = "the window, the way out", pos = q, key = "slaughter_window",
-            dist = math.sqrt((q.x - pos.x) ^ 2 + (q.z - pos.z) ^ 2),
-            tip = "Hold W. When I say F ready, press F to jump out." }
+        return F.slaughter_window(pos)
     end
     -- 11/1 after the window: objective goes back to "Escape from the village", same
     -- words as before the chase, so N pointed back at the wire gate. East of x 270

@@ -2,6 +2,17 @@ RE4 ACCESS: WHAT IS NEW
 The newest version comes first.
 
 
+VERSION 0.39.8
+Chapter 6, the window after Mendez: N stopped too far from the window, so F never came and you could be stuck there. N now leads you right up to it.
+Chapter 4, steering the boat by hand: press N, then hold W, and the mod steers, just like on foot. It backs out by itself when the boat is stuck. Let go of W and the boat stops. Hold A or D to steer yourself. Backslash still drives the whole way for you.
+Chapter 4, the boat in narrow water: the mod stays in the middle of the channels and no longer cuts corners.
+Steering with spoken turning: if Turning is set to spoken, the mod does not steer. It tells you which keys to hold together, and how to get free when you are blocked.
+Chapter 5: after the jump out of the attic window, N no longer sends you back up to the attic.
+Chapter 14: if you restart the game after the crane has broken the wall, N no longer sends you back to the crane.
+Story events: the mod now says "When I say F ready, press F", because F only works once you are close enough.
+Ashley: no more calls about who is carrying her after you died.
+
+
 VERSION 0.39.7
 Chapter 4, the boat: N and Backslash now use a fixed map of the whole lake. Before, the mod could search for a way without finding one.
 Chapter 4, the two heads: N leads you to the right landing for each head, through the cave, and back to the boat. With both heads in the boat, it goes on to the church door.

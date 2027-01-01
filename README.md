@@ -4,7 +4,7 @@ A blind accessibility mod for **Resident Evil 4 (2023 remake)**, Steam PC versio
 Made by a totally blind player, built with Claude Code.
 
 ## How to install (the easy way)
-1. Download the installer: [RE4Access_Setup_0.39.7.exe](https://github.com/Mmaslo1/RE4-Access/releases/latest/download/RE4Access_Setup_0.39.7.exe).
+1. Download the installer: [RE4Access_Setup_0.39.8.exe](https://github.com/Mmaslo1/RE4-Access/releases/latest/download/RE4Access_Setup_0.39.8.exe).
    If your browser asks whether to keep the file, choose Keep.
 2. Close the game if it is running. Press Enter on the downloaded file.
 3. If Windows says "Windows protected your PC": press Tab to "More info", Enter, then Tab to "Run anyway", Enter.
@@ -20,11 +20,21 @@ If there is one it says so; press **Shift+F1** to download it. It installs by it
 
 To remove the mod: Windows Settings, Apps, Installed apps, "RE4 Access", Uninstall.
 
-Prefer copying files by hand? Download [RE4Access_Share_0.39.7.zip](https://github.com/Mmaslo1/RE4-Access/releases/latest/download/RE4Access_Share_0.39.7.zip)
+Prefer copying files by hand? Download [RE4Access_Share_0.39.8.zip](https://github.com/Mmaslo1/RE4-Access/releases/latest/download/RE4Access_Share_0.39.8.zip)
 and follow the file "01 START HERE - HOW TO INSTALL.txt" inside it.
 All downloads: the [Releases page](https://github.com/Mmaslo1/RE4-Access/releases).
 
 **Read the [manual](MANUAL.txt)** for all keys and controller buttons.
+
+## New in 0.39.8
+- **Chapter 6, the window after Mendez**: N stopped too far from the window, so F never came and you could be stuck there. N now leads you right up to it.
+- **Chapter 4, steering the boat by hand**: press N, then hold W, and the mod steers, just like on foot. It backs out by itself when the boat is stuck. Let go of W and the boat stops. Hold A or D to steer yourself. Backslash still drives the whole way for you.
+- **Chapter 4, the boat in narrow water**: the mod stays in the middle of the channels and no longer cuts corners.
+- **Steering with spoken turning**: if Turning is set to spoken, the mod does not steer. It tells you which keys to hold together, and how to get free when you are blocked.
+- **Chapter 5**: after the jump out of the attic window, N no longer sends you back up to the attic.
+- **Chapter 14**: if you restart the game after the crane has broken the wall, N no longer sends you back to the crane.
+- **Story events**: the mod now says "When I say F ready, press F", because F only works once you are close enough.
+- **Ashley**: no more calls about who is carrying her after you died.
 
 ## New in 0.39.7
 - **Chapter 4, the boat**: N and Backslash now use a fixed map of the whole lake. Before, the mod could search for a way without finding one.

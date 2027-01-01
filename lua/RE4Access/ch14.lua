@@ -413,6 +413,28 @@ function C.pow_run(now, pos)
     end
 end
 
+-- 1/1/2027: what the crane itself reports after a game restart is not known: N could have sent him back to it with the wall
+-- already broken. So it is written down, and forgotten where the crane still lies ahead (platform, or the fight runs).
+local WALL_FILE = "REAccess_ch14wall.txt"
+function C.wall_mark(v)
+    if v == nil then
+        if C.wall_kept == nil then
+            local ok, t = pcall(fs.read, WALL_FILE)
+            C.wall_kept = ok and t == "1" or false
+        end
+        return C.wall_kept
+    end
+    if C.wall_mark() ~= v then C.wall_kept = v pcall(fs.write, WALL_FILE, v and "1" or "0") end
+end
+-- is the wall behind the crane open?
+function C.wall_state(cr, obj)
+    if obj:find("protect ashley", 1, true) then C.wall_mark(false) C.wall_open = nil return false end
+    if cr and cr.hit then C.wall_open = true C.wall_mark(true)
+    elseif C.wall_mark() then C.wall_open = true
+    elseif cr then C.wall_open = nil end
+    return C.wall_open == true
+end
+
 function C.crane_yard(pos, obj)
     local a = ashley()
     if a and a.taken then return nil end
@@ -429,9 +451,7 @@ function C.crane_yard(pos, obj)
         return info("protect Ashley in the crane", pos,
             "She swings the iron ball at the wall, about 4 minutes. Stay near the crane and shoot who comes. When I say enemy on the crane, shoot that one first: only then does the crane get damaged.", "ch14_siege")
     end
-    if cr and not cr.hit then C.wall_open = nil end
-    if cr and cr.hit or C.wall_open then
-        C.wall_open = true
+    if C.wall_state(cr, obj) then
         if a and (d2(a.pos, pos) > 7 or a.pos.y > pos.y + 0.5 and a.pos.z > -120) then
             return walk("the crane, to fetch Ashley", V(a.pos.x, pos.y, a.pos.z), pos, "She climbs out when you are close.", "ch14_fetch")
         end
@@ -633,8 +653,9 @@ function C.step(pos)
         return C.top(pos, obj)
     end
     -- the cargo yard with the crane (y 16.4), not the stairs up from the depot
-    if inb(pos, 21.9, 59.2, -140, -101, 14.9, 19.5) and not (pos.x < 32 and pos.z > -109 and not C.wall_open) then return C.crane_yard(pos, obj) end
+    if inb(pos, 21.9, 59.2, -140, -101, 14.9, 19.5) and not (pos.x < 32 and pos.z > -109 and not (C.wall_open or C.wall_mark())) then return C.crane_yard(pos, obj) end
     if inb(pos, 13.0, 24, -126, -114.5, 20, 24) then
+        C.wall_mark(false) C.wall_open = nil
         once("shop2", SHOP)
         return spot("the open edge", V(21.5, 21.4, -119.7), V(25.0, 21.0, -119.4),
             "Hold W. When I say Drop Down, press F. Then press N.", "ch14_drop2", pos, { vault = true, spoken = "edge" })
@@ -862,7 +883,7 @@ function C.watch(now)
                 if pc <= m and (w.crane or 100) > m then say("Crane health " .. pc .. " percent.", false) break end
             end
             w.crane = pc
-            if cr.hit and w.hit == false then C.wall_open = true say("The wall is broken. When the soldiers are dead, press N.", false) end
+            if cr.hit and w.hit == false then C.wall_open = true C.wall_mark(true) say("The wall is broken. When the soldiers are dead, press N.", false) end
             w.hit = cr.hit
         end
     else w.crane, w.hit = nil, nil end
