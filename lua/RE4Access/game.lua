@@ -1965,6 +1965,14 @@ G.LAND_WAYS = {
           -- uphill path -> El Gigante autosave -> Quarry)
           { name = "the ladder up from the Merchant's dock", x = 218.1, y = -6.0, z = 110.0,
             tip = "Hold F to climb it. At the top press N again: the way goes past the Merchant, through a door and uphill." },
+          -- 1/1/2027: walked and noted on 10/21, but never built in: N jumped from the ladder to the Quarry, which is not
+          -- loaded from there ("No walking route"). Every leg checked on the walking map from the ladder top (67 m).
+          { name = "the door past the Merchant", x = 202.0, y = 1.1, z = 108.3,
+            tip = "The Merchant and a typewriter are in this room: heal, buy and save first. A giant waits further on." },
+          { name = "the bonfire outside", x = 195.0, y = 4.0, z = 100.0, tip = "Uphill from the door." },
+          { name = "the path uphill", x = 182.0, y = 4.0, z = 105.0, tip = "Keep going uphill." },
+          { name = "the last bend before the Quarry", x = 184.0, y = 5.5, z = 116.0,
+            tip = "Past the Merchant, through the door and uphill. The Merchant and a typewriter are in the room at the top of the ladder: heal, buy and save there first. A giant waits in the Quarry after this bend." },
           { name = "Way to the Quarry", x = 184.5, y = 8.0, z = 131.0,
             tip = "Up from the Merchant's dock to the Quarry. El Gigante, a giant, ambushes you there: the gates close. Keep moving, shoot its face, and when the parasite comes out of its back press F to climb on and cut it." },
           { name = "the Quarry", x = 182.4, y = 8.2, z = 139.2,
@@ -2081,6 +2089,7 @@ function G.forget_later_ways(pos)
         fs.write(G.VIEWS_FILE, "")
         log.info("[RE4Access] binocular marks of an earlier game forgotten")
     end
+    if ch < 23300 and G.ch9_serpent_mark then G.ch9_serpent_mark(false) end   -- before Chapter 9
     if not G.land_way_passed then G.load_land_ways() end
     local cut = false
     for _, w in ipairs(G.LAND_WAYS) do
@@ -2095,6 +2104,7 @@ end
 function G.land_way(ot)
     if not ot then return nil end
     ot = ot:lower()
+    if ot:find("key to the church", 1, true) and G.has_item(119257600) then ot = "head for the church" end   -- 1/1/2027: the objective changes late
     local ch = G.chapter and G.chapter()
     for _, w in ipairs(G.LAND_WAYS) do
         if ot:find(w.objective, 1, true) and not (w.min_chapter and ch and ch < w.min_chapter) then return w end
@@ -2208,6 +2218,26 @@ end
 -- stand (GmPuzzleStainedGlass); the Blue Dial goes in, the puzzle opens the
 -- bars (GmStainedGlassShutter) to the ladder up to Ashley. The lever counted as
 -- "behind bars, later" (chapter 3 rule), so N had nothing to offer.
+-- 1/1/2027: lever pulled, and N stood him at the stand with "use the Blue Dial" while the dial still lay in its chest
+-- 8 m away. "in" = in the stand, "have" = carried, else where it lies.
+G.BLUE_DIAL = { id = 119284800, x = 105.36, y = 12.29, z = 106.58 }
+function G.blue_dial(pos, stand)
+    local fit = false
+    if stand then pcall(function() fit = stand.go:call("getComponent(System.Type)", sdk.typeof("chainsaw.GmPuzzleStainedGlass")):call("IsHandleFitComp", 3) == true end) end
+    if fit then return "in" end
+    if G.has_item(G.BLUE_DIAL.id) then return "have" end
+    local tip = "The stained glass puzzle needs it. It is in a low chest in this room. At the chest hold F for 1 second to open the lid, then press F to take it. Then press N."
+    for _, it in ipairs(G.items(pos, 60)) do
+        if tostring(it.name):find("Blue Dial", 1, true) then
+            local c = {} for k, v in pairs(it) do c[k] = v end
+            c.name, c.tip, c.item = "the Blue Dial", tip, true
+            return c
+        end
+    end
+    local q = { x = 104.75, y = 11.2, z = 106.17 }
+    return { name = "the Blue Dial", pos = q, face = { x = G.BLUE_DIAL.x, y = G.BLUE_DIAL.y, z = G.BLUE_DIAL.z }, key = "blue_dial", tip = tip,
+        dist = math.sqrt((q.x - pos.x) ^ 2 + (q.z - pos.z) ^ 2) }
+end
 function G.church_inside_step(pos)
     local lever, stand
     pcall(function()
@@ -2232,6 +2262,8 @@ function G.church_inside_step(pos)
         return lever
     end
     if stand and not stand.done then
+        local dial = G.blue_dial(pos, stand)
+        if type(dial) == "table" then return dial end
         stand.name = "Stained glass stand"
         stand.tip = "Press F at it. If it has an empty slot, pick the Blue Dial and choose Use. Then turn the dials so the coloured glass lines up over the symbol on the floor: green over the centre, red over the body, blue over the rest. That opens the bars to Ashley."
         return stand
@@ -3549,6 +3581,7 @@ local function update_combat(now)
             RE4Access.sound("hit")
         end
         log.info(string.format("[RE4Access] atkrec PLAYER HIT -%d percent", lost))
+        if RE4Access.parry then pcall(RE4Access.parry.on_hit, lost) end
         -- 10/27 diagnostic: what each hit was (Checkpoint road: many -4% ticks, no
         -- attacker within 3 m, deaths in seconds).
         pcall(function()
@@ -5968,9 +6001,23 @@ local function hex_detour(pos)
 end
 
 G.hex_detour = hex_detour
+-- 1/1/2027: N pressed halfway up a ladder: "No walking route". Between its two ends nothing is walkable.
+function G.on_ladder(pos)
+    for _, c in ipairs(RE4Access.route.connectors(pos)) do
+        if c.kind == "ladder" then
+            local lo, hi = math.min(c.a.y, c.b.y), math.max(c.a.y, c.b.y)
+            local da = math.sqrt((c.a.x - pos.x) ^ 2 + (c.a.z - pos.z) ^ 2)
+            local db = math.sqrt((c.b.x - pos.x) ^ 2 + (c.b.z - pos.z) ^ 2)
+            if pos.y > lo + 0.4 and pos.y < hi - 0.4 and math.min(da, db) < 0.9 then return true end
+        end
+    end
+    return false
+end
 local function next_step()
     if G.doc_reading() and G.frozen() ~= 0 then say("The document is still open. Press Enter until the last page. Then press Escape to close it.", true) return end   -- 12/31: N was silent here, and Escape does nothing before the last page
     if RE4Access.ball_done_at and os.clock() - RE4Access.ball_done_at < 15 and (RE4Access.in_puzzle or G.frozen() ~= 0) then say("The ball is done. Wait until I say you have control, then press N.", true) return end
+    if RE4Access.stained and RE4Access.stained.state.active then RE4Access.stained.status() return end
+    if RE4Access.in_puzzle == "symbols" then say("You are at the symbol puzzle. Press Backslash. I push the right symbols for you.", true) return end
     if RE4Access.in_puzzle then say("You are turning the crystal ball. Press Backslash, and I turn it to the right spot for you.", true) return end
     if RE4Access.dial_at and os.clock() - RE4Access.dial_at < 0.5 and RE4Access.dial and RE4Access.dial.status then
         local okd, w = pcall(RE4Access.dial.status)   -- 12/31: N in the lock repeated the whole tip and started a route, ten times
@@ -5978,6 +6025,10 @@ local function next_step()
     end
     local pos = G.player_pos()
     if not pos then return end
+    do
+        local okl, onl = pcall(G.on_ladder, pos)
+        if okl and onl then say("You are still on the ladder. Climb to the end of it first. When you are off it, press N again.", true) return end
+    end
     -- Timed shutter open: N (and question mark) lead to the shutter, nothing
     -- else (10/13: N replaced the shutter run with a route to a bolted door).
     if G.timed_target then
@@ -6002,6 +6053,25 @@ local function next_step()
         end
     end
     if G.in_boat and G.lake_fight() then say(G.LAKE_HELP, true) return end   -- 12/31
+    do
+        local okt, ot = pcall(objective_text)
+        local oks, sc = pcall(G.south_cave_step, pos, okt and ot)
+        if not oks then log.info("[RE4Access] south cave error: " .. tostring(sc)) end
+        if oks and sc then
+            log.info("[RE4Access] south cave step: " .. tostring(sc.key))
+            follow.on = false
+            selected = sc
+            say("Next: " .. sc.name:gsub("^Boat$", "the boat") .. ", " .. describe_position(sc.pos, pos, G.facing()) .. ". " .. (sc.tip or ""), true)
+            if RE4Access.route then
+                RE4Access.speak_hold = true
+                local okf, went = false, false
+                if sc.fixed_path then okf, went = pcall(RE4Access.route.go_points, sc.fixed_path, sc.name, sc.face, sc.after) end
+                if not (okf and went) then RE4Access.route.go(sc) end
+                RE4Access.speak_hold = nil
+            end
+            return
+        end
+    end
     local best, best_n
     do
         local okt, ot = pcall(objective_text)
@@ -6050,9 +6120,14 @@ local function next_step()
                 for _, t in ipairs(scan_things(pos, 40)) do
                     if t.name == "Hepta Puzzle" and not G.gimmick_done(t.go) then
                         follow.on = false
+                        -- 1/1/2027: it ended with "Arrived at Hepta Puzzle. Press N for the next step", N again and again
+                        local oks, stand = pcall(RE4Access.route.reach_spot, pos, t.pos, nil, 1.6)
+                        t = { name = "the symbol puzzle", pos = t.pos, go = t.go, key = t.key, dist = t.dist, fname = "symbol puzzle", spoken = "symbol puzzle",
+                            after = "Press F to use it. Then press Backslash. I push the right symbols for you." }
+                        if oks and stand then t.latch, t.face, t.pos = true, { x = t.pos.x, y = t.pos.y + 1.2, z = t.pos.z }, { x = stand.x, y = stand.y, z = stand.z } end
                         selected = t
-                        say("Next: the symbol button puzzle, " .. describe_position(t.pos, pos, G.facing())
-                            .. ". It opens the shutter to the " .. m.h.name .. ". Like in the south cave: press F at it, then I tell you the symbols to press.", true)
+                        say("Next: the symbol puzzle, " .. describe_position(t.pos, pos, G.facing())
+                            .. ". It opens the shutter to the " .. m.h.name .. ". Press F at it, then press Backslash. I push the right symbols for you.", true)
                         if RE4Access.route then RE4Access.speak_hold = true RE4Access.route.go(t) RE4Access.speak_hold = nil end
                         return
                     end
@@ -7624,7 +7699,7 @@ local function update_fight_cue(now)
     end
     if fight and (not fight_cue.was or now - fight_cue.last > 6) then
         fight_cue.last = now
-        if RE4Access.sound and G.fight_sound then RE4Access.sound("fight") end
+        if RE4Access.sound and G.fight_sound and not (RE4Access.parry and RE4Access.parry.just_rang()) then RE4Access.sound("fight") end
     end
     fight_cue.was = fight
 end
@@ -9450,6 +9525,10 @@ local function open_step(ax, az, bx, bz, wy, lax)
     return true
 end
 G.boat_open_step = open_step
+-- fixed lake route: the next point only when the way to it is water (no cut corners in the channels)
+function G.boat_passed(pos, w, nx)
+    return RE4Access.lake.passed(pos, w, nx)
+end
 -- Cells where the boat got stuck (W held, no headway): the planner avoids them.
 G.boat_blocked = G.boat_blocked or {}
 function G.boat_block_ahead(pos, h)
@@ -9483,6 +9562,14 @@ function G.boat_line_blocked(a, b)
 end
 function G.boat_plan_start(from, goal)
     local co = coroutine.create(function()
+        -- 1/1/2027: the lake is a fixed water map (lake.lua), ready at once. The search below is only for other water.
+        if RE4Access.lake then
+            local stuck = G.boat_blocked_live()
+            local okl, res = pcall(RE4Access.lake.plan, from, goal, nil, function(x, z)
+                return stuck[math.floor(x / CELL + 0.5) * 100000 + math.floor(z / CELL + 0.5)] end)
+            if okl and res then return res end
+            log.info("[RE4Access] boat: no route on the lake map, searching: " .. tostring(res))
+        end
         local wy = from.y              -- water surface (boat height)
         local sx, sz = math.floor(from.x / CELL + 0.5), math.floor(from.z / CELL + 0.5)
         local gx, gz = goal.x / CELL, goal.z / CELL
@@ -9758,7 +9845,7 @@ function G.update_boat(now)
             boat.lake = boat.lake or {}
             boat.lake.fire_at, boat.lake.idle_at = now + 3, now + 5   -- let the help be heard
         else
-            say("In the boat. W goes forward, S backs up, A and D steer. Pick a place in a list and I tell you where to steer.", true)
+            say("In the boat. W goes forward, S backs up, A and D steer. Press N for the way.", true)
         end
     end
     if G.is_paused and G.is_paused() then return end
@@ -9771,7 +9858,7 @@ function G.update_boat(now)
                 boat.anchor = { x = pos.x, z = pos.z, at = now }
             elseif now - an.at > 4 and not boat.block_said then
                 boat.block_said = true
-                boat.plan_goal = nil   -- plan again from here
+                if not G.boat_planning then boat.plan_goal = nil end   -- plan again from here; a running search goes on
                 pcall(function() G.boat_block_ahead(pos, G.boat_state() or G.facing()) end)
                 say("Blocked. Let go of W, hold S for 2 seconds to back up, then hold W again. Or press Backslash and I drive.", true)
             end
@@ -9783,7 +9870,7 @@ function G.update_boat(now)
     if G.boat_planning then
         local res = G.boat_plan_step()
         if res then
-            boat.route, boat.wp = res.pts, 2
+            boat.route, boat.wp, boat.on_lake = res.pts, 2, res.lake
             log.info(string.format("[RE4Access] boat route: %d turning points, reached %s, %.0f m short", #res.pts, tostring(res.reached), res.left or -1))
             local t = {}
             for _, q in ipairs(res.pts) do t[#t + 1] = string.format("(%.0f,%.0f)", q.x, q.z) end
@@ -9882,7 +9969,7 @@ function G.update_boat(now)
                     -- the boat gets close (10/20: an invisible wall at x 198 in front
                     -- of the cliff landing, stuck 30+ times). Re-check the leg ahead
                     -- every second; blocked -> plan again from here.
-                    if now - (boat.leg_check or 0) > 1 and not G.boat_planning then
+                    if now - (boat.leg_check or 0) > 1 and not G.boat_planning and not boat.on_lake then
                         boat.leg_check = now
                         local w = boat.cur_goal
                         local dw = w and math.sqrt((w.x - pos.x) ^ 2 + (w.z - pos.z) ^ 2) or 0
@@ -9965,7 +10052,7 @@ function G.update_boat(now)
                             local bend = math.abs((h2 - h1 + 540) % 360 - 180)
                             if dw < 20 and bend > 45 then ly = math.min(ly, 0.6) end
                         end
-                        if tg == pier then ly = dp > 8 and 1 or (dp > 3 and 0.6 or 0.4) end
+                        if dp < 22 then ly = math.min(ly, dp > 3 and 0.6 or 0.4) end   -- 1/1/2027: slowed 8 m before it, ran 5 m past and up the shore
                         G.boat_auto = { lx = sgn * turn, ly = ly }
                     end
                 end
@@ -10042,9 +10129,11 @@ function G.update_boat(now)
     local boss = false
     pcall(function() boss = G.lake_fight() end)
     boat.boss = boss
-    if boss or not (selected and selected.pos and selected.name ~= "Boat") then boat.cur_goal = nil end
+    -- 1/1/2027: N on land leads to "the boat"; in it that is not a goal ("landing for the boat here, get off")
+    local is_boat = selected and (selected.name == "Boat" or selected.name == "the boat" or selected.key == "boat")
+    if boss or not (selected and selected.pos and not is_boat) then boat.cur_goal = nil end
     -- (not when the picked thing is the boat itself: 10/19 "landing for Boat here, get off")
-    if not l and not boss and selected and selected.pos and selected.name ~= "Boat" and now - (boat.steer_at or 0) > 2.5 then
+    if not l and not boss and selected and selected.pos and not is_boat and now - (boat.steer_at or 0) > 2.5 then
         local pos = G.player_pos()
         local h = G.facing()
         -- Steer to the boat landing (pier) nearest the picked thing, not the thing
@@ -10068,6 +10157,7 @@ function G.update_boat(now)
                             if not bd or d < bd then best, bd = { x = cp.x, y = cp.y, z = cp.z, r = g:get_field("InputKeyRadius") }, d end
                         end
                     end
+                    if G.south_pier(selected.pos) then best = G.south_pier(selected.pos) end
                     -- a known landing for the objective (G.LAND_WAYS), not the nearest one
                     local lw = (selected.key == "objective" or selected.name == "Objective") and G.land_way(objective_text())
                     if lw then
@@ -10085,7 +10175,7 @@ function G.update_boat(now)
             boat.plan_goal = { x = goal.x, z = goal.z }
             boat.route, boat.wp = nil, nil
             G.boat_plan_start(pos, goal)
-            say("Finding a water route to " .. gname .. ".", false)
+            say("Finding a water route to " .. gname .. "." .. (RE4Access.lake and RE4Access.lake.clearance(pos.x, pos.z) and "" or " Wait, don't hold W yet."), false)
             return
         end
         if G.boat_planning then return end
@@ -10093,8 +10183,9 @@ function G.update_boat(now)
         if boat.route and boat.wp and boat.route[boat.wp] and pos then
             local w = boat.route[boat.wp]
             local function passed(w)
-                if math.sqrt((w.x - pos.x) ^ 2 + (w.z - pos.z) ^ 2) < 7 then return true end
                 local nx = boat.route[boat.wp + 1]
+                if boat.on_lake and nx then return G.boat_passed(pos, w, nx) end
+                if math.sqrt((w.x - pos.x) ^ 2 + (w.z - pos.z) ^ 2) < 7 then return true end
                 return nx and math.sqrt((w.x - pos.x) ^ 2 + (w.z - pos.z) ^ 2) < 15 and G.boat_open_step(pos.x, pos.z, nx.x, nx.z, pos.y, true)
             end
             while w and boat.wp < #boat.route and passed(w) do
@@ -10300,7 +10391,86 @@ function G.hepta_step(dir)
     G.hepta_want = todo[hp.jump]
     log.info("[RE4Access] hepta: jump to symbol " .. (G.hepta_want + 1))
 end
+-- 1/1/2027 (he was stuck here again): "Symbol 1" cut the explanation off after 0 seconds, wrong symbols were
+-- called "Pushed. 1 of 3" and "press Escape" came while he was at it. Now the explanation comes first and
+-- whole, wrong is called wrong, and Backslash pushes the right symbols (GlHeptaButton.requesetPush).
+local HOW = "Press Backslash. I push the right symbols for you."
+local function answers(h)
+    local list, set = {}, {}
+    pcall(function()
+        local l = h:get_field("_Data"):get_field("_Answers")
+        for i = 0, l:call("get_Count") - 1 do local a = l:call("get_Item", i) list[#list + 1] = a set[a] = true end
+    end)
+    table.sort(list)
+    return list, set
+end
+local function button(h, i) return h:get_field("_Buttons"):call("get_Item", i) end
+local function wrong_ones(h, set)
+    local w = {}
+    for i = 0, 7 do
+        local ok, on = pcall(function() return button(h, i):call("get_IsPushed") end)
+        if ok and on and not set[i] then w[#w + 1] = tostring(i + 1) end
+    end
+    return w
+end
+local function solved(h)
+    local ok, v = pcall(function() return h:call("get_Routine") end)
+    return ok and v ~= 0
+end
+local function auto_tick(h, now)
+    local A = hp.auto
+    if not A or now < A.wait then return end
+    local okp, busy = pcall(function() return h:call("checkButtonsIsPlaying") end)
+    if okp and busy and now - A.t0 < 12 then return end
+    local list, set = answers(h)
+    local nx
+    for _, a in ipairs(list) do
+        local ok, on = pcall(function() return button(h, a):call("get_IsPushed") end)
+        if ok and not on then nx = a break end
+    end
+    local fail = #list == 0 or now - A.t0 > 15
+    if not fail and #wrong_ones(h, set) > 0 then
+        A.resets = A.resets + 1
+        log.info("[RE4Access] hepta auto: wrong symbols in, reset " .. A.resets)
+        if A.resets > 3 then fail = true else pcall(function() h:call("resetButtons") end) A.wait = now + 0.5 return end
+    end
+    if not fail and nx then
+        A.pushes = A.pushes + 1
+        local ok, err = pcall(function() button(h, nx):call("requesetPush") end)
+        log.info("[RE4Access] hepta auto: push symbol " .. (nx + 1) .. " " .. (ok and "ok" or tostring(err)))
+        A.wait = now + 0.7
+        if A.pushes > 9 then fail = true else return end
+    end
+    if not fail then
+        -- all in: the game checks by itself; if it only does after a push by hand, tell it
+        A.all = A.all or now
+        if now - A.all > 1.2 and not A.told then
+            A.told = true
+            local ok, right = pcall(function() return h:call("checkCorrect") end)
+            log.info("[RE4Access] hepta auto: all in, game's check " .. tostring(ok) .. " " .. tostring(right))
+            if ok and right == true and not solved(h) then
+                local ok2, err2 = pcall(function() h:call("set_Routine", 1) end)
+                log.info("[RE4Access] hepta auto: clear " .. tostring(ok2) .. " " .. tostring(err2 or ""))
+            end
+        end
+        if now - A.all > 5 then fail = true end
+    end
+    if fail then
+        hp.auto = nil
+        log.info("[RE4Access] hepta auto: gave up")
+        say("That did not work. Do it by hand: press Right bracket, then Enter. Three times.", true)
+    end
+end
 function G.update_hepta(now)
+    -- the key is read on every frame: a short tap fell between two looks
+    local bs = hp.active and RE4Access.key_down(G.VK and G.VK.BACKSLASH or 0xDC) or false
+    if bs and not hp.bs_was and hp.gm and not hp.auto and not hp.solved then
+        hp.auto = { t0 = now, wait = now, resets = 0, pushes = 0 }
+        G.hepta_want = nil
+        log.info("[RE4Access] hepta auto: start")
+        say("Pushing the right symbols for you.", true)
+    end
+    hp.bs_was = bs
     if now < (hp.at or 0) then return end
     hp.at = now + 0.1
     local pos = G.player_pos()
@@ -10322,14 +10492,19 @@ function G.update_hepta(now)
         end)
     end
     local h = hp.gm
-    if not h then hp.active = false return end
     local using = false
-    pcall(function() using = h:get_field("_User") ~= nil end)
+    if h then pcall(function() using = h:get_field("_User") ~= nil end) end
+    if using and hp.active and not hp.solved and solved(h) then
+        hp.solved, hp.auto, G.hepta_want = true, nil, nil
+        log.info("[RE4Access] hepta: solved")
+        say("Solved. The shutter opens. When I say you have control, press N.", true)
+    end
     if not using then
-        if hp.active then hp.active = false end
-        G.hepta_want = nil
+        if hp.active then RE4Access.in_puzzle = nil end
+        hp.active, hp.auto, G.hepta_want = false, nil, nil
         return
     end
+    RE4Access.in_puzzle = "symbols"
     if RE4Access.is_down(0x57) or RE4Access.is_down(0x41) or RE4Access.is_down(0x53) or RE4Access.is_down(0x44) then
         G.hepta_want = nil
     end
@@ -10339,40 +10514,145 @@ function G.update_hepta(now)
             h:set_field("_OldSelectIndex", G.hepta_want)
         end)
     end
-    local ans = {}
-    pcall(function()
-        local l = h:get_field("_Data"):get_field("_Answers")
-        for i = 0, l:call("get_Count") - 1 do ans[l:call("get_Item", i)] = true end
-    end)
+    local list, ans = answers(h)
     local idx = h:get_field("SelectIndex")
     if not hp.active then
-        hp.active, hp.idx = true, nil
-        local list = {}
-        for i = 0, 7 do if ans[i] then list[#list + 1] = tostring(i + 1) end end
-        -- The cursor follows the direction keys like a stick (10/19 test: W, D, S, A
-        -- gave symbols 1, 3, 5, 7); the in-between symbols need two keys held.
-        local KEYS = { [0] = "W", "W and D together", "D", "S and D together", "S", "S and A together", "A", "W and A together" }
-        local how = {}
-        for i = 0, 7 do if ans[i] then how[#how + 1] = "hold " .. KEYS[i] .. ", then press Enter" end end
+        hp.active, hp.idx, hp.pushed, hp.solved, hp.bs_was = true, idx, nil, solved(h), true
         hp.done, hp.jump = {}, 0
-        say("Symbol puzzle. Push the painted symbols: " .. table.concat(list, ", ")
-            .. ". Press Right bracket: I jump to the next painted symbol. Then press Enter to push it. I say Pushed when it worked.", true)
+        if hp.solved then return end
+        local names = {}
+        for _, a in ipairs(list) do names[#names + 1] = tostring(a + 1) end
+        say("Symbol puzzle. " .. HOW .. " Or by hand: the right ones are " .. table.concat(names, ", ")
+            .. ". Press Right bracket to jump to the next right one, then press Enter to push it.", true)
     end
+    if hp.solved then return end
+    auto_tick(h, now)
     if idx ~= hp.idx then
         hp.idx = idx
-        say("Symbol " .. (idx + 1) .. (ans[idx] and ", painted one, press Enter" or ""), true)
+        -- after a push the cursor moves on by itself: that must not cut off what the push did
+        if not hp.auto and now > (hp.quiet or 0) then say("Symbol " .. (idx + 1) .. (ans[idx] and ", a right one. Press Enter." or ", not one of them."), true) end
     end
-    -- say when a symbol really got pushed (10/19: F only moved on; the push key is unclear)
     local okn, pushed = pcall(function() return h:call("get_PushedButtonNum") end)
     if okn and pushed and pushed ~= hp.pushed then
-        hp.done = hp.done or {}
-        if (hp.pushed or 0) > 0 and pushed < hp.pushed then hp.done, hp.jump = {}, 0 end
-        if pushed > (hp.pushed or 0) then hp.done[idx] = true hp.jump = 0 G.hepta_want = nil end
+        local old = hp.pushed
+        if (old or 0) > 0 and pushed < old then hp.done, hp.jump = {}, 0 end
+        if pushed > (old or 0) then hp.jump = 0 G.hepta_want = nil end
         log.info(string.format("[RE4Access] hepta: pushed %d, index %d, want %s", pushed, idx + 1, tostring(G.hepta_want and G.hepta_want + 1)))
-        if hp.pushed ~= nil then
-            say(pushed > (hp.pushed or 0) and ("Pushed. " .. pushed .. " of 3.") or "The symbols reset. Start again.", true)
-        end
+        if old ~= nil and not hp.auto then
+            local w = wrong_ones(h, ans)
+            hp.quiet = now + 2.5
+            if pushed < old then say("The symbols reset, all are out again. " .. HOW, true)
+            elseif #w > 0 then say("Symbol " .. table.concat(w, " and ") .. (#w > 1 and " are" or " is") .. " wrong. " .. HOW, true)
+            else say("Right. " .. pushed .. " of " .. #list .. ".", true) end
+        elseif hp.auto and pushed > (old or 0) then say(pushed .. " of " .. #list .. ".", false) end
         hp.pushed = pushed
+    end
+end
+end
+
+-- 1/1/2027: the south cave of the lake (Apostate's Head, chapter 4). The boat went to the landing nearest in a
+-- straight line (pier 5, the shore below the church door): rock between it and the cave. The game's own autosave
+-- spot "on landing at the south cave" is at pier 3 (219,169). From there 130 m on foot, no walking map: fixed
+-- points, every leg checked with rays 0.3 m to both sides (tools/v0397/scave_path.py), round the locked gate.
+do
+local LOW = { { x = 217.5, y = -7.42, z = 167.0 }, { x = 219.5, y = -6.79, z = 169.0 }, { x = 219.5, y = -6.79, z = 170.5 }, { x = 217.0, y = -6.80, z = 173.5 }, { x = 214.0, y = -6.86, z = 176.5 }, { x = 211.5, y = -6.91, z = 180.0 }, { x = 210.5, y = -6.95, z = 183.0 }, { x = 210.5, y = -6.98, z = 187.5 }, { x = 213.0, y = -6.78, z = 191.0 }, { x = 214.5, y = -6.81, z = 192.5 }, { x = 216.0, y = -6.82, z = 194.0 }, { x = 217.5, y = -6.77, z = 195.5 }, { x = 219.5, y = -6.66, z = 196.5 }, { x = 221.0, y = -6.63, z = 196.0 }, { x = 222.5, y = -6.53, z = 194.5 }, { x = 224.0, y = -6.58, z = 193.0 }, { x = 226.0, y = -6.69, z = 192.0 }, { x = 227.5, y = -6.76, z = 192.5 }, { x = 230.0, y = -6.85, z = 190.0 }, { x = 230.5, y = -6.94, z = 187.5 }, { x = 228.5, y = -6.91, z = 183.5 }, { x = 227.0, y = -6.84, z = 180.5 }, { x = 227.5, y = -6.87, z = 179.0 }, { x = 230.5, y = -7.01, z = 176.0 }, { x = 233.0, y = -7.16, z = 172.5 }, { x = 235.0, y = -7.22, z = 170.0 }, { x = 234.5, y = -7.07, z = 166.0 }, { x = 235.5, y = -6.81, z = 162.5 }, { x = 238.5, y = -6.76, z = 160.0 }, { x = 241.5, y = -6.78, z = 160.0 }, { x = 245.5, y = -6.97, z = 158.5 }, { x = 248.5, y = -6.82, z = 157.0 }, { x = 251.5, y = -6.93, z = 154.0 }, { x = 252.5, y = -6.86, z = 150.0 }, { x = 252.5, y = -6.86, z = 147.0 }, { x = 255.0, y = -6.81, z = 144.0 }, { x = 258.5, y = -6.75, z = 141.5 }, { x = 262.0, y = -6.87, z = 141.5 }, { x = 265.0, y = -6.81, z = 141.5 }, { x = 266.5, y = -6.71, z = 143.4 } }
+local UP = { { x = 266.6, y = -3.20, z = 145.2 }, { x = 266.4, y = -3.20, z = 147.5 }, { x = 266.4, y = -3.20, z = 149.1 } }
+local HD = { { x = 266.4, y = -3.20, z = 149.1 }, { x = 266.4, y = -3.20, z = 150.7 }, { x = 268.5, y = -3.20, z = 150.8 }, { x = 269.5, y = -3.20, z = 150.8 } }
+-- the shore below the church door: from the boat (pier 5) up to the two head statues, and back with the key
+local SHORE = { { x = 282.5, y = -7.50, z = 134.0 }, { x = 284.0, y = -7.15, z = 138.0 }, { x = 284.5, y = -6.95, z = 138.5 }, { x = 285.5, y = -7.06, z = 142.0 }, { x = 288.5, y = -7.14, z = 145.0 }, { x = 291.0, y = -7.06, z = 148.0 }, { x = 292.5, y = -6.88, z = 150.5 }, { x = 294.5, y = -5.69, z = 154.5 }, { x = 296.5, y = -5.18, z = 156.0 }, { x = 300.5, y = -4.70, z = 156.5 }, { x = 301.5, y = -4.35, z = 158.0 }, { x = 304.5, y = -4.27, z = 160.5 }, { x = 305.5, y = -4.16, z = 160.0 }, { x = 306.0, y = -4.04, z = 159.5 }, { x = 308.5, y = -4.02, z = 160.0 } }
+local PIER = { x = 216.8, y = -7.9, z = 165.6, r = 5 }
+local HEAD = { x = 270.6, y = -1.6, z = 150.7 }
+local LADDER = { x = 266.58, y = -5.5, z = 144.1 }
+G.SOUTH = { low = LOW, up = UP, hd = HD, pier = PIER, head = HEAD, shore = SHORE }
+local function back(p) local r = {} for i = #p, 1, -1 do r[#r + 1] = p[i] end return r end
+local function d2(a, b) return math.sqrt((a.x - b.x) ^ 2 + (a.z - b.z) ^ 2) end
+local function near(p, pos) local b = 99 for _, q in ipairs(p) do b = math.min(b, d2(q, pos)) end return b end
+-- the landing for a thing in that cave, whoever picked it
+function G.south_pier(q)
+    if not q or (q.y or 0) > 3 or q.x > 273.5 then return end
+    if d2(q, HEAD) < 6 or q.x > 209 and q.z > 139.5 and q.z < 199 and near(LOW, q) < 11 or q.x > 241 and q.z > 143 and q.z < 176 then return PIER end
+end
+function G.south_cave_step(pos, ot)
+    local o = ot and ot:lower() or ""
+    local function step(t) t.dist = d2(t.pos, pos) return t end
+    local keyed = o:find("head for the church", 1, true)
+    local old = not keyed and o:find("key to the church", 1, true)
+    if not keyed and not old then return nil end
+    -- 1/1/2027 11:44: with the key in hand the objective stays "Get the key" until he walks off and the radio calls;
+    -- N kept him standing at the door. What he carries decides.
+    if old and G.has_item(119257600) then keyed = true end
+    if keyed and old and G.in_boat then
+        return step({ name = "the Merchant's dock", pos = { x = 228.1, y = -7.6, z = 106.9 }, key = "key_dock",
+            tip = "From there you walk to the church. Press Backslash and I drive you there." })
+    end
+    local onshore = pos.x > 279 and pos.x < 313 and pos.z > 131 and pos.z < 164 and pos.y > -8.2 and pos.y < -3.3 and near(SHORE, pos) < 12
+    if keyed then
+        if G.in_boat or not onshore then return nil end
+        for _, t in ipairs(G.scan_things(pos, 80)) do
+            if t.name == "Boat" and d2(t.pos, SHORE[1]) < 15 then
+                return { name = "the boat", pos = t.pos, dist = d2(t.pos, pos), go = t.go, key = t.key, fixed_path = back(SHORE), face = t.pos,
+                    tip = "You have the Church Insignia, that is the key to the church. Now back down to the shore.", after = "Press F to get in the boat. In it press N, then Backslash, and I drive you to " .. "the Merchant's dock." }
+            end
+        end
+        return nil
+    end
+    local st = G.church_heads(pos)
+    local m
+    for _, q in ipairs(st.missing) do if q.h.jp == "生首像2" then m = q end end
+    local low = pos.y < -5.5 and pos.y > -8.5 and pos.x > 193 and pos.x < 269.5 and pos.z > 139 and pos.z < 199 and near(LOW, pos) < 12
+    local up = pos.y > -4.5 and pos.y < -1 and pos.x > 241 and pos.x < 273 and pos.z > 143.5 and pos.z < 176
+    if m then
+        if G.in_boat then
+            if st.missing[1] ~= m and d2(pos, HEAD) > 120 then return nil end   -- the other head is first and he is on his way there
+            return step({ name = "the landing at the south cave", pos = { x = PIER.x, y = PIER.y, z = PIER.z }, key = "scave_pier",
+                tip = "The Apostate's Head is in the cave behind it. Press Backslash and I drive you there." })
+        end
+        if low then
+            return step({ name = "the ladder to the symbol puzzle", pos = LOW[#LOW], key = "scave_ladder", fixed_path = LOW, face = LADDER,
+                tip = "The way goes round through the cave.", after = "Wait for F ready, then HOLD F down for 1 second to climb up. At the top press N." })
+        end
+        if up then
+            local open = true
+            for _, t in ipairs(G.scan_things(HEAD, 6)) do if t.name == "Hepta Puzzle" and not G.gimmick_done(t.go) then open = false end end
+            if not open then
+                return step({ name = "the symbol puzzle", pos = UP[#UP], key = "scave_puzzle", fixed_path = UP, face = { x = 267.4, y = -2.0, z = 149.07 },
+                    tip = "It opens the shutter to the Apostate's Head.", after = "Press F to use it. Then press Backslash. I push the right symbols for you." })
+            end
+            return step({ name = "the Apostate's Head", pos = m.pos, key = m.key, go = m.go, item = true, fixed_path = HD, face = m.pos,
+                tip = "The shutter is open.", after = "Wait for F ready, then press F to take it. Then press N." })
+        end
+        -- the shore below the church door: rock all round, only the boat leads on
+        if pos.x > 269.5 and pos.x < 314 and pos.z > 125 and pos.z < 166 and pos.y < -3 and st.missing[1] == m then
+            for _, t in ipairs(G.scan_things(pos, 80)) do
+                if t.name == "Boat" then
+                    t.tip = "From this shore no way leads to the Apostate's Head. Get back in the boat. In it press N, then Backslash, and I drive you to the right landing."
+                    return t
+                end
+            end
+        end
+        return nil
+    end
+    -- 1/1/2027 11:37: in the boat with both heads N still said "the boat, 0 meters": from here on it is the lake's job
+    if G.in_boat then return nil end
+    -- both heads: from the boat up to the church door (no walking map: N sent back to the boat)
+    if onshore and #st.missing == 0 and #st.have > 0 and d2(pos, SHORE[#SHORE]) > 5 then
+        return step({ name = "the church door, to place both heads", pos = SHORE[#SHORE], key = "shore_door", fixed_path = SHORE, face = { x = 309.4, y = -3, z = 161.4 },
+            tip = "Up from the shore.", after = "Press N: I walk you in front of a head statue." })
+    end
+    -- the head is taken: the same way back
+    if up then
+        local p = d2(pos, HD[#HD]) < 3.5 and back(HD) or {}
+        for _, q in ipairs(back(UP)) do p[#p + 1] = q end
+        return step({ name = "the ladder down", pos = UP[1], key = "scave_down", fixed_path = p, face = { x = 266.6, y = -3.0, z = 144.2 },
+            tip = "Back to the boat.", after = "Wait for F ready, then HOLD F down for 1 second to climb down. At the bottom press N." })
+    end
+    if low then
+        for _, t in ipairs(G.scan_things(pos, 120)) do
+            if t.name == "Boat" and d2(t.pos, LOW[1]) < 15 then
+                return step({ name = "the boat", pos = t.pos, go = t.go, key = t.key, fixed_path = back(LOW), face = t.pos,
+                    tip = "The same way back through the cave.", after = "Press F to get in the boat. In it press N." })
+            end
+        end
     end
 end
 end
@@ -11087,6 +11367,22 @@ local AIM = { x = 4.92, y = 26.3, z = -114.2, what = "lantern", label = "Counter
 G.bridge = G.bridge or {}
 local B = G.bridge
 local function d2(a, b) return math.sqrt((a.x - b.x) ^ 2 + (a.z - b.z) ^ 2) end
+-- 1/1/2027: which tower levers are pulled was only remembered from the F key: lost after a restart, never known with a
+-- controller, and N then sent back to lever 1 (a second pull shuts the way). Every lever flips all shutters; moon
+-- shutter (15.5,23,-114.5) stands between lever 1 and the ladder, so shutter + place tell it. Closed at first, open
+-- after lever 1, closed after lever 3, open after lever 2.
+function G.bridge_truth(pos, moon)
+    if moon == nil or pos.x < 6 and pos.y > 21 or pos.z > -105 then return end
+    if pos.y < 22.6 or pos.x > 30 then
+        B.l1_done, B.l3_done, B.l2_done = true, true, moon or B.l2_done or false
+    elseif moon then
+        B.l1_done = true
+        if not B.l2_done then B.l3_done = false end
+    else
+        local past = pos.y > 26 or pos.x > 16.5
+        B.l1_done, B.l3_done, B.l2_done = past, past, false
+    end
+end
 function G.bridge_step(pos)
     if not pos or pos.x < -35 or pos.x > 95 or pos.z < -125 or pos.z > 40 or pos.y < 17 or pos.y > 40 then return nil end
     local sh = find_at("gm80_752_00_0_", -27.4, -87.7, 1.5, 25)
@@ -11179,7 +11475,8 @@ function G.bridge_step(pos)
         end
     end
     -- moon shutters open: east along the bottom, Ornate Necklace, tower B
-    if G.moon_open() == true and pos.y < 25 and pos.x > 0 and pos.z < -105 then
+    pcall(G.bridge_truth, pos, G.moon_open())
+    if G.moon_open() == true and pos.y < 25 and pos.x > 0 and pos.z < -105 and (pos.y < 22.6 or pos.x > 30 or B.l2_done) then
         for _, it in ipairs(G.items(pos, 60)) do
             if tostring(it.name):find("Ornate Necklace", 1, true) then
                 -- close by: hand over the game's own item entry, so the usual
@@ -11724,6 +12021,18 @@ local function reach(pos, x, y, z)
     end
 end
 G.ch9 = G.ch9 or { pulled = {} }
+-- 1/1/2027: an F press counted as "flag done" for good, also after loading a save from before it. The game's own flag
+-- decides (it does change, seen 11/11); the press only bridges the seconds until it does.
+function G.ch9_just_pulled(key)
+    local at = G.ch9.pulled[key]
+    return type(at) == "number" and os.clock() - at < 20
+end
+function G.ch9_serpent_mark(done)
+    if G.ch9.serpent == done then return end
+    G.ch9.serpent = done
+    pcall(fs.write, "REAccess_ch9state.txt", done and "serpent" or "")
+    log.info("[RE4Access] chapter 9 serpent mark: " .. tostring(done))
+end
 -- 11/11 live map (nav checked, not walked): middle + far flag levers reachable at start;
 -- the first (top) flag lever only from north of Ashley's gate gm80_566 (53.2,55.2),
 -- which her lever gm84_646 opens. Flag door gm80_549 is entered from its WEST side
@@ -11794,10 +12103,8 @@ function G.ch9_step(pos)
         -- Goat Head lies upstairs north (97.0,32.7,93.4; floor y31.7, via door (5) upstairs), Lion not found yet.
         local case6 = find("gm84_699", 143.8, 27.3, 26.6, 1.0)
         -- remembered: the dining hall unloads when you are far away (11/11 after death N fell back to the dining door)
-        if case6 and G.gimmick_done(case6.go) and not G.ch9.serpent then
-            G.ch9.serpent = true
-            pcall(fs.write, "REAccess_ch9state.txt", "serpent")
-        end
+        -- 1/1/2027: the mark of a finished game stayed, a second playthrough would skip the chairs: the case itself decides
+        if case6 then G.ch9_serpent_mark(G.gimmick_done(case6.go) and true or false) end
         if G.ch9.serpent == nil then G.ch9.serpent = (fs.read("REAccess_ch9state.txt") or ""):find("serpent", 1, true) ~= nil end
         if G.ch9.serpent then
             local inv = {}
@@ -11957,7 +12264,7 @@ function G.ch9_step(pos)
     local top_left = false
     for _, f in ipairs(FLAGS) do
         local t = find(f.key, f.x, f.y, f.z)
-        if t and not G.gimmick_done(t.go) and not G.ch9.pulled[f.key] then
+        if t and not G.gimmick_done(t.go) and not G.ch9_just_pulled(f.key) then
             left = left + 1
             if f.key:find("上", 1, true) then top_left = true end
             local st, L = reach(pos, f.x, f.y, f.z)
@@ -12077,7 +12384,7 @@ if not RE4Access.ch9_f then
                 local pos = G.player_pos()
                 for _, f in ipairs(FLAGS) do
                     if math.sqrt((pos.x - f.x) ^ 2 + (pos.z - f.z) ^ 2) < 1.6 and math.abs(pos.y - f.y) < 1 and G.prompt_active() then
-                        G.ch9.pulled[f.key] = true
+                        G.ch9.pulled[f.key] = os.clock()
                         log.info("[RE4Access] ch9 flag lever F: " .. f.key)
                     end
                 end
@@ -12288,6 +12595,24 @@ local function lantern_on_stand()
     if not on then return nil end
     local q = st:call("get_Transform"):call("get_Position")
     return { x = q.x, y = q.y, z = q.z, go = st }
+end
+-- 1/1/2027: "was in the room upstairs" lived only in memory: gone after a restart in the east hallway (N then skipped
+-- the crank), still set after loading an older save (N went for the crank with the elevator still locked).
+function A.salon_seen(pos, seen)
+    if pos.x > 137.5 and pos.x < 147 and pos.z > 54 and pos.z < 76 then return true end
+    local lock
+    pcall(function()
+        for _, e in ipairs(sdk.get_managed_singleton("chainsaw.GimmickManager"):get_field("_Core"):get_field("_entries"):get_elements()) do
+            local core = e:get_field("value")
+            local go = core and core:call("get_GameObject")
+            if go and go:call("get_Name") == "Keys" then
+                local q = go:call("get_Transform"):call("get_Position")
+                if math.abs(q.x - 130.8) < 1 and math.abs(q.z - 65.5) < 1 then lock = go end
+            end
+        end
+    end)
+    if lock and not G.gimmick_done(lock) then return false end
+    return seen
 end
 function A.step(pos)
     A.reached = A.reached or {}
@@ -12723,6 +13048,7 @@ function A.step(pos)
     -- stairs (143.2, z 57->68, armor from below), along a hallway to the study crank gm84_772
     -- (138.1,27.3,72.8, hold F) that opens the sliding door gm80_757 (137.3,72.1) to the lobby.
     -- Then through the library and the west corridor back to clock 2 in the clock room.
+    if has_keys and pos then A.reached.salon = A.salon_seen(pos, A.reached.salon) end
     if has_keys and pos and A.reached and A.reached.salon then
         local scrank
         local gm7 = sdk.get_managed_singleton("chainsaw.GimmickManager")

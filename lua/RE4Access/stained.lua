@@ -71,8 +71,16 @@ local function glass_text(i)
     return string.format("%s %d degrees off", NAMES[i], math.floor(math.abs(a) + 0.5))
 end
 
+-- 1/1/2027: "use the Blue Dial" while it still lay in its chest
+local MISSING = "The puzzle needs the Blue Dial first. It is in a chest in this room. When Leon can move, press N, I lead you there."
+local function dial_missing()
+    local G = RE4Access.game
+    return not fitted(3) and G and G.BLUE_DIAL and not G.has_item(G.BLUE_DIAL.id)
+end
+
 function S.status()
     if not st.comp then say("Not at the stained glass stand", true) return end
+    if dial_missing() then say(MISSING, true) return end
     local parts = {}
     for i = 1, 3 do parts[#parts + 1] = glass_text(i) end
     local need = ""
@@ -98,6 +106,7 @@ end
 -- Backslash in the puzzle: turn every glass back to straight, a bit per frame
 function S.start_auto()
     if not st.comp then say("Not at the stained glass stand", true) return end
+    if dial_missing() then say(MISSING, true) return end
     if not fitted(3) then say("The Blue Dial is not in yet. Press F at the stand and use it first.", true) return end
     st.auto = { at = os.clock() }
     say("Solving the stained glass for you.", true)
@@ -161,7 +170,7 @@ local function update()
         -- the handle (the Blue Dial) placed
         for i = 1, 3 do
             local fit = fitted(i)
-            if st.fit[i] == false and fit then say(NAMES[i] .. " handle is in place.", true) end
+            if st.fit[i] == false and fit then say(NAMES[i] .. " handle is in place." .. (i == 3 and " Press Backslash and I solve the puzzle for you. If nothing happens, press F at the stand first." or ""), true) end
             st.fit[i] = fit
         end
         -- in the puzzle view (the walking camera is not the busy one)
@@ -174,8 +183,10 @@ local function update()
                 RE4Access.in_puzzle = true
                 local parts = {}
                 for i = 1, 3 do parts[#parts + 1] = glass_text(i) end
-                say("Stained glass puzzle. " .. table.concat(parts, ", ")
-                    .. ". Press Backslash and I solve it for you. Or turn the glasses yourself: I count the degrees.", true)
+                if dial_missing() then say("Stained glass puzzle. " .. MISSING, true)
+                elseif not fitted(3) then say("Stained glass puzzle. You have the Blue Dial. Press F at the stand, pick it and choose Use.", true)
+                else say("Stained glass puzzle. " .. table.concat(parts, ", ")
+                    .. ". Press Backslash and I solve it for you. Or turn the glasses yourself: I count the degrees.", true) end
             else
                 RE4Access.in_puzzle = nil
                 st.auto = false

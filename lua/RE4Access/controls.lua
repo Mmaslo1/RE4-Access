@@ -494,6 +494,7 @@ local function settings_items()
           act = function() if RE4Access.describe then RE4Access.describe.next_language(1) end end,
           adj = function(d) if RE4Access.describe then RE4Access.describe.next_language(d) end end },
         { text = function() return "Cue sounds, for aim on target, stealth kill ready and a way that is shut: " .. onoff(RE4Access.stun and RE4Access.stun.cues) .. "." end, act = function() if RE4Access.stun then RE4Access.stun.toggle_cues() end end },
+        { text = function() return "Parry sound, a short ring of metal when you can parry an attack: " .. onoff(RE4Access.parry and RE4Access.parry.on) .. "." end, act = function() if RE4Access.parry then RE4Access.parry.toggle() end end },
     }
     if RE4Access.owner then
         if RE4Access.private_menu then RE4Access.private_menu(items, onoff, press_action, BY_ID) end
@@ -770,7 +771,8 @@ local function menu_keys()
 end
 
 -- What the pad does in the game (Xbox names), as the keys the mod watches.
-local GAME_KEYS = { { "LT", 0x4C }, { "RT", 0x4B }, { "A", 0x46 }, { "B", 0x45 }, { "X", 0x52 }, { "LB", 0x20 } }
+local GAME_KEYS = { { "LT", 0x4C }, { "RT", 0x4B }, { "A", 0x46 }, { "B", 0x45 }, { "X", 0x52 }, { "LB", 0x20 },
+    { "R3", 0xA2 }, { "R3", 0x11 } }   -- 1/1/2027: command Ashley (Left Control) was never noticed on the controller
 local function pad_game_keys(d)
     local k = {}
     if not hid.mod_held and not C.menu_open then

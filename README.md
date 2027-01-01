@@ -4,7 +4,7 @@ A blind accessibility mod for **Resident Evil 4 (2023 remake)**, Steam PC versio
 Made by a totally blind player, built with Claude Code.
 
 ## How to install (the easy way)
-1. Download the installer: [RE4Access_Setup_0.39.6.exe](https://github.com/Mmaslo1/RE4-Access/releases/latest/download/RE4Access_Setup_0.39.6.exe).
+1. Download the installer: [RE4Access_Setup_0.39.7.exe](https://github.com/Mmaslo1/RE4-Access/releases/latest/download/RE4Access_Setup_0.39.7.exe).
    If your browser asks whether to keep the file, choose Keep.
 2. Close the game if it is running. Press Enter on the downloaded file.
 3. If Windows says "Windows protected your PC": press Tab to "More info", Enter, then Tab to "Run anyway", Enter.
@@ -20,11 +20,24 @@ If there is one it says so; press **Shift+F1** to download it. It installs by it
 
 To remove the mod: Windows Settings, Apps, Installed apps, "RE4 Access", Uninstall.
 
-Prefer copying files by hand? Download [RE4Access_Share_0.39.6.zip](https://github.com/Mmaslo1/RE4-Access/releases/latest/download/RE4Access_Share_0.39.6.zip)
+Prefer copying files by hand? Download [RE4Access_Share_0.39.7.zip](https://github.com/Mmaslo1/RE4-Access/releases/latest/download/RE4Access_Share_0.39.7.zip)
 and follow the file "01 START HERE - HOW TO INSTALL.txt" inside it.
 All downloads: the [Releases page](https://github.com/Mmaslo1/RE4-Access/releases).
 
 **Read the [manual](MANUAL.txt)** for all keys and controller buttons.
+
+## New in 0.39.7
+- **Chapter 4, the boat**: N and Backslash now use a fixed map of the whole lake. Before, the mod could search for a way without finding one.
+- **Chapter 4, the two heads**: N leads you to the right landing for each head, through the cave, and back to the boat. With both heads in the boat, it goes on to the church door.
+- **Chapter 4, symbol puzzle in the caves**: press F at it, then Backslash, and the mod pushes the right symbols.
+- **Chapter 4, church key**: once you have the key, N leads you back to the boat, to the Merchant's dock and on to the Quarry.
+- **Chapter 4, stained glass puzzle**: if you don't have the Blue Dial yet, N leads you to its chest first.
+- **Chapter 7, dungeons**: N goes by where you stand. It no longer sends you back to the narrow entrance, and it knows the way out if you fell down to the Garrador.
+- **Chapter 7, gongs**: the mod reads from the game which gongs count on your difficulty and where they hang, and leads you to a spot where you can shoot them.
+- **Parry sound**: a short ring of metal when the game shows that you can parry. Press Space, or LB on a controller. It is on. You can turn it off in Settings.
+- **Audio description**: 14 more scenes, in English and Brazilian Portuguese. Most are in Chapters 1 to 4.
+- **Chapters 8 and 9**: after a restart or in a second playthrough, N no longer skips steps or sends you back to a lever you already pulled.
+- **Controller**: the mod now notices when you press the right stick in to give Ashley an order.
 
 ## New in 0.39.6
 - **Audio description in Brazilian Portuguese**: all described scenes. It follows the language of the game, or you choose it in the mod menu, Settings, "Audio description language".

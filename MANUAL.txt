@@ -1,5 +1,5 @@
 RE4 ACCESS MANUAL
-Version 0.39.6. A blind accessibility mod for Resident Evil 4, the 2023 remake, on Steam.
+Version 0.39.7. A blind accessibility mod for Resident Evil 4, the 2023 remake, on Steam.
 
 Move through this file with your screen reader's find command. The parts are:
 PART 1: INSTALLING AND UPDATING
@@ -239,6 +239,8 @@ PART 8: WHAT THE OTHER SOUNDS MEAN
 Fight sound, a low thud: an enemy is close or in your way. It is not an attack.
 Attack sound, very fast knocks for a moment: an enemy runs at you from that side. A duller sound
 means behind you. It is off until you turn it on: mod menu, Settings, "Attack sound" (number 10).
+Parry sound, a short ring of metal: you can parry an attack now. Press Space, or LB on a controller.
+It is on. To turn it off: mod menu, Settings, "Parry sound".
 Each time you choose it, it changes: off, quiet, medium, loud. Wear headphones.
 Enemy sound, a low growl: the side of the nearest enemy, up to 15 meters away. Faster means closer,
 duller means behind you. It is off until you turn it on: mod menu, Settings, "Enemy sound" (number 11).

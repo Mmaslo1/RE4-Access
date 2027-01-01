@@ -100,6 +100,92 @@ local GONGS = {
     { bit = 8, name = "Eagle gong", aim = { x = -109.54, y = 21.51, z = 24.92 }, spot = { x = -113.6, y = 17.95, z = 22.0 } },
     { bit = 4, name = "Snake gong", aim = { x = -104.76, y = 20.31, z = 25.03 }, spot = { x = -114.6, y = 17.95, z = 23.7 } },
 }
+-- 1/1/2027 (GitHub issue 2): which gongs hang where depends on the difficulty (object names 低難度 / 高難度
+-- = low / high difficulty); the tables hold what was seen on Assisted only. So: read every gong live
+-- (GmCrestButton: get_IsHide = not in this difficulty, _Crest = its bit, same _Manager as the gate), its
+-- hit box, and the gate's own _FrontCorrectPattern. The tables stay for the tested spots.
+local GONG_NAMES = { [1] = "Stag gong", [2] = "Dolphin gong", [4] = "Snake gong", [8] = "Eagle gong" }
+local gong_cache = {}
+local function gong_plate(go, c)
+    local q = go:call("get_Transform"):call("get_Position")
+    local aim
+    pcall(function()
+        local m = go:call("getComponent(System.Type)", sdk.typeof("via.physics.Colliders")):call("getColliders", 0):call("get_TransformedShape"):call("get_Coord")
+        local a = { x = m[3].x, y = m[3].y, z = m[3].z }
+        if math.abs(a.x - q.x) < 2 and math.abs(a.z - q.z) < 2 and a.y - q.y > 0.5 and a.y - q.y < 5 then aim = a end
+    end)
+    if not aim then
+        aim = { x = q.x, y = q.y + 2.31, z = q.z }
+        pcall(function() local z = c:get_field("_AxisZ") aim.x, aim.z = aim.x + z.x * 0.5, aim.z + z.z * 0.5 end)
+    end
+    return aim
+end
+-- gongs of this gate in this difficulty + the gate's pattern; the old table when nothing can be read
+local function gongs_of(door, known, want)
+    local key = known
+    local c0 = gong_cache[key]
+    if c0 and os.clock() - c0.at < 2 then return c0.list, c0.want end
+    local list = {}
+    pcall(function()
+        local w = door:get_field("_FrontCorrectPattern")
+        local mgr = door:get_field("_Manager"):get_address()
+        local gm = sdk.get_managed_singleton("chainsaw.GimmickManager")
+        for _, e in ipairs(gm:get_field("_Core"):get_field("_entries"):get_elements()) do
+            local core = e:get_field("value")
+            if core then pcall(function()
+                local go = core:call("get_GameObject")
+                local c = go:call("getComponent(System.Type)", sdk.typeof("chainsaw.GmCrestButton"))
+                if not c or c:call("get_IsHide") or c:get_field("_Manager"):get_address() ~= mgr then return end
+                local bit = c:get_field("_Crest")
+                if w & bit == 0 then return end
+                local g = { bit = bit, name = GONG_NAMES[bit] or "gong", aim = gong_plate(go, c) }
+                for _, k in ipairs(known) do
+                    if k.bit == bit and math.abs(k.aim.x - g.aim.x) < 1 and math.abs(k.aim.z - g.aim.z) < 1 and math.abs(k.aim.y - g.aim.y) < 1 then g.spot, g.far, g.aim = k.spot, k.far, k.aim end
+                end
+                list[#list + 1] = g
+            end) end
+        end
+        if #list > 0 then
+            want = w
+            local have = 0
+            for _, g in ipairs(list) do have = have | g.bit end
+            for _, k in ipairs(known) do if w & k.bit ~= 0 and have & k.bit == 0 then list[#list + 1] = k end end
+        end
+    end)
+    if #list == 0 then list = known end
+    table.sort(list, function(a, b)
+        local function o(g) for i, k in ipairs(known) do if k.bit == g.bit then return i end end return 9 end
+        return o(a) < o(b)
+    end)
+    if not c0 or c0.n ~= #list or c0.want ~= want then
+        local t = {}
+        for _, g in ipairs(list) do t[#t + 1] = string.format("%s (%.1f,%.1f,%.1f)%s", g.name, g.aim.x, g.aim.y, g.aim.z, g.spot and "" or " new place") end
+        log.info("[RE4Access] gongs for pattern " .. tostring(want) .. (list == known and " (table): " or ": ") .. table.concat(t, ", "))
+    end
+    gong_cache[key] = { at = os.clock(), list = list, want = want, n = #list }
+    return list, want
+end
+-- where to stand for it: the tested spot, or the nearest floor on this walkway with a free line (kept)
+local function gong_spot(g, pos, only_kept)
+    if g.spot then return g.spot end
+    st.gong_spots = st.gong_spots or {}
+    local k = string.format("%d %.0f %.0f %s", g.bit, g.aim.x, g.aim.z, tostring(pos.z > 52))
+    local c = st.gong_spots[k]
+    if only_kept then return c or nil end
+    if c == nil or not c and os.clock() - (st.gong_spot_at or 0) > 5 then
+        local ok, sp = pcall(RE4Access.game.shoot_spot, g.aim, pos, { 6, 8, 5, 10, 4, 12, 14 })
+        c = ok and sp or false
+        st.gong_spots[k], st.gong_spot_at = c, os.clock()
+    end
+    return c or nil
+end
+F.gongs_of = gongs_of
+local function gong_list(list)
+    local t = {}
+    for _, g in ipairs(list) do t[#t + 1] = (g.name:gsub(" gong", "")) end
+    return #t > 1 and table.concat(t, ", ", 1, #t - 1) .. " and " .. t[#t] or t[1] or ""
+end
+
 local function crest_door()
     local d = st.crest_door
     if d then
@@ -129,11 +215,12 @@ function F.gong_next()
     local done = false
     pcall(function()
         local d = crest_door()
-        done = d:get_field("_LastCrestState") == 13 or RE4Access.game.gimmick_done(d:call("get_GameObject"))
+        done = d:get_field("_LastCrestState") == select(2, gongs_of(d, GONGS, 13)) or RE4Access.game.gimmick_done(d:call("get_GameObject"))
     end)
     local s = crest_state()
-    if done or s == 13 then return nil end
-    for _, g in ipairs(GONGS) do
+    local list, want = gongs_of(crest_door(), GONGS, 13)
+    if done or s == want then return nil end
+    for _, g in ipairs(list) do
         if s & g.bit == 0 then return g end
     end
 end
@@ -151,12 +238,12 @@ local function gong_watch()
     local s = crest_state()
     if st.gong_last and s ~= st.gong_last then
         log.info("[RE4Access] gong crest state " .. tostring(st.gong_last) .. " -> " .. tostring(s))
-        if s == 13 then
-            say("All three gongs rung. The iron gate opens. Press N for the Bloodied Sword.", true)
+        if s == select(2, gongs_of(crest_door(), GONGS, 13)) then
+            say("All gongs rung. The iron gate opens. Press N for the Bloodied Sword.", true)
         elseif s > st.gong_last then
             say("Gong hit. Press N for the next one.", true)
         elseif s == 0 then
-            say("The gongs reset. Press N and start again with the Stag gong.", true)
+            say("The gongs reset. Press N and start again.", true)
         end
         st.gong_sel = nil
     end
@@ -166,7 +253,9 @@ local function gong_watch()
         if st.gong_sel then st.gong_sel = nil G.set_selected(nil) end
         return
     end
-    local d = math.sqrt((g.spot.x - pos.x) ^ 2 + (g.spot.z - pos.z) ^ 2)
+    local sp = gong_spot(g, pos, true)
+    if not sp then return end
+    local d = math.sqrt((sp.x - pos.x) ^ 2 + (sp.z - pos.z) ^ 2)
     if d < 1.7 and st.gong_sel ~= g.bit then   -- 1.3 missed: route stopped 1.1-1.4 m off (11/8)
         st.gong_sel = g.bit
         G.set_selected({ name = g.name, pos = g.aim, key = "gong" .. g.bit, dist = d,
@@ -214,8 +303,8 @@ local function hall_state()
     if not d then return nil end
     local s, open = 0, false
     pcall(function() s = d:get_field("_Manager"):get_field("_CrestState") end)
-    pcall(function() open = d:get_field("_LastCrestState") == 6 or RE4Access.game.gimmick_done(d:call("get_GameObject")) end)
-    return s, open or s == 6
+    pcall(function() open = d:get_field("_LastCrestState") == select(2, gongs_of(d, HALL_GONGS, 6)) or RE4Access.game.gimmick_done(d:call("get_GameObject")) end)
+    return s, open or s == select(2, gongs_of(d, HALL_GONGS, 6))
 end
 F.hall_state = hall_state
 local function hall_region(pos)
@@ -236,12 +325,13 @@ local function hall_watch()
     if not s then return end
     if st.hall_last and s ~= st.hall_last then
         log.info("[RE4Access] hall crest state " .. tostring(st.hall_last) .. " -> " .. tostring(s))
-        if s == 6 or open then
+        local list, want = gongs_of(hall_gate(), HALL_GONGS, 6)
+        if open then
             say("Both gongs rung. The iron gates open. Press N.", true)
         elseif s == 0 then
             say("The gongs reset. Press N, I take you to the next gong.", true)
-        elseif s & 1 ~= 0 or s & 8 ~= 0 then
-            say("Wrong gong. Only the Dolphin and the Snake count. Press N.", true)
+        elseif s & ~want ~= 0 then
+            say("Wrong gong. Only these count: " .. gong_list(list) .. ". Press N.", true)
         else
             say("Gong hit. Press N for the next step.", true)
         end
@@ -252,9 +342,10 @@ local function hall_watch()
         if st.hall_sel then st.hall_sel = nil G.set_selected(nil) end
         return
     end
-    for _, g in ipairs(HALL_GONGS) do
-        if s & g.bit == 0 then
-            local d = math.sqrt((g.spot.x - pos.x) ^ 2 + (g.spot.z - pos.z) ^ 2)
+    for _, g in ipairs((gongs_of(hall_gate(), HALL_GONGS, 6))) do
+        local sp = s & g.bit == 0 and gong_spot(g, pos, true)
+        if sp then
+            local d = math.sqrt((sp.x - pos.x) ^ 2 + (sp.z - pos.z) ^ 2)
             if d < 1.7 and st.hall_sel ~= g.bit then
                 st.hall_sel = g.bit
                 G.set_selected({ name = g.name, pos = g.aim, key = "hallgong" .. g.bit, dist = d,
@@ -381,6 +472,11 @@ function F.ch7_flags()
     return tried, inside
 end
 
+-- past the wall Ashley climbs (it stands at z 43, hall floor y 12, upper floor y 18), or down in the dungeons
+function F.ch7_behind_wall(pos)
+    return pos.x > -145 and pos.x < -105 and (pos.y < 10.5 and pos.y > 2 and pos.z < 42 or pos.y < 14 and pos.y > 2 and pos.z < 41.7)
+end
+
 -- can Leon walk to the narrow way behind the climbing corner? Only after Ashley has opened it.
 function F.ch7_way_open(pos)
     local g = { x = CASTLE[3][2], y = CASTLE[3][3], z = CASTLE[3][4] }
@@ -423,7 +519,14 @@ local function castle_step(pos)
                 tip = (pos.x < -147 and "A scene plays in the hall on the way, then soldiers attack. " or "") .. "The gate gives no F until the soldiers are dead.",
                 after = "Wait for F ready, then press F once. The gate stays shut, that is right. Then press N. If no F comes, soldiers are still alive." }
         end
-        st.castle_i = math.max(2, math.min(st.castle_i or 2, 3))
+        -- 1/1/2027 (GitHub issue 2): the game sets this flag only further in. Until then N went back to "the
+        -- narrow way" again and again, though Leon was already through. Behind the wall = he is in.
+        if F.ch7_behind_wall(pos) then
+            inside = true
+            if not st.castle_i or st.castle_i < 3 or st.castle_i > 20 then st.castle_i = 3 end
+        else
+            st.castle_i = math.max(2, math.min(st.castle_i or 2, 3))
+        end
     end
     local function d3(c) return math.sqrt((c[2] - pos.x) ^ 2 + (c[3] - pos.y) ^ 2 + (c[4] - pos.z) ^ 2) end
     local function near(c, r) return math.sqrt((c[2] - pos.x) ^ 2 + (c[4] - pos.z) ^ 2) < r and math.abs(c[3] - pos.y) < 2.5 end
@@ -434,6 +537,24 @@ local function castle_step(pos)
             if d3(c) < bd then best, bd = i, d3(c) end
         end
         st.castle_i = best
+    end
+    -- 1/1/2027 (GitHub issue 2): Leon falls to the Garrador. Whoever had not pressed N on the way kept a goal in
+    -- the corridor above, 3.5 m over his head: a route with no way out. Down here the crank is next.
+    if pos.y > 2 and pos.y < 6 and pos.x > -145 and pos.x < -105 and pos.z > -15 and pos.z < 30 and (st.castle_i < 11 or st.castle_i > 12 or pos.x >= -113.5) then st.castle_i = pos.x < -113.5 and 11 or 12 end
+    -- and the corridor: not on without the key
+    if st.castle_i >= 9 and st.castle_i <= 10 and pos.y > 6 and pos.y < 10 then
+        local key
+        pcall(function()
+            for _, it in ipairs(RE4Access.game.items(pos, 30)) do
+                if RE4Access.game.is_item(it, "Dungeon Key") then key = it break end
+            end
+        end)
+        if key then
+            st.castle_i = 9
+            return { name = "Dungeon Key", pos = key.pos, key = key.key, item = true, go = key.go, dist = key.dist,
+                tip = "Stay in the middle of the corridor. When I say F ready, press F, then Enter to keep it. Then press N." }
+        end
+        if d3(CASTLE[9]) < 8 then st.castle_i = 10 end   -- farther off it may just not be loaded
     end
     -- 11/2: standing near the crank moved N on to the ladder though the crank never
     -- turned (ladder is behind the gate it opens). Stay on the crank until it is turned.
@@ -447,7 +568,7 @@ local function castle_step(pos)
                 end
             end
         end)
-        if not turned then
+        if turned then st.castle_i = 12 else
             st.castle_i = 11
             log.info("[RE4Access] castle step 11 of " .. #CASTLE .. " crank not turned")
             -- crank faces west (rotation -90): stand at its front; old point was 1.6 m off, no prompt
@@ -488,9 +609,14 @@ local function castle_step(pos)
             st.castle_i = 17
             local g = F.gong_next()
             if g then
-                return { name = "the spot to shoot the " .. g.name, pos = g.spot, key = "ch7_gong" .. g.bit, walk_point = true,
-                    dist = math.sqrt((g.spot.x - pos.x) ^ 2 + (g.spot.z - pos.z) ^ 2),
-                    tip = "Three gongs open the iron gate: Stag, Eagle and Snake. Not the Dolphin. At the spot I tell you when to shoot." }
+                local sp = gong_spot(g, pos)
+                if not sp then
+                    return { name = "the " .. g.name, pos = g.aim, no_route = true,
+                        tip = "I find no free line to it from here. Walk a few steps into the room, then press N again." }
+                end
+                return { name = "the spot to shoot the " .. g.name, pos = sp, key = "ch7_gong" .. g.bit, walk_point = true,
+                    dist = math.sqrt((sp.x - pos.x) ^ 2 + (sp.z - pos.z) ^ 2),
+                    tip = "These gongs open the iron gate: " .. gong_list((gongs_of(crest_door(), GONGS, 13))) .. ". Other gongs reset it. At the spot I tell you when to shoot." }
             end
             return { name = "Bloodied Sword", pos = sw.pos, key = sw.key, item = true, go = sw.go, dist = sw.dist,
                 tip = "The iron gate is open. Hold W. When I say F ready, press F. Then press N." }
@@ -545,16 +671,29 @@ local function castle_step(pos)
             else
                 st.castle_i = 20
                 local mine, other
-                for _, g in ipairs(HALL_GONGS) do
+                local list = gongs_of(hall_gate(), HALL_GONGS, 6)
+                local lost
+                for _, g in ipairs(list) do
                     if s & g.bit == 0 then
-                        if g.far == far then mine = g else other = g end
+                        local sp
+                        if g.far ~= nil then sp = g.far == far and g.spot else sp = gong_spot(g, pos) end
+                        if sp then mine = mine or { name = g.name, bit = g.bit, spot = sp } else other = other or g end
+                        if not sp and g.far == nil then
+                            st.gong_miss = st.gong_miss or {}
+                            st.gong_miss[g.bit .. tostring(far)] = true
+                            if st.gong_miss[g.bit .. "true"] and st.gong_miss[g.bit .. "false"] then lost = g end
+                        end
                     end
+                end
+                if not mine and lost then
+                    return { name = "the " .. lost.name, pos = lost.aim, no_route = true,
+                        tip = "I find no free line to it from either side of the hall. Walk a few steps along this walkway, then press N again." }
                 end
                 log.info("[RE4Access] hall step: far " .. tostring(far) .. " crest " .. tostring(s))
                 if mine then
                     return { name = "the spot to shoot the " .. mine.name, pos = mine.spot, key = "ch7_hallgong" .. mine.bit, walk_point = true,
                         dist = math.sqrt((mine.spot.x - pos.x) ^ 2 + (mine.spot.z - pos.z) ^ 2),
-                        tip = "Two gongs open the iron gates: the Dolphin on this side of the hall, the Snake on the far side. At the spot I tell you when to shoot." }
+                        tip = "These gongs open the iron gates: " .. gong_list(list) .. ". You may need both sides of the hall. At the spot I tell you when to shoot." }
                 end
                 -- this side's gong is rung: the chandelier to the other side
                 local jz, fz = far and 57.5 or 46.5, far and 57.02 or 46.93

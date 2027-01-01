@@ -36,6 +36,41 @@
 13480 | Leon gets out of the car.
 14255 | Leon walks alone down the dark forest path.
 
+[1_10153] Chapter 1: the man in the cabin
+10 | Leon stands at an old wooden door.
+300 | He pushes it open. A dark room, a fire burning at the far end.
+880 | A man in ragged clothes walks past him without a look.
+1400 | The man goes to the fire and turns his back on Leon.
+2230 | Leon looks around. Something on the floor catches his eye.
+2700 | He bends down and picks it up.
+2850 | A policeman's ID card, smeared with blood. The photo shows the older policeman from the car.
+3190 | The man swings an axe at Leon! Leon stops it with his knife.
+3560 | They struggle. Leon throws him off.
+3720 | Leon draws his gun. The man crashes to the floor.
+3900 | He lies still, his face covered in blood.
+4150 | Leon turns to the dark passage behind him.
+
+[1_10154] Chapter 1: the body in the cellar
+10 | Leon pulls a curtain aside, his flashlight on.
+300 | A cellar with stone walls and candles. He searches it with his light.
+1000 | A body in a police uniform.
+1290 | The face is covered in blood. One eye is torn out.
+1490 | A radio lies on him.
+2290 | Leon stands up and looks around the cellar.
+
+[1_10155] Chapter 1: the map on the wall, and out of the window
+10 | Leon comes up through a door, gun in hand, and bolts it behind him.
+600 | On the wall, lit by candles, hang a big map, notes and photos.
+950 | On the map, the word Valdelobos, and a photo of a bound, bloody body.
+1200 | He puts a finger to his earpiece.
+2890 | Leon turns to the door.
+3060 | An axe splits the wood.
+3260 | Villagers break in. Leon raises his gun.
+3670 | He jumps out of the window and lands outside, in the dark.
+4110 | Up at the window stands a bald man with an axe, staring down at him.
+4400 | Then the window is empty.
+4600 | Leon looks down the forest path.
+
 [1_10008] Chapter 1: the man with the chainsaw
 10 | A tall wooden gate in the village wall.
 230 | A man steps in, an orange chainsaw in his hands.
@@ -82,6 +117,83 @@
 7020 | He gets up, his hands free, and smiles.
 7340 | He spreads his arms and backs away.
 7500 | Luis is gone. Leon stands alone beside the dead villager.
+
+[1_10016] Chapter 2: the village chief
+10 | A dark bedroom. Leon senses something and turns.
+290 | The huge bearded man in the hat!
+430 | Leon fires. It does nothing.
+560 | He strikes Leon down. The pistol slides across the floor.
+900 | He grabs Leon by the neck and lifts him off his feet.
+1120 | He pins him at the window.
+1480 | One of Leon's eyes snaps open.
+1580 | A shot hits the window. The glass bursts and the man's hat flies off.
+1850 | The man, bald, stares out.
+2040 | He drops Leon beside the bed.
+2300 | He glares out of the broken window.
+2640 | His boots pass Leon, who lies on the floor. He leaves.
+3020 | Leon gets up and takes his pistol.
+3440 | He looks after him, his face hard.
+
+[1_10128] The Merchant at the gate
+10 | Behind a barred window, a hooded man with a big pack.
+
+[1_10015] Chapter 3: the wolf in the trap
+10 | A white wolf is caught in a bear trap. Leon kneels beside it.
+330 | He forces the jaws open. The wolf bares its teeth.
+530 | It is free, and looks back at him.
+880 | Leon turns to go.
+
+[1_10137] Chapter 3: the church
+10 | A stone church at dusk, ivy on the wall.
+290 | Bars block the door.
+
+[1_10017] Chapter 3: through the binoculars, the boat on the lake
+10 | Two villagers in a motorboat, out on the lake.
+290 | They bend down and lift something heavy: a body in dark clothes.
+620 | They throw it overboard.
+900 | It floats. They start the motor and drive off.
+1270 | The body drifts alone.
+1390 | Something huge takes it.
+
+[1_10018] Chapter 3: Leon goes out on the lake
+10 | At the dock, Leon starts the motor of the boat.
+640 | He drives out. The water sprays. Far away, a castle stands over the lake.
+1100 | Evening mist. He is alone on the wide water.
+1480 | The motor dies. Leon bends over it and pulls the cord.
+1990 | The boat jolts. He grabs the sides.
+2280 | He leans out and searches the water.
+2620 | Dead tree stumps stand in the lake. Nothing moves.
+3100 | Leon turns his head.
+3220 | A giant creature shoots up beside the boat, its clawed leg above him!
+3480 | It crashes back into the water. The wave throws Leon down.
+3740 | The boat is torn forward. The beast is pulling it along.
+
+[1_10019] Chapter 3 ending: the end of the lake monster
+10 | The monster rears out of the water and crashes down again.
+300 | Leon holds a harpoon.
+420 | It rises right before him.
+560 | It falls back and sinks. The water grows still.
+930 | From above: the small boat, and a red cloud of blood spreading beside it.
+1250 | Leon looks out over the water.
+1420 | He doubles over the side of the boat, a hand to his mouth.
+1790 | His reflection in the red water.
+1950 | His hand goes limp.
+2080 | He falls backward.
+2190 | Leon lies unconscious in the boat, drifting on dark red water.
+
+[1_10020] Chapter 4 opening: the dream, and Leon wakes up in the boat
+1210 | The man in the black hood reaches out for Leon.
+1400 | Leon bends in pain and holds his neck.
+1620 | He screams.
+1750 | He wakes up, lying in the boat. Night.
+1950 | He looks at his hands.
+2130 | The boat floats on the lonely lake.
+2380 | Behind him, the towers of the castle.
+2850 | He starts the motor. A fire burns on the shore.
+3110 | He drives toward a hut by the water.
+
+[1_20121] Chapter 4: the boathouse
+100 | Leon stands in a dark wooden boathouse. A few steps lead up from the water.
 
 [1_10092] Chapter 10 opening: Ada on the castle wall
 30 | Night. Ada Wong, in a red sweater, walks along the castle battlements. Fires burn in metal braziers.
@@ -507,6 +619,15 @@
 1057 | He runs down a tilting beam and jumps.
 1393 | He lands on the lowest platform, tentacles all around him.
 1740 | A mountain of black flesh rises in front of him. High in its middle glows a huge orange eye.
+
+[1_20118] Chapter 16: Ada brings a rocket launcher
+1 | Ada, with a rocket launcher.
+215 | She throws it. It lands on the ground.
+
+[1_20119] Chapter 16: Saddler, one huge mass
+5 | Huge dark tentacles and claws swing between the steel beams.
+250 | In the middle, a face with many folds opens.
+480 | Above it, Saddler's own face looks down, grown into the monster.
 
 [1_10158] Chapter 16: the end of Saddler
 5 | The rocket hits the eye. A gigantic explosion.

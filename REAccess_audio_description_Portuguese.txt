@@ -35,6 +35,41 @@
 13480 | Leon sai do carro.
 14255 | Leon desce sozinho a trilha escura da floresta.
 
+[1_10153] Chapter 1: the man in the cabin
+10 | Leon está diante de uma velha porta de madeira.
+300 | Ele a empurra. Uma sala escura, com um fogo aceso ao fundo.
+880 | Um homem de roupas esfarrapadas passa por ele sem olhar.
+1400 | O homem vai até o fogo e dá as costas para Leon.
+2230 | Leon olha em volta. Algo no chão chama sua atenção.
+2700 | Ele se abaixa e o pega.
+2850 | O crachá de um policial, sujo de sangue. Na foto, o policial mais velho do carro.
+3190 | O homem ataca Leon com um machado! Leon o detém com a faca.
+3560 | Eles lutam. Leon o empurra.
+3720 | Leon saca a arma. O homem desaba no chão.
+3900 | Ele fica imóvel, com o rosto coberto de sangue.
+4150 | Leon se vira para a passagem escura atrás dele.
+
+[1_10154] Chapter 1: the body in the cellar
+10 | Leon afasta uma cortina, com a lanterna acesa.
+300 | Um porão de paredes de pedra, com velas. Ele o vasculha com a luz.
+1000 | Um corpo com uniforme de policial.
+1290 | O rosto está coberto de sangue. Um olho foi arrancado.
+1490 | Há um rádio sobre ele.
+2290 | Leon se levanta e olha em volta do porão.
+
+[1_10155] Chapter 1: the map on the wall, and out of the window
+10 | Leon entra por uma porta, arma na mão, e a tranca atrás de si.
+600 | Na parede, à luz de velas, há um grande mapa, notas e fotos.
+950 | No mapa, a palavra Valdelobos e a foto de um corpo amarrado e ensanguentado.
+1200 | Ele leva um dedo ao fone.
+2890 | Leon se vira para a porta.
+3060 | Um machado racha a madeira.
+3260 | Aldeões arrombam a porta. Leon ergue a arma.
+3670 | Ele salta pela janela e cai do lado de fora, no escuro.
+4110 | Na janela, um homem careca com um machado o encara.
+4400 | Então a janela fica vazia.
+4600 | Leon olha para a trilha na floresta.
+
 [1_10008] Chapter 1: the man with the chainsaw
 10 | Um portão alto de madeira no muro da vila.
 230 | Um homem entra com uma motosserra laranja nas mãos.
@@ -81,6 +116,83 @@
 7020 | Ele se levanta com as mãos livres e sorri.
 7340 | Ele abre os braços e se afasta.
 7500 | Luis se foi. Leon está sozinho ao lado do aldeão morto.
+
+[1_10016] Chapter 2: the village chief
+10 | Um quarto escuro. Leon sente algo e se vira.
+290 | O homem enorme de barba e chapéu!
+430 | Leon atira. Não adianta.
+560 | Ele derruba Leon. A pistola desliza pelo chão.
+900 | Ele agarra Leon pelo pescoço e o ergue do chão.
+1120 | Ele o prensa contra a janela.
+1480 | Um olho de Leon se abre de repente.
+1580 | Um tiro atinge a janela. O vidro estoura e o chapéu do homem voa.
+1850 | O homem, careca, olha para fora.
+2040 | Ele larga Leon ao lado da cama.
+2300 | Ele olha com raiva pela janela quebrada.
+2640 | As botas passam por Leon, caído no chão. Ele vai embora.
+3020 | Leon se levanta e pega a pistola.
+3440 | Ele olha na direção dele, com o rosto duro.
+
+[1_10128] The Merchant at the gate
+10 | Atrás das grades, um homem encapuzado com uma mochila.
+
+[1_10015] Chapter 3: the wolf in the trap
+10 | Um lobo branco está preso numa armadilha. Leon se ajoelha ao lado dele.
+330 | Ele força a armadilha a abrir. O lobo mostra os dentes.
+530 | Está livre, e olha para ele.
+880 | Leon se vira para ir.
+
+[1_10137] Chapter 3: the church
+10 | Uma igreja de pedra ao anoitecer, hera na parede.
+290 | Grades bloqueiam a porta.
+
+[1_10017] Chapter 3: through the binoculars, the boat on the lake
+10 | Dois aldeões num barco a motor, no meio do lago.
+290 | Eles se abaixam e erguem algo pesado: um corpo de roupas escuras.
+620 | Eles o jogam na água.
+900 | Ele flutua. Eles ligam o motor e vão embora.
+1270 | O corpo fica à deriva, sozinho.
+1390 | Algo enorme o leva.
+
+[1_10018] Chapter 3: Leon goes out on the lake
+10 | No cais, Leon liga o motor do barco.
+640 | Ele parte. A água espirra. Ao longe, um castelo se ergue sobre o lago.
+1100 | Névoa do anoitecer. Ele está sozinho na água.
+1480 | O motor morre. Leon se curva sobre ele e puxa a corda.
+1990 | O barco dá um solavanco. Ele se segura nas bordas.
+2280 | Ele se inclina e observa a água.
+2620 | Troncos mortos surgem do lago. Nada se move.
+3100 | Leon vira a cabeça.
+3220 | Uma criatura gigante surge ao lado do barco, com a pata de garras acima dele!
+3480 | Ela cai de volta na água. A onda derruba Leon.
+3740 | O barco é arrastado para a frente. A fera o está puxando.
+
+[1_10019] Chapter 3 ending: the end of the lake monster
+10 | O monstro se ergue da água e cai de novo.
+300 | Leon segura um arpão.
+420 | Ele surge bem à sua frente.
+560 | Ele tomba e afunda. A água se acalma.
+930 | De cima: o pequeno barco, e uma nuvem vermelha de sangue se espalha ao lado.
+1250 | Leon olha para a água.
+1420 | Ele se dobra sobre a borda do barco, a mão na boca.
+1790 | Seu reflexo na água vermelha.
+1950 | Sua mão fica mole.
+2080 | Ele cai para trás.
+2190 | Leon jaz inconsciente no barco, à deriva na água vermelha e escura.
+
+[1_10020] Chapter 4 opening: the dream, and Leon wakes up in the boat
+1210 | O homem de capuz preto estende a mão para Leon.
+1400 | Leon se curva de dor e segura o pescoço.
+1620 | Ele grita.
+1750 | Ele acorda, deitado no barco. É noite.
+1950 | Ele olha para as mãos.
+2130 | O barco flutua no lago solitário.
+2380 | Atrás dele, as torres do castelo.
+2850 | Ele liga o motor. Um fogo arde na margem.
+3110 | Ele segue em direção a uma cabana na beira da água.
+
+[1_20121] Chapter 4: the boathouse
+100 | Leon está numa casa de barcos escura. Alguns degraus sobem da água.
 
 [1_10092] Chapter 10 opening: Ada on the castle wall
 30 | Noite. Ada Wong, de suéter vermelho, caminha pelas ameias do castelo. O fogo arde em braseiros de metal.
@@ -506,6 +618,15 @@
 1057 | Ele desce correndo por uma viga que se inclina e salta.
 1393 | Ele cai na plataforma mais baixa, cercado de tentáculos.
 1740 | Uma montanha de carne preta se ergue diante dele. No alto, bem no meio, brilha um enorme olho laranja.
+
+[1_20118] Chapter 16: Ada brings a rocket launcher
+1 | Ada, com um lança-foguetes.
+215 | Ela o joga. Ele cai no chão.
+
+[1_20119] Chapter 16: Saddler, one huge mass
+5 | Enormes tentáculos e garras escuras se agitam entre as vigas de aço.
+250 | No meio, um rosto cheio de dobras se abre.
+480 | Acima, o próprio rosto de Saddler olha para baixo, fundido ao monstro.
 
 [1_10158] Chapter 16: the end of Saddler
 5 | O foguete atinge o olho. Uma explosão gigantesca.

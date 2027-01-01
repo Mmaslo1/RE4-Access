@@ -270,6 +270,15 @@ function M.on_draw(el)
     local ok, go = pcall(function() return el:call("get_GameObject") end)
     if ok and go then drawn[go:get_address()] = { go = go, at = scan_tick } end
 end
+-- a screen drawn in the last frames, by name (parry.lua asks every frame, faster than scan)
+function M.drawn_named(pat)
+    for _, d in pairs(drawn) do
+        if scan_tick - d.at < 4 then
+            local ok, n = pcall(function() return d.go:call("get_Name") end)
+            if ok and n and n:find(pat) then return d.go end
+        end
+    end
+end
 
 -- Key Bindings screen (Gui_ui0416): keys are drawn as pictures, so read them from
 -- the screen's own data. Spoken after the action: "Aim Weapon: L, or right mouse".
