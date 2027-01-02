@@ -87,7 +87,7 @@ function S.status()
     if not fitted(3) then
         need = " Press F at the stand, pick the Blue Dial and choose Use."
     elseif not st.active then
-        need = " Press F at the stand to start. Then Backslash solves it for you."
+        need = RE4Access.answers and not RE4Access.answers.on and " Press F at the stand to start." or " Press F at the stand to start. Then Backslash solves it for you."
     end
     say("Stained glass: " .. table.concat(parts, ", ") .. "." .. need, true)
 end
@@ -97,7 +97,7 @@ local function guide_line(i)
     local a = st.angles[i]
     if not a then return NAMES[i] end
     if math.abs(a) <= LINED then return NAMES[i] .. " glass, lined up already." end
-    local k = key_for(i, a)
+    local k = not (RE4Access.answers and not RE4Access.answers.on) and key_for(i, a)
     local n = math.floor(math.abs(a) + 0.5)
     if k then return string.format("%s glass, %d degrees off. Hold %s.", NAMES[i], n, k) end
     return string.format("%s glass, %d degrees off.", NAMES[i], n)
@@ -105,6 +105,7 @@ end
 
 -- Backslash in the puzzle: turn every glass back to straight, a bit per frame
 function S.start_auto()
+    if RE4Access.answers and not RE4Access.answers.on then say(RE4Access.answers.NOT_NOW, true) return end
     if not st.comp then say("Not at the stained glass stand", true) return end
     if dial_missing() then say(MISSING, true) return end
     if not fitted(3) then say("The Blue Dial is not in yet. Press F at the stand and use it first.", true) return end
@@ -170,7 +171,7 @@ local function update()
         -- the handle (the Blue Dial) placed
         for i = 1, 3 do
             local fit = fitted(i)
-            if st.fit[i] == false and fit then say(NAMES[i] .. " handle is in place." .. (i == 3 and " Press Backslash and I solve the puzzle for you. If nothing happens, press F at the stand first." or ""), true) end
+            if st.fit[i] == false and fit then say(NAMES[i] .. " handle is in place." .. (i == 3 and (RE4Access.answers and not RE4Access.answers.on) and " Turn the glasses until the picture fits." or i == 3 and " Press Backslash and I solve the puzzle for you. If nothing happens, press F at the stand first." or ""), true) end
             st.fit[i] = fit
         end
         -- in the puzzle view (the walking camera is not the busy one)
@@ -186,7 +187,7 @@ local function update()
                 if dial_missing() then say("Stained glass puzzle. " .. MISSING, true)
                 elseif not fitted(3) then say("Stained glass puzzle. You have the Blue Dial. Press F at the stand, pick it and choose Use.", true)
                 else say("Stained glass puzzle. " .. table.concat(parts, ", ")
-                    .. ". Press Backslash and I solve it for you. Or turn the glasses yourself: I count the degrees.", true) end
+                    .. (RE4Access.answers and not RE4Access.answers.on and ". Turn each glass until it is straight: I count the degrees." or ". Press Backslash and I solve it for you. Or turn the glasses yourself: I count the degrees."), true) end
             else
                 RE4Access.in_puzzle = nil
                 st.auto = false
@@ -255,8 +256,8 @@ local function update()
             if now - st.said_at > 0.7 then
                 local n = math.floor(math.abs(a) + 0.5)
                 local worse = st.last_off and math.abs(a) > st.last_off + 1
-                local k = key_for(sel, a)
-                say(worse and (n .. ", wrong way" .. (k and (", hold " .. k) or "")) or tostring(n), true)
+                local k = not (RE4Access.answers and not RE4Access.answers.on) and key_for(sel, a)
+                say(worse and not (RE4Access.answers and not RE4Access.answers.on) and (n .. ", wrong way" .. (k and (", hold " .. k) or "")) or tostring(n), true)
                 st.said_at = now
                 st.last_off = math.abs(a)
             end

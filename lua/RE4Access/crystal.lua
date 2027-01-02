@@ -170,7 +170,7 @@ re.on_frame(function()
         if not guide.active then
             guide.active = true
             log.info("[RE4Access] crystal ball in use, camera " .. cam)
-            say("Turning the crystal ball. Press Backslash now, and I turn it to the right spot for you.", true)
+            say("Turning the crystal ball. Press Backslash, and I turn it to the right spot for you. Or by hand: tap D once and W once, then I say which key to hold.", true)
             guide.learn_said_at = now
             -- Slow ball: at full speed (70 degrees a second) the ball was past the
             -- spot before "Stop" was spoken (10/17). 12 a second is easy to stop.

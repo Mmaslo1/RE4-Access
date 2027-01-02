@@ -395,6 +395,53 @@
 2690 | Leon segura as grades.
 2840 | Ele baixa a cabeça.
 
+[1_10036] Chapter 8: Ada
+10 | Leon entra por uma porta de madeira numa sala à luz de velas.
+500 | Uma janela alta está aberta.
+890 | Ada está atrás dele, de suéter vermelho, com a arma apontada.
+1310 | Ele ergue as mãos.
+1955 | Ele se vira e agarra o braço dela. Os dois lutam.
+2200 | Ele afasta a arma dela.
+3365 | Ele segura a faca junto à garganta dela.
+3560 | Ele afasta a faca e se abaixa.
+4790 | Ada se vira para ir.
+4905 | Ela olha para trás.
+5375 | Leon olha para baixo.
+5560 | Ele se abaixa entre as estantes.
+5800 | Leon está sozinho na sala. Ada se foi.
+
+[1_10120] Chapter 8: a monk by the window
+10 | Uma sala escura. Um monge de capuz junto à janela.
+200 | Pernas de inseto saem dele.
+
+[1_20113] Chapter 8: the armored giant
+10 | Fogos ardem nos muros do castelo.
+145 | Atrás das ameias surge um gigante.
+330 | Uma máscara de ferro cobre seu rosto.
+
+[1_20114] Chapter 8: the cannon hits the giant
+10 | O gigante cambaleia.
+125 | A cabeça está sem máscara e sangra, a boca aberta.
+370 | Ele cai.
+
+[1_10138] Chapter 8: the giant at the broken gate
+10 | O gigante voltou, bem na frente de Leon.
+290 | Leon recua cambaleando para o portão.
+440 | O gigante estende a mão atrás dele.
+680 | Então ele escorrega e some.
+825 | Só restam tábuas quebradas.
+
+[1_10037] Chapter 8 ending: Leon finds Ashley
+10 | Leon espia por uma pesada porta de madeira.
+330 | Um salão escuro sob um lustre. Leon entra.
+780 | Ashley está curvada num sofá.
+1240 | Veias escuras cobrem as mãos dela.
+2138 | Ela ergue os olhos para Leon.
+2228 | Leon estende a mão.
+2750 | Ele se senta ao lado dela.
+4175 | Ele põe a mão no ombro dela.
+4425 | Ashley sorri.
+
 [1_10092] Chapter 10 opening: Ada on the castle wall
 30 | Noite. Ada Wong, de suéter vermelho, caminha pelas ameias do castelo. O fogo arde em braseiros de metal.
 330 | Ela para e leva um rádio ao ouvido.

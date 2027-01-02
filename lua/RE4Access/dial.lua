@@ -39,7 +39,13 @@ local function scan(now)
     end)
 end
 
+local off_blocks
+local function off() return RE4Access.answers and not RE4Access.answers.on end
 local function picture(l, ring, b)
+    if off() then
+        local w = off_blocks and l.words and RE4Access.answers.dial_picture(off_blocks, b:get_field("_Index"))
+        return w or "picture " .. (b:get_field("_Index") + 1) .. " of " .. #tostring(b:get_field("_String"))
+    end
     local idx, correct = b:get_field("_Index"), b:get_field("_Correct")
     if l.words and l.words[ring] and idx == correct then return l.words[ring] end
     return "picture " .. (idx + 1) .. " of " .. #tostring(b:get_field("_String"))
@@ -49,7 +55,7 @@ end
 D.up = D.up or "W"
 local function hint(l, ring, b)
     local idx, correct, n = b:get_field("_Index"), b:get_field("_Correct"), #tostring(b:get_field("_String"))
-    if not (l.words and l.words[ring]) then return "" end
+    if off() or not (l.words and l.words[ring]) then return "" end
     if idx == correct then return ", right" end
     local up = (correct - idx) % n
     local key, k = D.up, up
@@ -59,6 +65,12 @@ end
 function D.status()
     if not cur then return nil end
     local bl = cur.dl:get_field("_Blocks"):get_elements()
+    if off() then
+        off_blocks = bl
+        local w = {}
+        for i, b in ipairs(bl) do w[#w + 1] = "ring " .. i .. ", " .. picture(cur, i, b) end
+        return "Now: " .. table.concat(w, "; ") .. ". Ring " .. (cur.dl:get_field("_CurDigit") + 1) .. " is chosen. Press F to try the lock."
+    end
     for i, b in ipairs(bl) do
         if b:get_field("_Index") ~= b:get_field("_Correct") then
             local ring = cur.dl:get_field("_CurDigit") + 1
@@ -102,6 +114,7 @@ re.on_frame(function()
     RE4Access.dial_at = os.clock()
     pcall(function()
         local blocks = active.dl:get_field("_Blocks"):get_elements()
+        off_blocks = blocks
         local ring = active.dl:get_field("_CurDigit") + 1
         local idx = {}
         for i, b in ipairs(blocks) do idx[i] = b:get_field("_Index") end
@@ -125,7 +138,7 @@ re.on_frame(function()
                 end
                 local all = true
                 for _, b in ipairs(blocks) do if b:get_field("_Index") ~= b:get_field("_Correct") then all = false end end
-                say(picture(active, ring, blocks[ring]) .. (all and ". All rings are right. Press F to open it." or hint(active, ring, blocks[ring]) .. "."), true)
+                say(picture(active, ring, blocks[ring]) .. (all and not off() and ". All rings are right. Press F to open it." or hint(active, ring, blocks[ring]) .. "."), true)
             end
         end
         prev = { ring = ring, idx = idx }

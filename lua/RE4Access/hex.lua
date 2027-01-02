@@ -67,6 +67,7 @@ re.on_frame(function()
     end)
     if not ok then return end
     local k, pad = known_for(cur.name), on_pad()
+    if RE4Access.answers and not RE4Access.answers.on then k = nil end   -- 1/2/2027: only how it lies, and whether it fits
     -- by name: the list is made new every 2 s, and the whole text was said again each time (12/29)
     if active ~= cur.name then
         active, said_fit = cur.name, false

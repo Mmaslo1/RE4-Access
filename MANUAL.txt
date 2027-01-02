@@ -1,5 +1,5 @@
 RE4 ACCESS MANUAL
-Version 0.40.0. A blind accessibility mod for Resident Evil 4, the 2023 remake, on Steam.
+Version 0.40.1. A blind accessibility mod for Resident Evil 4, the 2023 remake, on Steam.
 
 Move through this file with your screen reader's find command. The parts are:
 PART 1: INSTALLING AND UPDATING
@@ -72,7 +72,8 @@ You can change all of these in the mod menu. The mod never uses Ctrl, Insert or 
 Except for repeat, they stay silent in cutscenes, in the shop and in the pause menu.
 
 FINDING YOUR WAY
-N                    Next step in the story
+N                    Next step in the story, short. Press N twice, quickly, to hear all of it.
+                     Otherwise you hear the rest when you get to the place.
 Shift+N              How far the route still is, while a route runs
 J                    How far the route still is
 Period               Next turn on the route
@@ -251,6 +252,21 @@ Cue sounds, off until you turn them on: mod menu, Settings, near the end, "Cue s
   Two quick high clicks: the aim is on an enemy. One low click: the aim is on a thing, for example a lock.
   Three rising notes: you can do a stealth kill now.
   A low falling buzz: the way is shut now, for example locked, or it opens later in the story.
+Puzzle answers, on until you turn it off: mod menu, Settings, "Puzzle answers". On: the mod tells you how to solve
+the puzzles, and for some of them Backslash does it. Off: the mod only says what there is to see and which keys to
+use, and you solve them yourself. You can switch it at any time, also in the middle of a puzzle. Off covers:
+  Chapter 2: the emblem stand and the picture lock. Chapter 4: the symbol buttons. Chapter 5: the stained glass.
+  Chapter 7: the sword paintings. Chapter 8: the stone table. Chapter 9: the clock and Ashley's lanterns.
+  N says what there is to see, for example the marks on the wall, and still leads you to the puzzle.
+  Symbol buttons: the bracket keys read them, Backslash pushes the one you heard last.
+  The crystal ball and the electric locks keep their help, they can't be done without seeing them.
+Wall sound, off until you turn it on: mod menu, Settings, last one in the list, "Wall sound". Each time you
+choose it, it changes: off, quiet, medium, loud. Wear headphones.
+  Wind in the left or right ear: a wall or object on that side, closer than 1.5 meters.
+  A low pulsing hum in the middle: something is in front of you, closer than 3 meters.
+  Louder means closer. No sound means the way is open. It stops when you stand still for 4 seconds, and comes back
+  when you walk or turn. It does not warn about enemies or about edges where you can fall.
+  To find the way round things yourself, use it with Explore mode (F9): N then only says where the goal is.
 Buzz: you were grabbed, are burning, or are caught in a bear trap.
 Two bell notes, high then low: you reached a spot where F is needed. Let go of W and listen.
 Click: you lost health. Off until you turn it on with F7.

@@ -172,7 +172,7 @@ function C.part1(pos)
         local horn = item_near("Unicorn Horn", pos, 40)
         if horn then
             local c = {} for k, v in pairs(horn) do c[k] = v end
-            c.tip = "Press F at F ready."
+            c.tip = "When I say F ready, press F."
             return c
         end
         local s2, s1 = V(272.2, 30.7, 57.7), V(272.3, 30.7, 54.4)
@@ -241,7 +241,7 @@ function C.part2(pos)
         local crown = item_near("Elegant Crown", pos, 60)
         if crown then
             local c = {} for k, v in pairs(crown) do c[k] = v end
-            c.tip = "A treasure. Press F at F ready."
+            c.tip = "A treasure. When I say F ready, press F."
             return c
         end
         -- 11/26: the herb and the ladder are past a narrow squeeze gap (gm91_004,

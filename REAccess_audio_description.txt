@@ -396,6 +396,53 @@
 2690 | Leon holds on to the bars.
 2840 | He lowers his head.
 
+[1_10036] Chapter 8: Ada
+10 | Leon comes through a wooden door into a room lit by candles.
+500 | A tall window stands open.
+890 | Ada stands behind him in a red sweater, her gun at his head.
+1310 | He lifts his hands.
+1955 | He spins round and grabs her arm. They fight.
+2200 | He pushes her gun aside.
+3365 | He holds his knife at her throat.
+3560 | He takes the knife away and bends down.
+4790 | Ada turns to go.
+4905 | She looks back at him.
+5375 | Leon looks down.
+5560 | He bends down between the shelves.
+5800 | Leon is alone in the room. Ada is gone.
+
+[1_10120] Chapter 8: a monk by the window
+10 | A dark room. A hooded monk stands by a window.
+200 | Insect legs grow out of it.
+
+[1_20113] Chapter 8: the armored giant
+10 | Fires burn on the castle walls.
+145 | Behind the battlements a giant rises.
+330 | An iron mask covers its face.
+
+[1_20114] Chapter 8: the cannon hits the giant
+10 | The giant staggers.
+125 | Its head is bare and bloody, the mouth wide open.
+370 | It goes down.
+
+[1_10138] Chapter 8: the giant at the broken gate
+10 | The giant is back, right in front of Leon.
+290 | Leon stumbles back into the gateway.
+440 | The giant reaches after him.
+680 | Then it slides away and is gone.
+825 | Only broken planks are left.
+
+[1_10037] Chapter 8 ending: Leon finds Ashley
+10 | Leon looks in through a heavy wooden door.
+330 | A grand dark room under a chandelier. Leon walks in.
+780 | Ashley sits bent over on a sofa.
+1240 | Dark veins run over her hands.
+2138 | She looks up at Leon.
+2228 | Leon holds out his hand.
+2750 | He sits down beside her.
+4175 | He puts a hand on her shoulder.
+4425 | Ashley smiles.
+
 [1_10092] Chapter 10 opening: Ada on the castle wall
 30 | Night. Ada Wong, in a red sweater, walks along the castle battlements. Fires burn in metal braziers.
 330 | She stops and raises a radio to her ear.

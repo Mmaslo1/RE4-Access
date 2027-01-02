@@ -1,3 +1,28 @@
+=== Wall sound (1/2/2027) ===
+1. Mod menu, Settings, "Wall sound": choose medium. Headphones on.
+2. Walk along a wall: wind in that ear? Turn to the wall: a hum in the middle, louder as you get closer?
+3. F9 (Explore mode), walk round a house or crate by ear. Does the sound stop where the way is open?
+4. Stairs: does it stay quiet in front? Is it too loud or too much with the game's own sounds?
+5. Turn both off again if you don't want them.
+
+=== 0.39.6 (1/1/2027) ===
+1. Shoot an enemy in the head or leg: does the mod say "Stunned", how far and which side? Run there, F.
+2. Merchant, Sell: Up and Down through the list. Is every item read?
+3. If you like: Settings, near the end: Stun sound, Cue sounds. Enemy sound is a growl now.
+
+=== Chapter 16 (12/30), for the user ===
+1. Load the Chapter 16 autosave, press N, play the chapter. CHAPTER16_GUIDE.txt has every part.
+2. Tell Claude every place where N was wrong, or you stood still for more than a minute.
+3. Saddler part one: is there enough time to run when the mod says Strike?
+4. The scooter: are Left and Right said early enough?
+5. The scenes: is the description in the right moment?
+
+=== Chapter 15 (12/30), for the user ===
+1. Load the Chapter 15 autosave, press N, play the chapter. CHAPTER15_GUIDE.txt has every part.
+2. Tell Claude every place where N was wrong, or you stood still for more than a minute.
+3. The second crank: is the extra time right, too much or too little?
+4. The scenes: is the description in the right moment?
+
 === 0.35.2 (12/23) ===
 1. F1, Settings, last lines: "F sound". Turn it on. Pick an item, Shift+Backslash, hold W: bells before it, ding when F works?
 2. Turn it off again if you don't want it.

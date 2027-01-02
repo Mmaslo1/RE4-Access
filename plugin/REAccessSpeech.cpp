@@ -1,6 +1,7 @@
 // REAccessSpeech - REFramework plugin that speaks text through the player's screen reader.
 // 0.7.2 (2026-12-28): speech file read every 8 ms (was 25); older lines are skipped when a newer one cuts them off.
 // 0.7.1 (2026-12-27): enemy sound louder and higher (218 Hz at half volume was lost under the game).
+// 0.9.0 (2027-01-02): wall sound (see "walls" below), asked for on the forum.
 // 0.8.0 (2027-01-01): the enemy sound is a growl now (players mixed the two knocks up), "STUN" = quick
 //   bright pings from a stunned enemy, "#stop" = silence at once (mod button of the controller).
 // 0.7.0 (2026-12-26): enemy sound: "ENEMY" instead of "END" in the beacon file = a lower, rougher knock.
@@ -550,6 +551,103 @@ static DWORD WINAPI BeaconWorker(LPVOID) {
     }
 }
 
+// ---------------- walls: wind in the ear where a wall is, a hum for one in front (0.9.0) ----------------
+// Off by default. While it is on, RE4Access\walls.lua rewrites about 10 times a second
+//   reframework\data\REAccess_walls.txt:  <left 0-1> <front 0-1> <right 0-1> <volume 0-1> WALL
+// No new file for 0.6 s = fades to silence; the sound device is closed after 5 s.
+static bool ReadWalls(const std::wstring& path, double v[4]) {
+    WIN32_FILE_ATTRIBUTE_DATA d;
+    if (!GetFileAttributesExW(path.c_str(), GetFileExInfoStandard, &d)) return false;
+    FILETIME n; GetSystemTimeAsFileTime(&n);
+    ULARGE_INTEGER a, b;
+    a.LowPart = d.ftLastWriteTime.dwLowDateTime; a.HighPart = d.ftLastWriteTime.dwHighDateTime;
+    b.LowPart = n.dwLowDateTime; b.HighPart = n.dwHighDateTime;
+    if (b.QuadPart > a.QuadPart + 6000000ULL) return false;
+    std::ifstream f(path);
+    double t[4]; std::string end;
+    if (!(f >> t[0] >> t[1] >> t[2] >> t[3] >> end) || end != "WALL") return false;   // maybe half written
+    for (int i = 0; i < 4; i++) v[i] = t[i] < 0 ? 0 : t[i] > 1 ? 1 : t[i];
+    return true;
+}
+
+// The sound itself, apart from the device, so that a test can write it to a file.
+struct WallSynth {
+    double g[3] = {}, lp[2] = {}, hp[2] = {}, t = 0;
+    unsigned seed = 12345;
+    void Block(short* o, int n, int rate, const double want[3]) {
+        const double PI = 3.14159265358979;
+        for (int i = 0; i < n; i++) {
+            for (int q = 0; q < 3; q++) g[q] += (want[q] - g[q]) * 0.0006;   // about 40 ms, no clicks
+            t += 1.0 / rate; if (t >= 10.0) t -= 10.0;                       // whole periods of all tones
+            double out[2];
+            for (int e = 0; e < 2; e++) {
+                seed = seed * 1664525u + 1013904223u;
+                double w = (double)(seed >> 8) / 8388608.0 - 1.0;
+                lp[e] += (w - lp[e]) * 0.10; hp[e] += (lp[e] - hp[e]) * 0.02;  // wind, roughly 150 to 750 Hz
+                out[e] = (lp[e] - hp[e]) * 2.2 * g[e ? 2 : 0];
+            }
+            double hum = (std::sin(2 * PI * 200 * t) + 0.4 * std::sin(2 * PI * 400 * t)) * (0.55 - 0.45 * std::cos(2 * PI * 5 * t)) * 0.5 * g[1];
+            for (int e = 0; e < 2; e++) {
+                double x = (out[e] + hum) * 9000.0;
+                o[i * 2 + e] = (short)(x > 32000 ? 32000 : x < -32000 ? -32000 : x);
+            }
+        }
+    }
+};
+
+static DWORD WINAPI WallWorker(LPVOID) {
+    const int RATE = 44100, N = 882, BUFS = 4;   // 20 ms blocks
+    std::wstring path = g_gameDir + L"\\reframework\\data\\REAccess_walls.txt";
+    HWAVEOUT dev = nullptr;
+    WAVEHDR hdr[BUFS] = {};
+    std::vector<short> mem(BUFS * N * 2);
+    WallSynth syn;
+    double v[4] = {};
+    DWORD lastOn = 0, lastRead = 0;
+    bool logged = false;
+    for (;;) {
+        DWORD now = GetTickCount();
+        if (!dev || now - lastRead >= 30) {
+            lastRead = now;
+            if (ReadWalls(path, v)) lastOn = now;
+            else if (now - lastOn > 300) v[3] = 0;
+        }
+        if (!dev) {
+            if (v[3] <= 0) { Sleep(100); continue; }
+            WAVEFORMATEX wf = {}; wf.wFormatTag = WAVE_FORMAT_PCM; wf.nChannels = 2; wf.nSamplesPerSec = RATE;
+            wf.wBitsPerSample = 16; wf.nBlockAlign = 4; wf.nAvgBytesPerSec = RATE * 4;
+            if (waveOutOpen(&dev, WAVE_MAPPER, &wf, 0, 0, CALLBACK_NULL) != MMSYSERR_NOERROR) {
+                dev = nullptr;
+                if (!logged) { logged = true; Log("Walls: no sound device"); }
+                Sleep(3000); continue;
+            }
+            Log("Walls on");
+            for (int i = 0; i < BUFS; i++) {
+                hdr[i] = WAVEHDR{}; hdr[i].lpData = (LPSTR)&mem[i * N * 2]; hdr[i].dwBufferLength = N * 4;
+                waveOutPrepareHeader(dev, &hdr[i], sizeof(WAVEHDR));
+                hdr[i].dwFlags |= WHDR_DONE;
+            }
+        }
+        if (now - lastOn > 5000) {
+            waveOutReset(dev);
+            for (auto& h : hdr) waveOutUnprepareHeader(dev, &h, sizeof(WAVEHDR));
+            waveOutClose(dev); dev = nullptr;
+            Log("Walls off");
+            continue;
+        }
+        bool wrote = false;
+        double want[3] = { v[0] * v[3], v[1] * v[3], v[2] * v[3] };
+        for (auto& h : hdr) {
+            if (!(h.dwFlags & WHDR_DONE)) continue;
+            syn.Block((short*)h.lpData, N, RATE, want);
+            h.dwFlags &= ~WHDR_DONE;
+            waveOutWrite(dev, &h, sizeof(WAVEHDR));
+            wrote = true;
+        }
+        if (!wrote) Sleep(5);
+    }
+}
+
 // ---------------- file channel ----------------
 
 struct Message { long long id; bool interrupt; std::string text; };
@@ -675,13 +773,15 @@ static void Start() {
     // keep the previous run's log (10/12: an earlier fight's log was lost on restart)
     MoveFileExW(g_logFile.c_str(), (g_gameDir + L"\\REAccess_speech_log_prev.txt").c_str(), MOVEFILE_REPLACE_EXISTING);
     { std::ofstream f(g_logFile, std::ios::trunc); }
-    Log("REAccessSpeech 0.8.0 loaded");
+    Log("REAccessSpeech 0.9.0 loaded");
     g_dataDir = g_gameDir + L"\\reframework\\data";
     HANDLE h = CreateThread(nullptr, 0, Worker, nullptr, 0, nullptr);
     if (h) CloseHandle(h);
     h = CreateThread(nullptr, 0, UpdateWorker, nullptr, 0, nullptr);
     if (h) CloseHandle(h);
     h = CreateThread(nullptr, 0, BeaconWorker, nullptr, 0, nullptr);
+    if (h) CloseHandle(h);
+    h = CreateThread(nullptr, 0, WallWorker, nullptr, 0, nullptr);
     if (h) CloseHandle(h);
 }
 

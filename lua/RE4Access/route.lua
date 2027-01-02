@@ -498,9 +498,33 @@ local function ladder_spot(pos, a)
     end)
 end
 
+-- Loose ladders (their boxes have "fit"): is Leon inside one of the game's F boxes? nil = an ordinary ladder
+function R.ladder_inside(pos, spots, edge)
+    local known
+    for _, b in ipairs(spots or {}) do
+        local f = b.fit
+        if f then
+            known = known or false
+            local x, z = pos.x - b.x, pos.z - b.z
+            if math.abs(b.y - pos.y) < 0.8 and math.abs(x * f.sx + z * f.sz) < f.w - edge and math.abs(x * f.dx + z * f.dz) < f.d - edge then return true end
+        end
+    end
+    return known
+end
+function R.body_to(pos, face)
+    local tr = sdk.get_managed_singleton("chainsaw.CharacterManager"):call("getPlayerContextRef"):call("get_BodyGameObject"):call("get_Transform")
+    local z, want = tr:call("get_AxisZ"), math.atan(face.x - pos.x, face.z - pos.z)
+    local off = math.abs((math.atan(z.x, z.z) - want + math.pi) % (2 * math.pi) - math.pi)
+    if off < math.rad(25) then return false end
+    tr:call("set_Rotation", Quaternion.new(math.cos(want / 2), 0, math.sin(want / 2), 0))
+    log.info(string.format("[RE4Access] body turned %.0f degrees to the ladder", math.deg(off)))
+    return true
+end
 -- true when Leon stands where the game takes F for this ladder
 local function ladder_ready(pos, a, now)
     if not a.spots then return true end
+    local inside = R.ladder_inside(pos, a.spots, 0.05)
+    if inside ~= nil then return inside end
     for _, b in ipairs(a.spots) do
         if dist2d(b, pos) < 0.32 then return true end
     end
@@ -676,6 +700,28 @@ local function follow(pos, now)
         -- 11/8 Ch8 window: the user was shooting cultists (L held) at the sill,
         -- the 20 s ran out and the good window was marked bad. Aiming or an
         -- enemy within 6 m restarts the clock.
+        -- 1/2/2027 Ch8 castle wall: W held a moment too long, and he stood past the F box, against the edge: F did nothing.
+        -- Turn him back to the box; once he is in it, face the ladder and say F again.
+        if a.kind == "ladder" and a.exit.y > a.entry.y then R.ladder_up_at = now end
+        if a.kind == "ladder" and not RE4Access.is_down(0x57) and math.abs(pos.y - a.entry.y) < 0.6 and dist2d(pos, a.entry) < 1.6 then
+            local inside = R.ladder_inside(pos, a.spots, 0.02)
+            -- the game takes F only when Leon's BODY faces the ladder, not just the view. Live 1/2 08:41: F held with his
+            -- back to it = nothing; body turned = the next F took him down.
+            if inside then pcall(R.body_to, pos, a.face) end
+            if inside == false and now - (route.lad_at or -10) > 6 then
+                route.lad_at, route.lad_off = now, true
+                RE4Access.game.face_point(pts[#pts], true)
+                log.info(string.format("[RE4Access] beside the ladder F box at (%.2f,%.2f)", pos.x, pos.z))
+                say("You are just past the ladder. I turned you back to it. Tap W once.", true)
+                return
+            elseif inside and route.lad_off then
+                route.lad_off, route.lad_at, route.prompt_at, route.wait_since = nil, nil, now, now
+                RE4Access.game.face_point(a.face, true)
+                say(a.text, true)
+                return
+            end
+            if inside == false then return end
+        end
         if a.kind == "drop" and route.wait_since then
             local busy = false
             pcall(function()
@@ -1577,6 +1623,9 @@ local function connectors(near, dummies)
                 return
             end
             local l = go:call("getComponent(System.Type)", t_lad)
+            -- a loose ladder that lies on the ground is no way up or down
+            local lean = l and l:get_type_definition():get_full_name() == "chainsaw.GmLeaningLadder"
+            if lean and not l:call("get_IsUsable") then l = nil end
             if l and not is_bad_ladder(gp) then
                 local top
                 local ch = tr:call("get_Child")
@@ -1610,15 +1659,27 @@ local function connectors(near, dummies)
                         local cols = go:call("getComponent(System.Type)", sdk.typeof("via.physics.Colliders"))
                         local bfoot
                         for ci = 0, cols:call("get_NumColliders") - 1 do
-                            local box = cols:call("getColliders", ci):call("get_TransformedShape"):call("get_Box")
-                            local m = box.coord[3]
+                            -- 1/2/2027 Ch8 castle wall: a loose ladder (GmLeaningLadder) has other shapes between its F boxes.
+                            -- The first one ended this loop, no box was known, and F was said 2 cm past the real one.
+                            local okb, box, m = pcall(function()
+                                local sh = cols:call("getColliders", ci):call("get_TransformedShape")
+                                if sh:get_type_definition():get_full_name() ~= "via.physics.BoxShape" then return end
+                                local bx = sh:call("get_Box")
+                                return bx, bx.coord[3]
+                            end)
+                            if not okb or not m or lean and box.extent.x > 0.8 then goto next_box end
                             local q = { x = m.x, y = m.y, z = m.z }
                             boxes[#boxes + 1] = { x = q.x, y = q.y - 0.5, z = q.z }
+                            if lean then
+                                local sd, dp = box.coord[0], box.coord[2]
+                                boxes[#boxes].fit = { sx = sd.x, sz = sd.z, dx = dp.x, dz = dp.z, w = box.extent.x, d = box.extent.z }
+                            end
                             if math.abs(q.y - (top.y + 0.5)) < 0.8 then
                                 if not btop or dist2d(q, top) < dist2d(btop, top) then btop = q end
                             elseif math.abs(q.y - (gp.y + 0.5)) < 0.8 then
                                 if not bfoot or dist2d(q, gp) < dist2d(bfoot, gp) then bfoot = q end
                             end
+                            ::next_box::
                         end
                         if bfoot then foot = { x = bfoot.x, y = gp.y, z = bfoot.z } end
                     end)
@@ -2531,8 +2592,10 @@ function nav_route(from, goal, name, quiet)
             action = action_for(lad.c, lad.entry, lad.exit) }
         R.last_route = route.points
         log.info("[RE4Access] nav route: ladder right here")
-        RE4Access.game.face_point(lad.c.face, true)
+        local inside = R.ladder_inside(from, lad.c.boxes, 0.05)
+        RE4Access.game.face_point(inside == false and lad.entry or lad.c.face, true)
         local near = dist2d(from, lad.entry) < 0.4
+        if inside ~= nil then near = inside end
         say((lad.exit.y < from.y and "Ladder down right here. " or "Ladder up right here. ") .. (near and "Hold F down for 1 second." or "Hold W until I say Ladder, then let go of W and hold F down for 1 second."), not quiet)
         return true
     end

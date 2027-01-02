@@ -4,7 +4,7 @@ A blind accessibility mod for **Resident Evil 4 (2023 remake)**, Steam PC versio
 Made by a totally blind player, built with Claude Code.
 
 ## How to install (the easy way)
-1. Download the installer: [RE4Access_Setup_0.40.0.exe](https://github.com/Mmaslo1/RE4-Access/releases/latest/download/RE4Access_Setup_0.40.0.exe).
+1. Download the installer: [RE4Access_Setup_0.40.1.exe](https://github.com/Mmaslo1/RE4-Access/releases/latest/download/RE4Access_Setup_0.40.1.exe).
    If your browser asks whether to keep the file, choose Keep.
 2. Close the game if it is running. Press Enter on the downloaded file.
 3. If Windows says "Windows protected your PC": press Tab to "More info", Enter, then Tab to "Run anyway", Enter.
@@ -20,11 +20,29 @@ If there is one it says so; press **Shift+F1** to download it. It installs by it
 
 To remove the mod: Windows Settings, Apps, Installed apps, "RE4 Access", Uninstall.
 
-Prefer copying files by hand? Download [RE4Access_Share_0.40.0.zip](https://github.com/Mmaslo1/RE4-Access/releases/latest/download/RE4Access_Share_0.40.0.zip)
+Prefer copying files by hand? Download [RE4Access_Share_0.40.1.zip](https://github.com/Mmaslo1/RE4-Access/releases/latest/download/RE4Access_Share_0.40.1.zip)
 and follow the file "01 START HERE - HOW TO INSTALL.txt" inside it.
 All downloads: the [Releases page](https://github.com/Mmaslo1/RE4-Access/releases).
 
 **Read the [manual](MANUAL.txt)** for all keys and controller buttons.
+
+## New in 0.40.1
+- Chapter 8, the very start: N had no way and said "the trail" or "No walking route". It now leads through the garden, past the Merchant and up the stairs to the terrace in front of the storeroom.
+- Chapter 8, in front of the storeroom: N named a shutter much further on and said it was bolted. It now goes on to the fight with the cult leader. N leads you through the window and on into the room, where the fight starts by itself. Before, it told you to wait outside for an F that never came. L also finds the cult leader now when an invisible fence stands in between.
+- Chapter 8, after the lantern: N stopped at the save spot and said "You can quit". It now leads on along the corridor to the library.
+- Chapter 8, stone table: the mod now tells you every step by hand: which stone, which key, when to turn it. If you prefer, press Backslash and the mod puts the stones right for you. You do not have to use it.
+- Chapter 8, stone in the glass case: the mod said "press F" while the glass was still whole. It now says to break the glass first with Space and K, and tells you when it is broken.
+- Symbol puzzle and crystal ball: N now also tells you how to do them by hand, not only Backslash.
+- Clearer words in several places, for example "the lantern statue" instead of "Use Item".
+- Chapter 8, the weight that lowers the drawbridge: N led to a spot behind the raised bridge, where you could not get to and could not hit the weight. It now leads to a spot with a free line.
+- Chapter 8, the ladder down from the castle wall where the giant throws rocks: F did nothing. The mod said it a little past the right place, and Leon had his back to the ladder. It now leads you to the right place and turns Leon to the ladder. The same goes for all loose ladders.
+- Chapter 8, the cannon: after the giant goes down, N tells you to shoot the castle gate and which way to turn. Before, it told you to take the cannon you were already on.
+- Chapter 8, the rocks: they are announced once, then you go by the game's own sounds. There is also much less other speech while they fly.
+- Audio descriptions for 6 more scenes, all of Chapter 8, in English and Portuguese.
+- N is much shorter in every chapter: it says the next place and, if needed, one short warning. You hear the rest when you get there, or right away by pressing N twice quickly.
+- New setting "Puzzle answers", on by default: mod menu, Settings. Turn it off if you want to solve the puzzles yourself. The mod then only says what there is to see, for example the pictures on the stones and the marks on the wall, and which keys to use. Backslash then solves nothing. It covers the emblem stand, picture lock, symbol buttons, stained glass, sword paintings, stone table, the clock and Ashley's lanterns. The crystal ball and the electric locks keep their help.
+- Chapter 8, after the stone table: N led back to the corridor or to the chandelier lever. It now leads on to the clock, the Small Key and the way out.
+- New setting "Wall sound", off by default: mod menu, Settings. Wind in the left or right ear means a wall or object on that side. A low pulsing hum in the middle means something is in front of you. Louder means closer, and no sound means the way is open. It does not warn about enemies or edges you can fall from. It goes well with Explore mode (F9) if you want to find your own way.
 
 ## New in 0.40.0
 - **Parry sound, earlier for close swings**: the mod now learns each kind of swing while you fight. Once it has seen the same swing twice without a parry, the sound comes about 0.4 seconds before that swing ends, even if the game's parry icon is not up yet. If the icon comes earlier, as with lunges, the sound still comes with the icon. The mod remembers what it learned after you close the game. Thrown weapons and arrows are not changed.

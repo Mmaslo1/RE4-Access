@@ -567,6 +567,7 @@ end
 -- every sword says "can be used here"; the cursor sat on the Rusted Sword and the
 -- user put it back into painting 2 three times)
 function F.sword_wall_want(pos)
+    if RE4Access.answers and not RE4Access.answers.on then return nil end
     local best, bd
     for _, w in ipairs(sword_walls()) do
         local d = math.sqrt((w.x - pos.x) ^ 2 + (w.z - pos.z) ^ 2)
@@ -592,7 +593,7 @@ local function sword_watch()
         if not nx then
             say("All four swords are in the right paintings. The shutter opens. Press N.", true)
         else
-            say("Done. Press N: next, painting " .. nx.wall.n .. ".", true)
+            say(RE4Access.answers and not RE4Access.answers.on and "Done. N goes to the next painting." or "Done. Press N: next, painting " .. nx.wall.n .. ".", true)
         end
     end
     sword_sig = sig
@@ -789,6 +790,15 @@ local function castle_step(pos)
             if shut then
                 st.castle_i = 18
                 local nx = F.sword_next()
+                if nx and RE4Access.answers and not RE4Access.answers.on then
+                    -- answers off: N goes from painting to painting and says what is on it
+                    local walls, here = sword_walls(), nil
+                    for i, w in ipairs(walls) do if (w.x - pos.x) ^ 2 + (w.z - pos.z) ^ 2 < 1.8 ^ 2 then here = i end end
+                    local w = walls[here and here % #walls + 1 or 1]
+                    return { name = "painting " .. w.n .. " of 4", pos = { x = w.x, y = w.y, z = w.z }, go = w.go, key = "ch7_sword" .. w.n .. "look", dist = math.sqrt((w.x - pos.x) ^ 2 + (w.z - pos.z) ^ 2),
+                        tip = (RE4Access.answers.PAINTING[w.want] or "A knight") .. ". " .. (w.cur ~= -1 and "The " .. (SWORD_NAMES[w.cur] or "sword") .. " is in it. F takes it out." or "No sword is in it. F puts one in.")
+                            .. " Painting 1 is on the left, painting 4 on the right. Each needs its own sword. N goes to the next painting." }
+                end
                 if nx then
                     local w = nx.wall
                     local what = nx.put and ("put the " .. nx.sword .. " in it. Press F, then pick the " .. nx.sword .. " from your case and confirm.")

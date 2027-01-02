@@ -495,6 +495,10 @@ local function settings_items()
           adj = function(d) if RE4Access.describe then RE4Access.describe.next_language(d) end end },
         { text = function() return "Cue sounds, for aim on target, stealth kill ready and a way that is shut: " .. onoff(RE4Access.stun and RE4Access.stun.cues) .. "." end, act = function() if RE4Access.stun then RE4Access.stun.toggle_cues() end end },
         { text = function() return "Parry sound, a short ring of metal when you can parry an attack: " .. onoff(RE4Access.parry and RE4Access.parry.on) .. "." end, act = function() if RE4Access.parry then RE4Access.parry.toggle() end end },
+        { text = function() return "Puzzle answers. Off means I only say what there is to see, and you solve the puzzles yourself: " .. onoff(not RE4Access.answers or RE4Access.answers.on) .. "." end, act = function() if RE4Access.answers then RE4Access.answers.toggle() end end },
+        { text = function() return "Wall sound, wind on the side of a wall and a hum when something is in front of you: " .. (RE4Access.walls and RE4Access.walls.level or "off") .. "." end,
+          act = function() if RE4Access.walls then RE4Access.walls.next_level() end end,
+          adj = function(d) if RE4Access.walls then RE4Access.walls.next_level(d) end end },
     }
     if RE4Access.owner then
         if RE4Access.private_menu then RE4Access.private_menu(items, onoff, press_action, BY_ID) end
@@ -978,6 +982,7 @@ function C.pad_words(text)
         { "([Pp]ress) Left Control ONCE", "%1 the right stick in ONCE" }, { "([Pp]ress) Left Control", "%1 the right stick in" },
         { "[Hh]old Left Control", "hold the right stick pressed in" }, { "with Left Control", "with a click of the right stick" }, { "Left Control once", "Click the right stick once" },
         { "[Cc]lick the right mouse button", "Press \1B\2" }, { "[Pp]ress the right mouse button, then W to move up to Yes, then Enter", "Press \1B\2, then left stick up to Yes, then \1A\2" },
+        { "Press Right arrow, then F", "Press right on the D-pad, then A" }, { "Press Left arrow, then F", "Press left on the D-pad, then A" }, { "Press Up arrow, then F", "Press up on the D-pad, then A" }, { "Press Down arrow, then F", "Press down on the D-pad, then A" },
         { "yourself with the arrow keys", "yourself with the right stick" }, { "with the arrow keys", "with the D-pad" }, { "with the arrows", "with the D-pad" },
         { "Up and Down Arrow move", "D-pad up and down move" }, { "W A S D move", "The left stick moves" },
         { "W goes forward, S backs up, A and D steer", "The left stick steers: forward to go, back to back up" },

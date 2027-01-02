@@ -1184,12 +1184,112 @@ function G.bare_words(text)
     end
     return table.concat(out, " ")
 end
+-- 1/2/2027 (he: N reads on and on like War and Peace, who knows what I am missing): N says the place, the rest only
+-- once he is there. N twice, quickly, says all of it. A short tip stays; of a long one only a short warning stays.
+G.NT = G.NT or { told = {} }
+G.NEXT_WARN = { "^Run", "^Don't", "^Do not", "^Careful", "^Crouch", "^Sneak", "^Stay ", "trap", "laser", "bomb", "^No F here" }
+function G.NT.sentences(t)
+    local out = {}
+    for x in (t .. " "):gmatch("(.-[%.!%?])%s+") do out[#out + 1] = x end
+    return out
+end
+-- what F ready says anyway
+function G.NT.only_f(x)
+    return x:find("^Press F%.$") or x:find("^Press F once%.$") or x:find("^Press F once at F ready%.$") or x:find("^Press F at F%sready%.$")
+        or x:find("^When I say F ready, press F%.$")
+end
+function G.short_next(text, now)
+    local pre, body = text:match("^(.-)(Next: .+)$")
+    if not body or #pre > 60 then return text end
+    local all = G.NT.sentences(body)
+    if #all < 2 then return text end
+    local head, from = all[1], 2
+    if all[2]:find("^%d+ meters") then head, from = head .. " " .. all[2], 3 end
+    local N = G.NT
+    local name = all[1]:match("^Next: ([^,%.]+)") or all[1]
+    local rest = {}
+    for i = from, #all do if not G.NT.only_f(all[i]) then rest[#rest + 1] = all[i] end end
+    local tip = table.concat(rest, " ")
+    local twice = N.name == name and N.at and now - N.at < 1.6
+    N.name, N.at, N.tip, N.key = name, now, nil, nil
+    if twice then return text end
+    if #tip <= 40 then return pre .. head .. (tip ~= "" and " " .. tip or "") end
+    -- no place to walk to (a puzzle step): the words are all there is
+    local sel = G.get_selected and G.get_selected()
+    if (not sel or not sel.pos) and not head:find("%d+ meters") then return text end
+    local warn
+    for _, x in ipairs(rest) do
+        if #x <= 60 then for _, w in ipairs(G.NEXT_WARN) do if x:find(w) then warn = x break end end end
+        if warn then break end
+    end
+    N.tip, N.set = tip, now
+    local more = ""
+    if (N.hints or 0) < 2 then N.hints = (N.hints or 0) + 1 more = " Press N twice for more." end
+    return pre .. head .. (warn and " " .. warn or "") .. more
+end
+-- at the place: now say the rest, once in 3 minutes
+function G.next_tip_tick(now)
+    local N = G.NT
+    if not N.tip or now - N.set < 0.5 then return end
+    local pos, sel = G.player_pos(), G.get_selected()
+    if not pos or not sel or not sel.pos then N.tip = nil return end
+    local key = tostring(sel.key or sel.name)
+    N.key = N.key or key
+    if N.key ~= key then N.tip = nil return end
+    if math.sqrt((sel.pos.x - pos.x) ^ 2 + (sel.pos.z - pos.z) ^ 2) > 4 or math.abs(sel.pos.y - pos.y) > 2 or G.is_paused() then return end
+    local tip = N.tip
+    N.tip = nil
+    if N.told[tip] and now - N.told[tip] < 180 then return end
+    N.told[tip] = now
+    RE4Access.speak(tip, false)
+end
+-- "Route found, 36 meters. Hold W." comes with every N: in full 3 times, then only the meters
+function G.short_route(text)
+    local m, via = text:match("^Route found, (%d+ meters)(.-)%. Hold W%.$")
+    if not m then return text end
+    G.NT.routes = (G.NT.routes or 0) + 1
+    if G.NT.routes <= 3 then return text end
+    return m .. via:gsub(" on the way$", "") .. "."
+end
+-- 1/2/2027 (he: "so much speech"): while a giant throws rocks at him only what he needs there is said
+G.ROCK_DROP = { "^Entered Building", "^Left Building", "^At the top of a ladder", "^At the bottom of a ladder", "^Up a level", "^Down a level",
+    "^Gun up$", "^Gun down$", "^No enemy in sight$", "^Press N for the next step%.$", "^Got %d+ pesetas", "bird's nest, %d+ meters", "^Crossbow enemies may shoot",
+    "^Autosaved%.$", " here%. Turned you toward it%. Press F to climb" }
+G.ROCK_SHORT = {
+    { "^Slow down, no running%. F spot (%d+ meters) ahead%. Hold W until I say stop%.$", "Slow down. Stop in %1." },
+    { "^Stop here, let go of W%. (.-) is in front of you%. Wait for F ready, then press F%.$", "Stop. %1. Wait for F ready." },
+    { "^Ladder (%a+) right here%. Hold W until I say Ladder, then let go of W and hold F down for 1 second%.$", "Ladder %1. Hold W until I say Ladder." },
+    { "^(Ladder%. Hold F) down for 1 second to climb %a+%.$", "%1." },
+}
+function G.rock_words(text)
+    -- he, 1/2/2027: the game's own sounds are enough for the rocks; say it once
+    if text:find("^Rock coming%.$") or text:find("^A giant throws rocks") then
+        local first = not G.rock_told or os.clock() - G.rock_told > 900
+        G.rock_at, G.rock_told = os.clock(), first and os.clock() or G.rock_told
+        return first and "Rocks will be thrown at you here. Keep moving." or ""
+    end
+    if text:find("^Rock! Run!") then return "" end
+    if not G.rock_at or os.clock() - G.rock_at > 20 then return text end
+    for _, pat in ipairs(G.ROCK_DROP) do if text:find(pat) then return "" end end
+    for _, r in ipairs(G.ROCK_SHORT) do text = text:gsub(r[1], r[2]) end
+    return text
+end
 function G.shorten(text)
     if type(text) == "string" and RE4Access.hex and RE4Access.hex.words then
         local okw, w = pcall(RE4Access.hex.words, text)
         if okw and w then text = w end
     end
     if type(text) ~= "string" then return text end
+    if text:find("Next: ", 1, true) then
+        local okn, n = pcall(G.short_next, text, os.clock())
+        if okn and n then
+            if n ~= text then log.info("[RE4Access] N in full: " .. text) end
+            text = n
+        end
+    elseif text:find("^Route found, ") then text = G.short_route(text) end
+    if G.ch8_cs and G.ch8_cs.on and text == "Hold L while you press K" then return "" end   -- the cannon fires with K alone
+    local okr, rw = pcall(G.rock_words, text)
+    if okr and rw then text = rw if text == "" then return "" end end
     local now = os.clock()
     local ok, fighting = pcall(G.in_fight)
     if G.bare and not (ok and fighting) then text = G.bare_words(text) if text == "" then return "" end end
@@ -1205,6 +1305,16 @@ function G.shorten(text)
     if not G.short then return text end
     for _, r in ipairs(SHORTEN) do text = text:gsub(r[1], r[2]) end
     return (text:gsub("%s+", " "):gsub("^%s+", ""):gsub("%s+$", ""))
+end
+if not RE4Access.next_tip_frame then
+    RE4Access.next_tip_frame = true
+    local at = 0
+    re.on_frame(function()
+        local now = os.clock()
+        if now - at < 0.25 then return end
+        at = now
+        pcall(function() RE4Access.game.next_tip_tick(now) end)
+    end)
 end
 -- Wrap the speech function once (it survives module reloads).
 if not RE4Access.speak_unshortened then
@@ -3008,7 +3118,8 @@ local function update_reach(pos, now)
     if G.last_y and pos.y < G.last_y - 2 then G.down_at, G.down_y = now, pos.y end
     if G.down_at and now - G.down_at < 12 and pos.y > G.down_y + 2 and G.chapter() ~= 25300 then
         G.down_at = nil
-        say("You went back up the ladder by accident. Press N: I walk you to the top again. Hold F 1 second to climb down, then tap S once before you hold W.", true)
+        local lr = RE4Access.route and RE4Access.route.ladder_up_at   -- 1/2/2027: the way itself led up the ladder
+        if not (lr and now - lr < 25) then say("You went back up the ladder by accident. Press N: I walk you to the top again. Hold F 1 second to climb down, then tap S once before you hold W.", true) end
     end
     G.last_y = pos.y
     if G.climbed_at and now - G.climbed_at < 6 then
@@ -3894,6 +4005,12 @@ local function visible_from(eye, t)
     return d and d > full - 1.2
 end
 
+-- 1/2/2027: the cult leader (Chapter 8 storeroom): the walking ray above ended at an invisible fence by the bookcases
+-- after 2.8 m, bullets pass there (live: clear_shot open). L had no target on him.
+function G.leader_visible(eye, t)
+    return visible_from(eye, t) or G.clear_shot(eye, t) == true
+end
+
 -- Lit dynamite in a villager's hand (10/12 recorder: the enemy body gets a child
 -- "wp5806" = dynamite; when he lights it, "wp5806/effect_wp5806" (the fuse) appears,
 -- and about 3.5 s later he throws it). Shooting it then blows it up in his hands.
@@ -4089,7 +4206,7 @@ function G.update_summoner(pos, now)
         -- of hiding". In view = clear line from Leon's eyes to his chest,
         -- 2 checks in a row (0.8 s) before it changes, so it does not flicker.
         local eye = { x = pos.x, y = pos.y + 1.4, z = pos.z }
-        local seen = s.dist <= 45 and visible_from(eye, { x = s.pos.x, y = s.pos.y + AIM_HEIGHT, z = s.pos.z })
+        local seen = s.dist <= 45 and G.leader_visible(eye, { x = s.pos.x, y = s.pos.y + AIM_HEIGHT, z = s.pos.z })
         if seen == G.leader_seen_raw then G.leader_seen_n = (G.leader_seen_n or 0) + 1 else G.leader_seen_n = 1 end
         G.leader_seen_raw = seen
         if G.leader_seen_n >= 2 and (seen and true or false) ~= (G.leader_in_view and true or false) then
@@ -4097,7 +4214,7 @@ function G.update_summoner(pos, now)
             log.info(string.format("[RE4Access] leader %s (%.1f,%.1f,%.1f) %.1f m, Leon (%.1f,%.1f,%.1f)", seen and "IN VIEW" or "hidden", s.pos.x, s.pos.y, s.pos.z, s.dist, pos.x, pos.y, pos.z))
             if seen then
                 RE4Access.sound("leader")
-                say("Leader in view, " .. describe_position(s.pos, pos, G.facing()) .. ". Hold L, press K.", true)
+                say("Leader in view, " .. describe_position(s.pos, pos, G.facing()) .. (G.room_asleep and G.chapter() == 23200 and ". Nobody has noticed you yet. Walk on, the fight starts by itself." or ". Hold L, press K."), true)
                 G.leader_view_at = now
             elseif now - (G.leader_hidden_said or -10) > 5 then
                 G.leader_hidden_said = now
@@ -4505,7 +4622,7 @@ local function pick_aim_target(pos)
             end
             local eye0 = { x = pos.x, y = pos.y + 1.4, z = pos.z }
             local t = { x = s.pos.x, y = s.pos.y + AIM_HEIGHT, z = s.pos.z }
-            if not on_me and visible_from(eye0, t) then return s end
+            if not on_me and G.leader_visible(eye0, t) then return s end
         end
     end
     -- A live bear trap within 10 m in clear view, while no villager is within 8 m:
@@ -6033,8 +6150,9 @@ local function next_step()
     if G.doc_reading() and G.frozen() ~= 0 then say("The document is still open. Press Enter until the last page. Then press Escape to close it.", true) return end   -- 12/31: N was silent here, and Escape does nothing before the last page
     if RE4Access.ball_done_at and os.clock() - RE4Access.ball_done_at < 15 and (RE4Access.in_puzzle or G.frozen() ~= 0) then say("The ball is done. Wait until I say you have control, then press N.", true) return end
     if RE4Access.stained and RE4Access.stained.state.active then RE4Access.stained.status() return end
-    if RE4Access.in_puzzle == "symbols" then say("You are at the symbol puzzle. Press Backslash. I push the right symbols for you.", true) return end
-    if RE4Access.in_puzzle then say("You are turning the crystal ball. Press Backslash, and I turn it to the right spot for you.", true) return end
+    if RE4Access.in_puzzle == "symbols" and RE4Access.answers and not RE4Access.answers.on then say(G.hepta_marks() .. " " .. RE4Access.answers.SYMBOL_HOW:gsub(" Press N.*$", ""), true) return end
+    if RE4Access.in_puzzle == "symbols" then say("You are at the symbol puzzle. By hand: press Right bracket to jump to the next right symbol, then press Enter to push it. Or press Backslash, and I push them for you.", true) return end
+    if RE4Access.in_puzzle then say("You are turning the crystal ball. By hand: tap D once and W once, then I say which key to hold. Or press Backslash, and I turn it for you.", true) return end
     if RE4Access.dial_at and os.clock() - RE4Access.dial_at < 0.5 and RE4Access.dial and RE4Access.dial.status then
         local okd, w = pcall(RE4Access.dial.status)   -- 12/31: N in the lock repeated the whole tip and started a route, ten times
         if okd and w then say(w, true) return end
@@ -6303,7 +6421,8 @@ local function next_step()
     local okho, ho = pcall(G.hole_step, pos)
     if okho and ho then
         follow.on = false
-        selected = ho
+        -- 1/2/2027: a spoken-only step has no place: kept as the picked thing it broke the walking reports and L every frame
+        selected = ho.pos and ho or nil
         say("Next: " .. ho.name .. ". " .. ho.tip, true)
         -- 11/26 Ch10 cave: steps marked no_route are spoken only; fixed_path steps
         -- walk a recorded path (no walking map there)
@@ -6339,27 +6458,7 @@ local function next_step()
         -- suspicious on the north path at (12.7,3.3): never go that way.
         -- 11/9 1:40 AM user chose the WINDOW FIGHT: stand outside, make noise,
         -- shoot them as they climb out one by one; leader last, up close.
-        if okl and s then
-            local left = G.cultists_left(pos)
-            if left > 2 and pos.x > 23.5 then
-                follow.on = false
-                local spot = G.WINDOW_FIGHT_SPOT
-                local sd = math.sqrt((pos.x - spot.x) ^ 2 + (pos.z - spot.z) ^ 2)
-                G.window_fight = true
-                if sd > 1.5 then
-                    local t = { name = "the window fight spot", pos = spot, dist = sd }
-                    selected = t
-                    say("Window fight. Next: the fight spot outside, " .. describe_position(spot, pos, G.facing()) .. ". Do not climb in.", true)
-                    if RE4Access.route then RE4Access.speak_hold = true RE4Access.route.go(t) RE4Access.speak_hold = nil end
-                    return
-                end
-                pcall(G.face_item, G.WINDOW_POS)
-                say("You are at the fight spot. I turned you to the window, " .. describe_position(G.WINDOW_POS, pos, G.facing()) .. ". "
-                    .. left .. " cultists inside. To call them: hold L and press K once, into the room. Then stay here. They climb out through the window toward you: hold L, press K. Back off with S if one gets close. Heal at half health: I, then a First Aid Spray. When only 2 are left I tell you, then press N for the cult leader.", true)
-                return
-            end
-            G.window_fight = nil
-        end
+        -- (1/2/2027: the window fight is G.storeroom_step now)
         local okc, ch = pcall(G.chandelier_info, pos)
         if okl and s and okc and ch and not ch.done and G.sneak_wanted then
             local W = G.SNEAK_WPS
@@ -6413,7 +6512,7 @@ local function next_step()
         if okl and s then
             local eye = { x = pos.x, y = pos.y + 1.4, z = pos.z }
             local chest = { x = s.pos.x, y = s.pos.y + AIM_HEIGHT, z = s.pos.z }
-            if s.dist <= 45 and visible_from(eye, chest) then
+            if s.dist <= 45 and G.leader_visible(eye, chest) then
                 say("The cult leader is in view now, " .. describe_position(s.pos, pos, G.facing()) .. ". Stand still, hold L, press K again and again.", true)
                 return
             end
@@ -8954,6 +9053,8 @@ end
 -- Next point: the nearest thing or enemy on the far side that is at least 10 m
 -- further from the gate than Leon and has a walking route.
 function G.trail_step(pos)
+    -- 1/2/2027: village chapters only. From the castle on, the same coordinates are other places (Chapter 8 start).
+    if (G.chapter() or 0) >= 23000 then return nil end
     -- The objective has a walking route of its own: no trail needed.
     local op0 = G.objective_pos()
     if op0 then
@@ -10457,6 +10558,12 @@ function G.hepta_active() return hp.active == true end
 function G.hepta_step(dir)
     local h = hp.gm
     if not h then return end
+    if RE4Access.answers and not RE4Access.answers.on then   -- only reading: nothing moves, nothing is pushed
+        hp.look = ((hp.look or (dir > 0 and -1 or 0)) + (dir > 0 and 1 or -1)) % 8
+        local okb, on = pcall(function() return h:get_field("_Buttons"):call("get_Item", hp.look):call("get_IsPushed") end)
+        say(RE4Access.answers.symbol(hp.look) .. (okb and on and " Pushed in." or ""), true)
+        return
+    end
     local ans = {}
     pcall(function()
         local l = h:get_field("_Data"):get_field("_Answers")
@@ -10490,6 +10597,7 @@ local function answers(h)
     return list, set
 end
 local function button(h, i) return h:get_field("_Buttons"):call("get_Item", i) end
+function G.hepta_marks() return hp.gm and RE4Access.answers.symbol_marks((answers(hp.gm))) or "" end
 local function wrong_ones(h, set)
     local w = {}
     for i = 0, 7 do
@@ -10549,7 +10657,16 @@ end
 function G.update_hepta(now)
     -- the key is read on every frame: a short tap fell between two looks
     local bs = hp.active and RE4Access.key_down(G.VK and G.VK.BACKSLASH or 0xDC) or false
-    if bs and not hp.bs_was and hp.gm and not hp.auto and not hp.solved then
+    if bs and not hp.bs_was and hp.gm and not hp.solved and RE4Access.answers and not RE4Access.answers.on then
+        -- answers off: Backslash pushes the symbol the player read last, right or wrong
+        if not hp.look then say("First choose a symbol with the bracket keys.", true)
+        else
+            local i = hp.look
+            local okb, on = pcall(function() return button(hp.gm, i):call("get_IsPushed") end)
+            if okb and on then say("That one is pushed already.", true)
+            else pcall(function() button(hp.gm, i):call("requesetPush") end) log.info("[RE4Access] hepta: player pushes symbol " .. (i + 1)) end
+        end
+    elseif bs and not hp.bs_was and hp.gm and not hp.auto and not hp.solved then
         hp.auto = { t0 = now, wait = now, resets = 0, pushes = 0 }
         G.hepta_want = nil
         log.info("[RE4Access] hepta auto: start")
@@ -10607,15 +10724,18 @@ function G.update_hepta(now)
         if hp.solved then return end
         local names = {}
         for _, a in ipairs(list) do names[#names + 1] = tostring(a + 1) end
-        say("Symbol puzzle. " .. HOW .. " Or by hand: the right ones are " .. table.concat(names, ", ")
-            .. ". Press Right bracket to jump to the next right one, then press Enter to push it.", true)
+        hp.look = nil
+        if RE4Access.answers and not RE4Access.answers.on then say("Symbol puzzle. 8 buttons in a circle, 3 of them open the shutter. " .. RE4Access.answers.SYMBOL_HOW, true)
+        else say("Symbol puzzle. " .. HOW .. " Or by hand: the right ones are " .. table.concat(names, ", ")
+            .. ". Press Right bracket to jump to the next right one, then press Enter to push it.", true) end
     end
     if hp.solved then return end
     auto_tick(h, now)
     if idx ~= hp.idx then
         hp.idx = idx
         -- after a push the cursor moves on by itself: that must not cut off what the push did
-        if not hp.auto and now > (hp.quiet or 0) then say("Symbol " .. (idx + 1) .. (ans[idx] and ", a right one. Press Enter." or ", not one of them."), true) end
+        if RE4Access.answers and not RE4Access.answers.on then if now > (hp.quiet or 0) then hp.look = idx say(RE4Access.answers.symbol(idx), true) end
+        elseif not hp.auto and now > (hp.quiet or 0) then say("Symbol " .. (idx + 1) .. (ans[idx] and ", a right one. Press Enter." or ", not one of them."), true) end
     end
     local okn, pushed = pcall(function() return h:call("get_PushedButtonNum") end)
     if okn and pushed and pushed ~= hp.pushed then
@@ -10626,7 +10746,8 @@ function G.update_hepta(now)
         if old ~= nil and not hp.auto then
             local w = wrong_ones(h, ans)
             hp.quiet = now + 2.5
-            if pushed < old then say("The symbols reset, all are out again. " .. HOW, true)
+            if RE4Access.answers and not RE4Access.answers.on then say(pushed < old and "Wrong. The symbols reset, all are out again." or "Pushed. " .. pushed .. " of 3 are in.", true)
+            elseif pushed < old then say("The symbols reset, all are out again. " .. HOW, true)
             elseif #w > 0 then say("Symbol " .. table.concat(w, " and ") .. (#w > 1 and " are" or " is") .. " wrong. " .. HOW, true)
             else say("Right. " .. pushed .. " of " .. #list .. ".", true) end
         elseif hp.auto and pushed > (old or 0) then say(pushed .. " of " .. #list .. ".", false) end
@@ -11037,18 +11158,21 @@ if RE4Access.route and not RE4Access.route.lantern_go_wrapped then
     R.go = function(t, ...) if t and t.no_route then return end return go(t, ...) end
 end
 G.lantern_step_v1 = G.lantern_step_v1 or G.lantern_step
+-- 1/2/2027: after the lantern N ended at the save spot ("Saved. You can quit."), and from the corridor it led back
+-- there. Now it goes on: corridor, west to the door (5.7,26.8,-31.6), the library; there G.bindery_step takes over.
+G.LIBRARY_DOOR = { x = 3.5, y = 26.9, z = -31.6 }
 G.lantern_step = function(pos)
-    local st = G.lantern_step_v1(pos)
-    if st and st.name:find("Crimson Lantern", 1, true) then st.tip = "Press F at F ready." end
-    if st and st.name == "the lantern statue" then st.tip = "8 meters." st.after = "Press F, pick the lantern, Enter." end
-    if st and st.name:find("autosave", 1, true) then
-        st.name = "the save spot"
-        st.tip = G.lantern_saved and "" or "Past the door."
-        if G.lantern_saved then return { name = "Saved", tip = "You can quit.", no_route = true } end
+    if pos and pos.x > 12 and pos.x < 37 and pos.z > -40 and pos.z < -27.5 and pos.y > 25 and pos.y < 29 then
+        local q = G.LIBRARY_DOOR
+        return { name = "the door at the west end of the corridor", pos = q, dist = math.sqrt((q.x - pos.x) ^ 2 + (q.z - pos.z) ^ 2), key = "ch8_wp_library", walk_point = true, tip = "" }
     end
-    if not st and pos and pos.z < -20 and pos.z > -40 and pos.x > 24 and pos.x < 37 then
-        if G.lantern_saved then return { name = "Saved", tip = "You can quit.", no_route = true } end
-        return { name = "You are at the save spot", tip = "No save yet. Walk 2 steps forward with W, then wait.", no_route = true }
+    -- 1/2/2027: in the stone room (library) this part is over; N led back to the corridor after the stone table
+    if pos and pos.x < 12 and pos.z < -28 then return nil end
+    local st = G.lantern_step_v1(pos)
+    if st and st.name:find("Crimson Lantern", 1, true) then st.tip = "When I say F ready, press F." end
+    if st and st.name == "the lantern statue" then st.tip = "" st.after = "Press F, pick the Crimson Lantern, press Enter, then choose Use." end
+    if st and st.name:find("autosave", 1, true) then
+        st.name, st.key, st.walk_point, st.tip = "the corridor, through the door by the statue", "ch8_wp_corridor", true, ""
     end
     return st
 end
@@ -11118,10 +11242,10 @@ function G.bindery_step(pos)
         if nm:find("Lithographic Stone", 1, true) and math.abs(it.pos.y - pos.y) < 4 and (not best or it.dist < best.dist) then best = it end
     end
     if best then
-        local tip = "Press F at F ready."
+        local tip = "When I say F ready, press F."
         for _, t in ipairs(G.scan_things(best.pos, 2)) do
             local okn, nm = pcall(function() return t.go:call("get_Name") end)
-            if okn and nm and nm:find("gm84_761", 1, true) then tip = "It is in a glass case. If F does nothing, hold L and press K to break the glass, then F." break end
+            if okn and nm and nm:find("gm84_761", 1, true) then tip = "It is in a glass case. Go there, then hold Space and press K to break the glass. Then press F." break end
         end
         return { name = best.name, pos = best.pos, dist = best.dist, tip = tip }
     end
@@ -11155,9 +11279,9 @@ G.bindery_step = function(pos)
         for _, t in ipairs(G.scan_things(st.pos, 2)) do
             if t.name == "Glass Box" then
                 if G.glass_intact(t.go) then
-                    st.tip = "It is in a glass case. Go there, then hold Space and press K. Space turns you to the glass. Then press F."
+                    st.tip = "It is in a glass case. Go there, then hold Space and press K to break the glass. Then press F."
                 else
-                    st.tip = "The glass is broken. Press F at F ready."
+                    st.tip = "The glass is broken. When I say F ready, press F."
                 end
                 break
             end
@@ -11221,7 +11345,7 @@ function G.books_report(c, short)
     return s .. "To do: " .. table.concat(wrong, ". ") .. "."
 end
 local W = { sig = nil, t = 0 }
-if not RE4Access.books_frame then
+if false then   -- 1/2/2027: old reader, only made an error line a second
     RE4Access.books_frame = true
     re.on_frame(function()
         local now = os.clock()
@@ -11372,6 +11496,244 @@ G.bindery_step = function(pos)
     return st
 end
 end
+-- 1/2/2027 (he was stuck at the stone table: "the hints don't help"; he pressed Backslash there and it only turned
+-- him to the table). Backslash now puts the stones right from the game's own answer. A held stone goes over its spot,
+-- so his F puts it down and the game itself sees that everything is right (checked live with checkCorrect).
+do
+local G = RE4Access.game
+local BK = { gen = (G.bt_gen or 0) + 1, t = 0 }
+G.bt_gen = BK.gen
+local AT = { [0] = { -0.445, 1.497 }, { 0.0, 1.94 }, { 0.441, 1.499 }, { 0.001, 1.053 } }   -- the four places, read live
+local function table_comp(pos)
+    for _, t in ipairs(G.scan_things(pos, 4)) do
+        local okn, nm = pcall(function() return t.go:call("get_Name") end)
+        if okn and nm and nm:find("gm84_760", 1, true) then return t.go:call("getComponent(System.Type)", sdk.typeof("chainsaw.GmPuzzleBooks")) end
+    end
+end
+-- By hand (user: "make it possible for those who do not press Backslash to complete it"): one step at a time, always
+-- with the key. Arrow up / down / left / right = the place top / bottom / left / right.
+local PLACE = { [0] = "left", [1] = "top", [2] = "right", [3] = "bottom" }
+local ARROW = { [0] = "Left arrow", [1] = "Up arrow", [2] = "Right arrow", [3] = "Down arrow" }
+function G.books_next(S)
+    if S.held then
+        local b = S.book[S.held]
+        if b.face ~= b.wantface then return "You hold " .. b.name .. ". Press Q to turn it over." end
+        if S.cursor == b.want then return b.name .. " is over its right place. Press F to put it down." end
+        return "You hold " .. b.name .. ". It belongs " .. (b.want % 2 == 0 and "on the " or "at the ") .. PLACE[b.want] .. ". Press " .. ARROW[b.want] .. ", then F."
+    end
+    for i = 0, 3 do
+        local b = S.book[i]
+        if b.at and (b.at ~= b.want or b.face ~= b.wantface) then
+            if S.cursor == b.at then return "Press F to pick up " .. b.name .. "." end
+            return "Next is " .. b.name .. ", " .. (b.at % 2 == 0 and "on the " or "at the ") .. PLACE[b.at] .. ". Press " .. ARROW[b.at] .. ", then F."
+        end
+    end
+    return "All stones are right."
+end
+G.books_gen = (G.books_gen or 0) + 1   -- the older reader above stops, this one speaks
+local function read_hand(c, now)
+    local S = G.books_state(c)
+    local key = { S.held or "-" }
+    for i = 0, 3 do key[#key + 1] = (S.slot[i] or "-") .. (S.book[i].face and "F" or "") end
+    key = table.concat(key, ",")
+    local old, oldc = BK.key, BK.cur
+    BK.key, BK.cur = key, S.cursor
+    if RE4Access.answers and not RE4Access.answers.on then
+        if old and (key ~= old or S.cursor ~= oldc) then RE4Access.speak(RE4Access.answers.table_say(S, key == old), true) end
+        return
+    end
+    if not old or BK.done and now - BK.done < 2 then return end
+    if key ~= old then
+        log.info("[RE4Access] stone table: cursor,held,places " .. S.cursor .. " " .. key)
+        RE4Access.speak(G.books_next(S), true)
+    elseif S.cursor ~= oldc and PLACE[S.cursor] and now - (BK.said_at or -10) > 1 then
+        local here = S.slot[S.cursor]
+        local w = PLACE[S.cursor]:gsub("^%l", string.upper) .. ", " .. (here and S.book[here].name or "empty") .. ". "
+        RE4Access.speak(w .. G.books_next(S), true)
+    end
+end
+-- returns the held stone's letter, "none" (all lie right, nothing in the hand), or nil and why
+function G.books_solve(c)
+    if c:get_field("_Routine") ~= 2 then return nil, "not in the puzzle" end
+    local S = G.books_state(c)
+    local pb, bk = c:get_field("_PosBook"), c:get_field("_Book")
+    for i = 0, 3 do if bk:get_element(i):call("get_IsAnimation") then return nil, "moving" end end
+    for i = 0, 3 do pb[i] = nil end
+    for i = 0, 3 do
+        local b, w = bk:get_element(i), S.book[i]
+        if S.held ~= i then pb[w.want] = b end
+        if w.face ~= w.wantface then
+            pcall(function() b:call("turnFace", c:get_field("TurnCurve"), c:get_field("TurnSec")) end)
+            if b:call("get_IsFace") ~= w.wantface then b:call("set_IsFace", w.wantface) end
+        end
+        pcall(function() b:call("setPositionXY", c:get_field("MoveCurve"), c:get_field("MoveSec"), Vector3f.new(AT[w.want][1], AT[w.want][2], 0.012)) end)
+    end
+    if S.held then c:set_field("_CursorMove", S.book[S.held].want) return string.char(65 + S.held) end
+    if c:get_field("_CursorBook") < 0 then c:set_field("_CursorBook", 0) end
+    return "none"
+end
+local function tick(now)
+    local pos = G.player_pos()
+    local near = pos and pos.z < -38 and pos.z > -50 and pos.x > -14 and pos.x < -3
+    local c
+    if near then c = table_comp(pos) end
+    local mode = c and c:get_field("_Routine")
+    local on = mode == 2
+    if on ~= (G.books_on == true) then
+        G.books_on = on
+        log.info("[RE4Access] stone table: puzzle " .. tostring(on))
+        RE4Access.in_puzzle = on and "books" or nil
+        if on then
+            BK.done, BK.warned, BK.key, BK.cur = nil, nil, nil, nil
+            BK.said_at, BK.c = now, c
+            if RE4Access.answers and not RE4Access.answers.on then RE4Access.speak(RE4Access.answers.table_intro(), true)
+            else RE4Access.speak("Stone table. 4 stones, each has one right place and one right side. By hand: " .. G.books_next(G.books_state(c)) .. " I say every step. Or press Backslash, and I do it for you.", true) end
+        end
+    end
+    if on then read_hand(c, now) end
+    if (mode == 4 or mode == 5) and BK.mode == 2 then
+        pcall(function()
+            local d = c:get_field("_Data")
+            for i = 0, 3 do c:call("setBookPosIndex", i, d:get_element(i):get_field("CorrectPos")) c:call("setBookFace", i, d:get_element(i):get_field("CorrectFace")) end
+        end)
+        log.info("[RE4Access] stone table: solved")
+        RE4Access.speak("Solved! The wall moves. Wait until I say you have control, then press N.", true)
+    end
+    BK.mode, BK.c = mode, c
+    if on and BK.done and not BK.warned and now - BK.done > 12 then
+        BK.warned = true
+        log.info("[RE4Access] stone table: still open 12 s after the help, check " .. tostring(c:call("checkCorrect")))
+        RE4Access.speak(G.books_words(), true)
+    end
+end
+function G.books_words()
+    if RE4Access.answers and not RE4Access.answers.on then
+        local ok, s = pcall(function() return RE4Access.answers.table_say(G.books_state(BK.c)) end)
+        return RE4Access.answers.table_marks() .. (ok and " You are here. " .. s or "")
+    end
+    local okh, held = pcall(function() return G.books_state(BK.c).held end)
+    if BK.done then
+        if okh and held then return "You hold the last stone over the right place. Press F to put it down." end
+        return "The stones are right. Press F, wait 2 seconds, then press F again."
+    end
+    local ok, s = pcall(function() return G.books_next(G.books_state(BK.c)) end)
+    return (ok and s or "You are at the stone table.") .. " Or press Backslash, and I do it for you."
+end
+re.on_frame(function()
+    if G.bt_gen ~= BK.gen then return end
+    local now = os.clock()
+    if now - BK.t >= 0.2 then
+        BK.t = now
+        local ok, err = pcall(tick, now)
+        if not ok and BK.err ~= tostring(err) then BK.err = tostring(err) log.info("[RE4Access] stone table error: " .. BK.err) end
+    end
+    local down = G.books_on and RE4Access.key_down(G.VK and G.VK.BACKSLASH or 0xDC)
+    if G.books_on then RE4Access.in_puzzle = "books" end
+    if down and not BK.was and not G.is_paused() and RE4Access.answers and not RE4Access.answers.on then RE4Access.speak(RE4Access.answers.NOT_NOW, true)
+    elseif down and not BK.was and not G.is_paused() then
+        local ok, r, why = pcall(G.books_solve, BK.c)
+        log.info("[RE4Access] stone table: Backslash " .. tostring(ok) .. " " .. tostring(r) .. " " .. tostring(why))
+        if ok and r then
+            BK.done, BK.warned = now, nil
+            RE4Access.speak(r == "none" and "The stones are right. Press F, wait 2 seconds, then press F again."
+                or "Done. You hold the last stone over the right place. Press F to put it down.", true)
+        elseif why == "moving" then RE4Access.speak("A stone is still moving. Wait a second, then press Backslash again.", true)
+        else RE4Access.speak("That did not work. " .. G.books_words(), true) end
+    end
+    BK.was = down
+end)
+if not G.next_step_before_books then
+    G.next_step_before_books = G.next_step
+    G.next_step = function(...)
+        if G.books_on then
+            RE4Access.speak(G.books_words(), true)
+            return
+        end
+        return G.next_step_before_books(...)
+    end
+end
+G.bindery_step_v4 = G.bindery_step_v4 or G.bindery_step
+G.bindery_step = function(pos)
+    local st = G.bindery_step_v4(pos)
+    if st and st.name == "the stone puzzle table" then
+        local c = table_comp(pos)
+        local put = c and c:call("isAllBookPut")
+        st.tip = put and "Press F at the table. Then I tell you every step, or Backslash does it for you."
+            or "You have all the stones. Press F at the table and use each stone. Then I tell you every step, or Backslash does it for you."
+        if RE4Access.answers and not RE4Access.answers.on then st.tip = put and "Press F at the table." or "You have all the stones. Press F at the table and use each stone." end
+    end
+    return st
+end
+-- 1/2/2027 (user: "it said to hit F but I first had to hit Space and K to break it, that was not spoken"). Every
+-- sentence passes here once, before it is spoken: a thing in a whole glass case never gets "press F".
+function G.glass_near(text)
+    local pos = G.player_pos()
+    if not pos then return nil end
+    for _, t in ipairs(G.scan_things(pos, 3)) do
+        if t.name == "Glass Box" and math.abs(t.pos.y - pos.y) < 2.5 and G.glass_intact(t.go) then
+            for _, it in ipairs(G.items(t.pos, 1.2)) do
+                local nm = (tostring(it.name):gsub(", in a .*$", ""))
+                if text:find(nm, 1, true) then return nm end
+            end
+        end
+    end
+end
+function G.clear_words(text)
+    if RE4Access.answers and RE4Access.answers.words then text = RE4Access.answers.words(text) end
+    if G.books_on then
+        if text:find("^Enemy too close for the ladder") or text:find("^Facing the stone puzzle") then return "" end
+    end
+    if text:find("Use Item", 1, true) then
+        text = text:gsub("Use Item", G.chapter() == 23200 and "The lantern statue" or "The place for a key item"):gsub("([%l,:] )The (%l+ %l+)", "%1the %2")
+    end
+    local a, rest = text:match("^Route found, [01] meters to (an? %a+) on the way%. Hold W%.(.*)$")
+    if a then text = a:gsub("^%l", string.upper) .. " is right in front of you. Hold W until I say what to press." .. rest end
+    if text:find("F ready", 1, true) or text:find("^F is on ") or text:find("is in front of you", 1, true) then
+        local nm = G.glass_near(text)
+        if nm and not text:find("glass", 1, true) then
+            local stop = text:find("^Stop here") and "Stop here, let go of W. " or ""
+            local now = os.clock()
+            if stop == "" and now - (G.glass_said or -100) < 6 then return "" end
+            G.glass_said = now
+            return stop .. nm .. " is in a glass case. Break the glass first: hold Space and press K."
+        end
+    end
+    return text
+end
+if not G.shorten_before_clear then
+    G.shorten_before_clear = G.shorten
+    G.shorten = function(text)
+        if type(text) == "string" and text:sub(1, 1) ~= "#" then
+            local ok, t = pcall(G.clear_words, text)
+            if ok and t then text = t elseif not ok then log.info("[RE4Access] clear words error: " .. tostring(t)) end
+            if text == "" then return "" end
+        end
+        return G.shorten_before_clear(text)
+    end
+end
+if G.BARE_KEEP then G.BARE_KEEP[#G.BARE_KEEP + 1] = "glass" end
+-- the moment the glass breaks: say it
+local GL = { t = 0 }
+re.on_frame(function()
+    if G.bt_gen ~= BK.gen then return end
+    local now = os.clock()
+    if now - GL.t < 0.4 then return end
+    GL.t = now
+    pcall(function()
+        local pos = G.player_pos()
+        if not pos or G.chapter() ~= 23200 then GL.key = nil return end
+        local whole, broken
+        for _, t in ipairs(G.scan_things(pos, 3)) do
+            if t.name == "Glass Box" then if G.glass_intact(t.go) then whole = t.key else broken = t.key end end
+        end
+        if GL.key and broken == GL.key then
+            GL.key = nil
+            log.info("[RE4Access] glass case broken")
+            RE4Access.speak("The glass is broken. Press F to take what was inside.", true)
+        elseif whole then GL.key = whole end
+    end)
+end)
+end
 -- 11/9 4:35AM after the stone table: N looped between "the trail" back in the
 -- Bindery and the far objective marker (100 m, the wrong way). Real way: west
 -- up the ramp, Small Key on the way, through the fallen-shelf gap, south, down
@@ -11390,14 +11752,23 @@ function G.wall_step(pos)
     local tbl = find(pos, "gm84_760")
     if tbl and not G.gimmick_done(tbl.go) then return nil end
     if not tbl and pos.z > -60 then return nil end
+    -- 1/2/2027: from the stone room the weight is not loaded yet. N then fell back to the chandelier lever, 124 m the
+    -- wrong way. Without it the way is still known: clock, key, gap, stairs.
     local w = find(pos, "gm84_764", 90)
-    if not w then return nil end
     local sh = find(pos, "gm80_752", 90)
-    if G.gimmick_done(w.go) or (sh and G.gimmick_done(sh.go)) then return nil end
+    if w and G.gimmick_done(w.go) or (sh and G.gimmick_done(sh.go)) then return nil end
+    if not w and pos.z < -75 then return nil end
+    if pos.z > -66 and pos.x > -20 then
+        for _, it in ipairs(G.items(pos, 40)) do
+            if tostring(it.name):find("Extravagant Clock", 1, true) then
+                return { name = "treasure: Extravagant Clock", pos = it.pos, dist = it.dist, tip = "Press F to open the chest, then F to take it." }
+            end
+        end
+    end
     for _, it in ipairs(G.items(pos, 60)) do
         local nm = tostring(it.name)
         if nm:find("Small Key", 1, true) and not nm:find("needs", 1, true) and math.abs(it.pos.y - pos.y) < 4 then
-            return { name = it.name, pos = it.pos, dist = it.dist, tip = "It is on the way. Press F at F ready." }
+            return { name = it.name, pos = it.pos, dist = it.dist, tip = "It is on the way, in a case. It also opens the drawer with the Brass Pocket Watch back in the stone room. When I say F ready, press F." }
         end
     end
     -- the two treasures left in the stone room, while you are still in it
@@ -11410,7 +11781,7 @@ function G.wall_step(pos)
         if best then
             local short = best.name:gsub(",.*$", "")
             return { name = "treasure: " .. short, pos = best.pos, dist = best.dist,
-                tip = (best.name:find("Pocket Watch", 1, true) and "Your Small Key opens its drawer. Press F at F ready." or "Press F to open the chest, then F to take it.") .. " After the treasures, N goes to the way out." }
+                tip = (best.name:find("Pocket Watch", 1, true) and "Your Small Key opens its drawer. When I say F ready, press F." or "Press F to open the chest, then F to take it.") .. " After the treasures, N goes to the way out." }
         end
     end
     local stand = { x = -29.5, y = 25.0, z = -87.3 }
@@ -11421,9 +11792,13 @@ function G.wall_step(pos)
     elseif pos.y > 27 then
         tip = "Hold W. Down the stairs, past the Merchant and a typewriter. At the weight press F."
     else
-        tip = "Press F at F ready. It opens the shutter."
+        tip = "When I say F ready, press F. It opens the shutter."
     end
-    return { name = "the hanging weight that opens the shutter", pos = stand, dist = d, key = w.key, go = w.go, tip = tip }
+    if not w then   -- to the top of the stairs, there it is loaded
+        local q = { x = -32.3, y = 29.6, z = -64.5 }
+        return { name = "the gap by the fallen shelf", pos = q, dist = math.sqrt((q.x - pos.x) ^ 2 + (q.z - pos.z) ^ 2), key = "ch8_wp_gap", walk_point = true, tip = "Up the ramp." }
+    end
+    return { name = "the hanging weight", pos = stand, dist = d, key = w.key, go = w.go, tip = tip }
 end
 if not G.hole_step_before_wall then G.hole_step_before_wall = G.hole_step end
 G.hole_step = function(pos)
@@ -11447,8 +11822,10 @@ local function find_at(name, x, z, r, y)
         if okn and nm and nm:find(name, 1, true) then return t end
     end
 end
-local SPOT = { x = -2.0, y = 23.0, z = -105.0 }
-local AIM = { x = 4.92, y = 26.3, z = -114.2, what = "lantern", label = "Counterweight" }
+-- 1/2/2027 (he was stuck): the old spot (-2,-105) was behind the raised drawbridge. He stopped in front of the bridge
+-- and the shots hit it. Here every line is free, measured live: 3 heights of the weight, 16 eye and camera places each.
+local SPOT = { x = -8.3, y = 23.0, z = -102.5 }
+local AIM = { x = 4.92, y = 26.3, z = -114.2, what = "lantern", label = "Counterweight", range = 22 }
 G.bridge = G.bridge or {}
 local B = G.bridge
 local function d2(a, b) return math.sqrt((a.x - b.x) ^ 2 + (a.z - b.z) ^ 2) end
@@ -11477,10 +11854,10 @@ function G.bridge_step(pos)
     local w = find_at("gm84_764", 4.9, -114.3, 1.5, 29.2)
     if w and not G.gimmick_done(w.go) then
         local t = { name = "the spot to shoot the bridge weight", pos = SPOT, dist = d2(SPOT, pos), key = "ch8_bridge_spot", walk_point = true }
-        if d2(SPOT, pos) > 2.5 then
+        if d2(SPOT, pos) > 1.8 then
             t.tip = ""
         else
-            t.tip = "Hold L, press K."
+            t.tip = "You are there. Hold L. Press K when I say fire."
         end
         B.t = t
         return t
@@ -11492,7 +11869,7 @@ function G.bridge_step(pos)
         local nm = tostring(it.name)
         if not it.inside and math.abs(it.pos.y - pos.y) < 1.5 and (nm:find("Herb", 1, true) or nm:find("First Aid", 1, true)) then
             local c = {} for k, v in pairs(it) do c[k] = v end
-            c.tip = "Press F at F ready."
+            c.tip = "When I say F ready, press F."
             return c
         end
     end
@@ -11602,6 +11979,9 @@ function G.bridge_step(pos)
     elseif not B.l2_done then final, upper = "l2", false
     else final, upper = "after", false end
     if pos.z > -87 then
+        -- 1/2/2027: the shutter not loaded = not there yet (it took over on the terrace at the start of Chapter 8 and hid
+        -- the cult leader step: "behind a door bolted from the other side")
+        if not sh then return nil end
         local q = { x = -27.0, y = 25.0, z = -88.0 }
         return { name = "the open shutter", pos = q, dist = d2(q, pos), key = "ch8_wp_shutter", walk_point = true,
             tip = "" }
@@ -11717,15 +12097,15 @@ if not RE4Access.bridge_frame then
             if not t then return end
             local pos = G.player_pos()
             if not pos then return end
-            local safe = d2(SPOT, pos) < 3
+            local safe = d2(SPOT, pos) < 1.8
             if safe then
                 for _, e in ipairs(G.enemies(pos, 8)) do
                     if math.abs(e.pos.y - pos.y) < 1.5 then safe = false break end
                 end
             end
             t.shoot = safe and AIM or nil
-            if safe and not told then told = true RE4Access.speak("This is the spot. Hold L, it aims at the bridge weight. Press K.", true) end
-            if not safe and d2(SPOT, pos) > 5 then told = false end
+            if safe and not told then told = true RE4Access.speak("This is the spot. Hold L, it aims at the bridge weight. Press K when I say fire.", true) end
+            if not safe and d2(SPOT, pos) > 3 then told = false end
         end)
     end)
 end
@@ -11753,6 +12133,86 @@ G.hole_step = function(pos)
     if ok and st then return st end
     if not ok then log.info("[RE4Access] bridge step error: " .. tostring(st)) end
     return G.hole_step_before_bridge(pos)
+end
+end
+
+do
+local G = RE4Access.game
+-- 1/2/2027 Chapter 8, its very start: Leon lands in the garden below the castle, and every step here began only at the
+-- storeroom. N took the old village trail of Chapter 3 instead ("the trail, 11 meters", no route). The way: south
+-- along the garden, past the Merchant's door, up the stairs to the terrace in front of the storeroom window (67 m,
+-- planned live on the walking map from where he stood).
+G.CH8_TERRACE = { x = 33.85, y = 25.94, z = -0.3 }
+function G.ch8_start_step(pos)
+    if not pos or G.chapter() ~= 23200 or pos.x < 10 or pos.x > 46 or pos.z < 2.5 or pos.z > 62 or pos.y < 19 or pos.y > 27.5 then return nil end
+    if pos.z < 4.5 and pos.x < 37 then return nil end   -- already on the terrace, on the way up to the window
+    local T = G.CH8_TERRACE
+    local tip = ""
+    if not G.ch8_start_told and pos.z > 22 then
+        G.ch8_start_told = true
+        tip = "The Merchant and a typewriter are a few steps past the foot of the stairs. A big fight comes after the stairs."
+    end
+    return { name = "the terrace by the storeroom", pos = T, dist = math.sqrt((T.x - pos.x) ^ 2 + (T.z - pos.z) ^ 2), key = "ch8_wp_terrace", walk_point = true, tip = tip }
+end
+-- 1/2/2027 the storeroom with the cult leader. The fight starts by itself when Leon walks on into the room: the scene
+-- with the leader at about x 17, and at (12.7,3.3) he notices Leon every time (both seen live 11/9). So N leads through
+-- the window and on to there, and never asks the player to start the fight. Once somebody is awake: no more leading
+-- about (11/9: N walked him into the crowd), only how many are left. Two or fewer left: the older leader step.
+G.ROOM_FORWARD = { x = 12.7, y = 24.94, z = 3.3 }
+function G.cultists_awake()
+    local awake = false
+    pcall(function()
+        local l = sdk.get_managed_singleton("chainsaw.CharacterManager"):call("get_EnemyContextList")
+        for i = 0, l:call("get_Count") - 1 do
+            pcall(function()
+                local c = l:call("get_Item", i)
+                if c:get_type_definition():get_name():find("^Ch1c0z1") and c:call("get_HitPoint"):call("get_IsLive") and tonumber(tostring(c:call("get_TargetFindState"))) == 2 then awake = true end
+            end)
+        end
+    end)
+    return awake
+end
+function G.storeroom_step(pos)
+    if not pos or G.chapter() ~= 23200 or pos.x < -15 or pos.x > 46 or pos.z < -18 or pos.z > 12 or pos.y < 24 or pos.y > 31 then return nil end
+    local s = G.summoner(pos, 60)
+    if not s then return nil end
+    local left = G.cultists_left(pos)
+    if left <= 2 then return nil end
+    if G.cultists_awake() then
+        return { name = "the fight", no_route = true, tip = left .. " cultists left, and the leader. Hold L, press K." }
+    end
+    local F = G.ROOM_FORWARD
+    local d = math.sqrt((F.x - pos.x) ^ 2 + (F.z - pos.z) ^ 2)
+    if d < 1.5 and math.abs(pos.y - F.y) < 1.2 then return nil end
+    local inside = pos.x < 22 and pos.z < 1.3 or pos.x < 25 and pos.z < 1.0
+    return { name = "the middle of the storeroom", pos = F, dist = d, key = "ch8_wp_forward", walk_point = true,
+        tip = inside and "The fight starts by itself." or "Climb in through the window and walk on. The fight starts by itself." }
+end
+-- the moment they wake up: stop leading, say it once
+if not G.window_fight_before_wake then G.window_fight_before_wake = G.update_window_fight end
+G.update_window_fight = function(pos, now)
+    G.window_fight_before_wake(pos, now)
+    if now - (G.wake_at or -10) < 0.3 then return end
+    G.wake_at = now
+    if not G.wf_left or G.chapter() ~= 23200 then G.room_asleep = nil return end
+    if not G.cultists_awake() then G.room_asleep = true return end
+    if G.room_asleep and G.state_text == "In control" then
+        G.room_asleep = nil
+        local R = RE4Access.route
+        if R and R.active() and tostring(R.name()):find("middle of the storeroom", 1, true) then R.stop(true) end
+        log.info("[RE4Access] storeroom: they woke up")
+        RE4Access.speak("They noticed you. Hold L, press K.", true)
+    end
+end
+if not G.hole_step_before_ch8start then G.hole_step_before_ch8start = G.hole_step end
+G.hole_step = function(pos)
+    local ok, t = pcall(G.ch8_start_step, pos)
+    if ok and t then return t end
+    if not ok then log.info("[RE4Access] chapter 8 start error: " .. tostring(t)) end
+    ok, t = pcall(G.storeroom_step, pos)
+    if ok and t then return t end
+    if not ok then log.info("[RE4Access] storeroom step error: " .. tostring(t)) end
+    return G.hole_step_before_ch8start(pos)
 end
 end
 
@@ -11811,6 +12271,14 @@ function G.cannon_step(pos)
             return { name = "the broken gate", pos = { x = 76.0, y = 27.0, z = 1.0 }, dist = d({ x = 76.0, z = 1.0 }), key = "ch8_gate", walk_point = true, tip = "" }
         end
         return G.ch8_end_step(pos)
+    end
+    -- 1/2/2027: on the cannon after the giant fell, N said "the cannon is in front of you, hold F": he was on it, and the
+    -- gate was still to shoot. "Now the gate" had been cut off by the first call.
+    local cs = G.ch8_cs
+    if cs and cs.on then
+        cs.last, cs.said = "", os.clock() + 2.5
+        return { name = cs.gate and "shoot the castle gate" or "shoot the giant", pos = nil, no_route = true, dist = 0, key = "ch8_on_cannon",
+            tip = "You are on the cannon. Turn it with the arrow keys as I say, then press K. " .. (cs.text or "") }
     end
     local w1 = wgo(83.3, 26.8, -45.9)
     if w1 and not G.gimmick_done(w1.go) then
@@ -11935,6 +12403,7 @@ function G.ch8_cannon_tick()
     -- TargetPos (76.02,30.29,2.19), gate gm82_557 Broken Gate)
     local tx, ty, tz
     if giant then
+        cs.gate = nil
         tx, ty, tz = giant.pos.x, giant.pos.y + 3.0, giant.pos.z
     else
         local gate = G.ch8_gate()
@@ -11942,7 +12411,12 @@ function G.ch8_cannon_tick()
             if cs.last ~= "gatedone" then cs.last = "gatedone" RE4Access.speak("The gate is broken. Press N.", true) end
             return
         end
-        if not cs.gate_said then cs.gate_said = true RE4Access.speak("Now the gate. Follow my calls.", true) end
+        cs.gate = true
+        if not cs.gate_said then
+            cs.gate_said = true
+            RE4Access.speak("The giant is down. Now shoot the castle gate. Turn the cannon as I say.", true)
+            cs.last, cs.said = "", now + 4
+        end
         tx, ty, tz = 76.02, 30.29, 2.19
     end
     -- the ball flies straight (GimmickSubCannonBallV2 _Speed 50, no
@@ -11962,7 +12436,8 @@ function G.ch8_cannon_tick()
     if math.abs(ey) > 2 then text = (ey > 0 and "Right " or "Left ") .. math.floor(math.abs(ey) + 0.5)
     elseif math.abs(ep) > 2 then text = (ep > 0 and "Down " or "Up ") .. math.floor(math.abs(ep) + 0.5)
     else text = "On target. Press K." end
-    if text ~= cs.last and (text == "On target. Press K." or now - cs.said > 0.8) then
+    cs.text = text
+    if text ~= cs.last and now > cs.said and (text == "On target. Press K." or now - cs.said > 0.8) then
         cs.last, cs.said = text, now
         RE4Access.speak(text, true)
         if text == "On target. Press K." then
@@ -12338,7 +12813,7 @@ function G.ch9_step(pos)
             if ok and pts and #pts > 0 then
                 local c = {} for k, v in pairs(it) do c[k] = v end
                 if it.dist > 3 then c.pos = pts[#pts] end
-                c.tip = "Press F at F ready."
+                c.tip = "When I say F ready, press F."
                 return c
             end
         end
@@ -13248,14 +13723,26 @@ function A.step(pos)
                     for t = 0, 2 do if not on[t] then held = t end end
                     local side = { "the right-hand stand", "the middle stand", "the left-hand stand" }   -- seen coming in from the entrance
                     local pick, action
-                    for i, st in ipairs(stands) do
+                    if RE4Access.answers and not RE4Access.answers.on then
+                        -- answers off: N goes round the three stands and says what is there to see
+                        local Q, here = RE4Access.answers, nil
+                        for i, st in ipairs(stands) do
+                            local q = st:call("get_GameObject"):call("get_Transform"):call("get_Position")
+                            if (q.x - pos.x) ^ 2 + (q.z - pos.z) ^ 2 < 2.2 ^ 2 then here = i end
+                        end
+                        pick = here and here % #stands + 1 or 1
+                        local cur = stands[pick]:call("get_CurLantern")
+                        action = "On the wall behind it: " .. (Q.WALL[correct[pick]] or "nothing") .. ". On the stand: " .. (Q.LANTERN[cur] or "no lantern") .. ". "
+                            .. (held ~= 10 and "You carry " .. Q.LANTERN[held] .. ". " or "Your hands are empty. ") .. "F swaps, takes or puts down a lantern. N goes to the next stand."
+                    end
+                    if not pick then for i, st in ipairs(stands) do
                         local cur = st:call("get_CurLantern")
                         if held ~= 10 and correct[i] == held and cur ~= held then
                             pick = i
                             action = (cur == 10) and "Press F to put your lantern on it." or "Press F to swap: your lantern goes on, you take its lantern."
                             break
                         end
-                    end
+                    end end
                     if not pick and held == 10 then
                         for i, st in ipairs(stands) do
                             local cur = st:call("get_CurLantern")
@@ -13270,8 +13757,8 @@ function A.step(pos)
                         local sp = spot and { x = spot.x, y = spot.y, z = spot.z } or { x = q.x, y = pos.y, z = q.z + 1.0 }
                         log.info(string.format("[RE4Access] lantern puzzle: held %s, go to stand %d (%s)", tostring(held), pick, action))
                         return { name = side[pick] or "a lantern stand", pos = sp, face = { x = q.x, y = q.y + 0.5, z = q.z }, go = sgo, short = true,
-                            tip = "Lantern puzzle: I read the right answer from the game.",
-                            arrive = action .. " Then press N." }
+                            tip = (RE4Access.answers and not RE4Access.answers.on) and "Lantern puzzle. 3 stands, 3 lanterns, and a picture on the wall behind each stand." or "Lantern puzzle: I read the right answer from the game.",
+                            arrive = (RE4Access.answers and not RE4Access.answers.on) and action or action .. " Then press N." }
                     end
                 elseif okc and solved then
                     local ins
