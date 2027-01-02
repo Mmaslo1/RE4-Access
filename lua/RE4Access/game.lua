@@ -162,7 +162,7 @@ local NAMES = {
     GmFallShutter = "Log gate",
     GmSiegeBarricade = "Window barricade", GmLeaningLadder = "Ladder against the house", -- Luis's house siege (10/22)
     GmFallenShelf = "Fallen shelf", -- push it over with F: a shortcut (behind the church, 10/18)
-    GmDoor = "Door", GmMotionDoor = "Door", GmNpcMotionDoor = "Door", GmDoorBrokenChainsaw = "Door", GmLadder = "Ladder", GmWeaponMerchant = "Merchant",
+    GmPuzzleChair2 = "Chair", GmPuzzleChair2Control = "Chair", GmDoor = "Door", GmMotionDoor = "Door", GmNpcMotionDoor = "Door", GmDoorBrokenChainsaw = "Door", GmLadder = "Ladder", GmWeaponMerchant = "Merchant",
     GmTypewriter = "Typewriter", GmViewPoint = "Lookout point", GmWindow = "Window",
     GmDrawer = "Drawer", GmTreasureBox = "Treasure chest", GmWoodBox = "Breakable crate",
     GmBarrel = "Barrel", GmCrow = "Crow", GmReadFile = "Document", GmFloorBoard = "Trapdoor", GmUprightLadder = "Ladder", GmPowerUnitLever = "Lever",
@@ -878,6 +878,7 @@ end
 
 local function switch_category(step)
     cat_index = (cat_index - 1 + step) % #CATEGORIES + 1
+    G.cat_at = os.clock()
     selected = nil
     local pos = G.player_pos()
     local shown, left = {}, 0
@@ -1199,6 +1200,7 @@ function G.NT.only_f(x)
         or x:find("^When I say F ready, press F%.$")
 end
 function G.short_next(text, now)
+    text = text:gsub("(%d+ meters), %1", "%1")   -- 1/2/2027: Ashley's steps said the distance twice
     local pre, body = text:match("^(.-)(Next: .+)$")
     if not body or #pre > 60 then return text end
     local all = G.NT.sentences(body)
@@ -3187,8 +3189,12 @@ local function update_reach(pos, now)
                         elseif padlock then
                             say("Padlocked door. Step back 3 to 6 meters, hold L, the aim locks onto the padlock, press K. If it does not lock on, the padlock is on the other side: find another way in.", false)
                         elseif G.gimmick_near(t.pos, "スライド錠", 2.5) then
-                            say("Barred door. Press F to unbar it, if the bar is on your side.", false)
-                            G.expect_prompt()
+                            local okm, mb = pcall(G.bolt_at, t.pos, pos)
+                            if okm and mb and not mb.mine then say("Barred door. The bar is on the other side, so it can't be opened from here.", false)
+                            else
+                                say((okm and mb) and "Barred door. The bar is on your side: press F to open it, then hold W." or "Barred door. Press F to unbar it, if the bar is on your side.", false)
+                                G.expect_prompt()
+                            end
                         else
                             local okk, kt = pcall(G.door_key_text, t.go, pos)
                             say("Locked door ahead. " .. ((okk and kt) or "Press F; if you have the key, choose it."), false)
@@ -6420,6 +6426,8 @@ local function next_step()
     -- to remove it; L still aims at a bomb in clear view.)
     local okho, ho = pcall(G.hole_step, pos)
     if okho and ho then
+        local okbs, bs = pcall(G.bolt_step, pos, ho)
+        if okbs and bs then ho = bs elseif not okbs then log.info("[RE4Access] bolt step: " .. tostring(bs)) end
         follow.on = false
         -- 1/2/2027: a spoken-only step has no place: kept as the picked thing it broke the walking reports and L every frame
         selected = ho.pos and ho or nil
@@ -6839,6 +6847,55 @@ function G.padlock_spot(from)
     return G.shoot_spot(best.c, from, { 4, 5, 6, 3.5 })
 end
 
+-- 1/2/2027 live (Ch9, the way out of the armor room): the bolt (GmDoorLock) was on HIS side, and the mod said
+-- "bolted from the other side, find another way in" and walked him into the door. The bolt's NpcPos child stands on
+-- the side it opens from. mine = Leon is on that side.
+function G.bolt_at(door, pos)
+    for _, t in ipairs(G.scan_things(door, 2.5)) do
+        local ok, b = pcall(function()
+            local n = t.go:call("get_Name")
+            if not n:find("スライド錠", 1, true) or G.gimmick_done(t.go) then return nil end
+            local ch, np = t.go:call("get_Transform"):call("get_Child"), nil
+            while ch do
+                if ch:call("get_GameObject"):call("get_Name") == "NpcPos" then np = ch:call("get_Position") end
+                ch = ch:call("get_Next")
+            end
+            if not np then return nil end
+            local dx, dz = np.x - door.x, np.z - door.z
+            local l = math.sqrt(dx * dx + dz * dz)
+            if l < 0.1 or l > 1.2 then return nil end
+            dx, dz = dx / l, dz / l
+            return { go = t.go, key = t.key, face = { x = door.x, y = door.y + 1, z = door.z },
+                stand = { x = door.x + dx * 0.6, y = np.y, z = door.z + dz * 0.6 },
+                mine = pos ~= nil and (pos.x - door.x) * dx + (pos.z - door.z) * dz > 0 }
+        end)
+        if ok and b then return b end
+    end
+end
+-- N: the step lies behind a door whose bolt is on Leon's side: first the bolt.
+function G.bolt_step(pos, t)
+    local R = RE4Access.route
+    if not pos or not R or not t or not t.pos or t.no_route or t.fixed_path then return nil end
+    local any = false
+    for _, q in ipairs(G.scan_things(pos, 30)) do
+        local ok, n = pcall(function() return q.go:call("get_Name") end)
+        if ok and n and n:find("スライド錠", 1, true) and math.abs(q.pos.y - pos.y) < 2 and not G.gimmick_done(q.go) then any = true break end
+    end
+    if not any then return nil end
+    for _, h in ipairs({ 0, 0.7, 1.4 }) do
+        local ok, n = pcall(R.nav_points, pos, { x = t.pos.x, y = t.pos.y - h, z = t.pos.z })
+        if ok and n then return nil end
+    end
+    local oks, spot = pcall(R.reach_spot, pos, t.pos, nil, 1.6)
+    if oks and spot then return nil end
+    local okb, d, c = pcall(R.blocking_door, pos, t.pos)
+    if not (okb and d and c) then return nil end
+    local b = G.bolt_at(c, pos)
+    if not b or not b.mine then return nil end
+    log.info(string.format("[RE4Access] bolt on his side at (%.1f,%.1f,%.1f), on the way to %s", c.x, c.y, c.z, tostring(t.name)))
+    return { name = "the bolted door", pos = b.stand, face = b.face, go = b.go, key = b.key, latch = true, fname = "Door Lock", spoken = "bolt",
+        dist = math.sqrt((b.stand.x - pos.x) ^ 2 + (b.stand.z - pos.z) ^ 2), after = "Press F to open the bolt. Then hold W through the door.", tip = "" }
+end
 function G.locked_door_between(from, goal)
     local straight = math.sqrt((goal.x - from.x) ^ 2 + (goal.z - from.z) ^ 2)
     local best
@@ -6861,6 +6918,10 @@ function G.locked_door_between(from, goal)
     local kt
     -- Slide bolt on the far side (10/13: Chapter 2 factory, the room with Leon's
     -- gear): no key opens it; a crank opens a shutter that leads round instead.
+    local okm, mb = pcall(G.bolt_at, best.pos, from)
+    if okm and mb and mb.mine then
+        return "behind a bolted door, " .. describe_position(best.pos, from, G.facing()) .. ". The bolt is on your side: press F at the door to open it."
+    end
     if G.gimmick_near(best.pos, "スライド錠", 2.5) then
         return "behind a door bolted from the other side, " .. describe_position(best.pos, from, G.facing())
             .. ". No key opens it. Find another way in", true
@@ -7950,7 +8011,34 @@ G.frz = {}
 -- Key behind a wall; the hint after facing was long forgotten. From the 2nd Blocked for the same picked thing
 -- on, and then every 4th, say why and which key finds the way.
 G.bhelp = {}
+-- 1/2/2027 (Ch9, the door at the end of the hall): he stood at the edge of the doorway, W pushed him into the
+-- stone beside the door and only "Blocked" came. A castle door opens by walking into its middle. Blocked right
+-- at a closed, unlocked door: turn him to the middle and say so.
+function G.door_middle_help(pos)
+    local best
+    for _, t in ipairs(G.scan_things(pos, 3)) do
+        if t.name == "Door" and t.go then
+            local ok, c, closed = pcall(function()
+                local gd = t.go:call("getComponent(System.Type)", sdk.typeof("chainsaw.GmDoor"))
+                return gd:get_field("_CenterPos"), gd:get_field("<Rno0>k__BackingField") == 10 and gd:call("get_IsLocked") ~= true
+            end)
+            if ok and c and closed and (c.x ~= 0 or c.z ~= 0) and math.abs(c.y - pos.y) < 1.2 then
+                local d = math.sqrt((c.x - pos.x) ^ 2 + (c.z - pos.z) ^ 2)
+                if d < 1.7 and (not best or d < best.d) then best = { x = c.x, y = pos.y + 1, z = c.z, d = d } end
+            end
+        end
+    end
+    local f = best and G.facing()
+    if not f then return nil end
+    local off = math.abs((math.deg(math.atan(best.x - pos.x, best.z - pos.z)) - f + 540) % 360 - 180)
+    if off < 8 or off > 100 then return nil end
+    G.face_point(best)
+    log.info(string.format("[RE4Access] blocked beside a door: %.1f m from its middle, %.0f degrees off", best.d, off))
+    return " beside the door. " .. G.turned("to its middle") .. ". Hold W."
+end
 function G.blocked_help(pos, now)
+    local okd, dh = pcall(G.door_middle_help, pos)
+    if okd and dh then return dh end
     local b, t = G.bhelp, selected
     if not t or not t.pos or t.ctx or G.in_fight() or RE4Access.explore and RE4Access.explore.explore then return "" end
     local d = math.sqrt((t.pos.x - pos.x) ^ 2 + (t.pos.z - pos.z) ^ 2)
@@ -11034,7 +11122,7 @@ function G.on_frame()
                 say_gun()
             end
         end   -- X: free in the game (I opens the case)
-        if pressed(VK.EQUALS) then say(RE4Access.menu.money_text(), true) end   -- Equals: your money (10/14)
+        if pressed(VK.EQUALS) then if G.list_keys_on() then G.list_key(1) else say(RE4Access.menu.money_text(), true) end end   -- Equals: your money (10/14)
         if pressed(VK.AIM_PART) then G.next_aim_part(shift) end   -- T: where L aims on an enemy (12/20)
         if pressed(VK.COMMA) then loot_next(shift) end
         if pressed(VK.PERIOD) then if shift and not running then toggle_directions() else next_turn() end end
@@ -11058,6 +11146,16 @@ end
 
 function G.set_yaw_sign(s) YAW_SIGN = s end
 G.face_point = face_point G.player_camera = function() return player_camera() end
+-- 1/2/2027 (his wish): for 8 seconds after Semicolon, Equals and Minus go through the list too (each press gives
+-- 8 more seconds); then they are money and missed documents again. Keyboard only: the controller has its own buttons.
+function G.list_keys_on()
+    return os.clock() - (G.cat_at or -99) < 8 and not (RE4Access.controls and RE4Access.controls.last_input == "pad")
+        and not (G.is_paused and G.is_paused())
+end
+function G.list_key(step)
+    G.cat_at = os.clock()
+    if G.hepta_active and G.hepta_active() then G.hepta_step(step) else G.cycle(step) end
+end
 G.scan_things, G.enemies, G.cycle, G.where_am_i = scan_things, enemies, cycle, where_am_i
 G.has_focus, G.relative, G.heading_of = has_focus, relative, heading_of
 function G.get_selected() return selected end
@@ -12587,6 +12685,51 @@ function G.ch9_just_pulled(key)
     local at = G.ch9.pulled[key]
     return type(at) == "number" and os.clock() - at < 20
 end
+-- 1/2/2027 live: the chairs open the case, the head still lies in it. "Case open" counted as "head taken" and N
+-- sent him away to the Lion Head. Taken = case open AND no head left in it.
+function G.ch9_head_in_case(pos)
+    for _, it in ipairs(G.items(pos, 200)) do
+        if it.pos and tostring(it.name):find("Head", 1, true) and math.abs(it.pos.x - 143.8) < 1.5 and math.abs(it.pos.z - 26.6) < 1.5 then return true end
+    end
+    return false
+end
+-- 1/2/2027: which heads are already in the Chimera statue, from the statue itself (GmMultiModify): countDone =
+-- how many; the second saved byte holds one bit per head. Live: 4 after the Serpent Head, 5 after the Lion Head: Lion 1, Goat 2, Serpent 4.
+-- nil = the statue is not loaded or can't be read.
+function G.ch9_heads_in_statue(pos)
+    for _, t in ipairs(G.scan_things(pos, 200)) do
+        local ok, r = pcall(function()
+            if not t.go:call("get_Name"):find("gm84_642", 1, true) then return nil end
+            local c = t.go:call("getComponent(System.Type)", sdk.typeof("chainsaw.GmMultiModify"))
+            local at, out = c:get_field("<Context>k__BackingField"):get_field("_SaveCur"):get_field("Attr"):get_elements(), { raw = "" }
+            for i = 1, #at do
+                local v = at[i]
+                if type(v) ~= "number" then v = v:get_field("m_value") or v:get_field("mValue") end
+                out.b = i == 2 and v or out.b or 0
+                out.raw = out.raw .. tostring(v) .. " "
+            end
+            out.n = c:call("countDone")
+            return out
+        end)
+        if ok and r then return r end
+    end
+end
+-- No head in the hand and none loaded near: the place of the next missing one (live 11/11 + 11/14), not "walk on south".
+function G.ch9_missing_head(pos)
+    local h = G.ch9_heads_in_statue(pos)
+    if not h then return nil end
+    if h.raw .. tostring(h.n) ~= G.ch9.heads_log then
+        G.ch9.heads_log = h.raw .. tostring(h.n)
+        log.info("[RE4Access] chapter 9 statue marks: " .. h.raw .. "count " .. tostring(h.n))
+    end
+    local had, goat, lion = G.ch9.had or {}, h.b & 2 ~= 0, h.b & 1 ~= 0
+    if h.n >= 3 then return nil end
+    if h.n <= 1 then goat, lion = false, false   -- the Serpent Head is always the first one
+    elseif had.Lion and not had.Goat then goat, lion = false, true
+    elseif had.Goat and not had.Lion then goat, lion = true, false end
+    if not goat then return { name = "Goat Head", pos = { x = 97.0, y = 32.7, z = 93.4 } } end
+    if not lion then return { name = "Lion Head", lion = true } end
+end
 function G.ch9_serpent_mark(done)
     if G.ch9.serpent == done then return end
     G.ch9.serpent = done
@@ -12664,7 +12807,7 @@ function G.ch9_step(pos)
         local case6 = find("gm84_699", 143.8, 27.3, 26.6, 1.0)
         -- remembered: the dining hall unloads when you are far away (11/11 after death N fell back to the dining door)
         -- 1/1/2027: the mark of a finished game stayed, a second playthrough would skip the chairs: the case itself decides
-        if case6 then G.ch9_serpent_mark(G.gimmick_done(case6.go) and true or false) end
+        if case6 then G.ch9_serpent_mark(G.gimmick_done(case6.go) and not G.ch9_head_in_case(pos) or false) end
         if G.ch9.serpent == nil then G.ch9.serpent = (fs.read("REAccess_ch9state.txt") or ""):find("serpent", 1, true) ~= nil end
         if G.ch9.serpent then
             local inv = {}
@@ -12695,6 +12838,8 @@ function G.ch9_step(pos)
             end)
             local function has(w) for k in pairs(inv) do if k:find(w, 1, true) then return true end end end
             local held_head = has("Serpent Head") or has("Goat Head") or has("Lion Head")
+            G.ch9.had = G.ch9.had or {}
+            for _, w in ipairs({ "Goat", "Lion" }) do if has(w .. " Head") then G.ch9.had[w] = true end end
             local loose
             for _, it in ipairs(G.items(pos, 200)) do
                 local nm = tostring(it.name)
@@ -12703,6 +12848,15 @@ function G.ch9_step(pos)
             if held_head then
                 return { name = "the statue in the hall", pos = { x = 131.4, y = 27.3, z = 39.4 }, face = { x = 132.3, y = 27.9, z = 40.4 },
                     dist = d({ x = 131.4, z = 39.4 }), latch = true, fname = "Statue", spoken = "statue", after = "Press F.", tip = "" }
+            end
+            if not loose then
+                -- 1/2/2027: all three in: the shutter gm80_558 (131.5,48.1) behind the statue opens; N went back for a head
+                local oks, hs = pcall(G.ch9_heads_in_statue, pos)
+                if oks and hs and (hs.n or 0) >= 3 then
+                    return { name = "the door that opened behind the statue", walk_point = true, pos = { x = 131.5, y = 27.3, z = 51 }, dist = d({ x = 131.5, z = 51 }), tip = "" }
+                end
+                local okm, m = pcall(G.ch9_missing_head, pos)
+                if okm and m and not m.lion then loose = m end
             end
             -- 11/11 live: the Goat Head (97,32.7,93.4) is at the end of the east walkway (x96.8, y30.4).
             -- From the west balcony (y30.3): ladder down (74.51, top y30.26, stand north of it),
@@ -12757,10 +12911,13 @@ function G.ch9_step(pos)
             -- door (108.5,36) whose lock is on the far side). Way in: upstairs door (2) gm80_642 (105.5,30.2,32.4),
             -- then south. Any Head item that loads is picked up by the 'loose' check above.
             if pos.z > 31.2 then
-                return { name = "the upstairs door to the south rooms", walk_point = true, pos = { x = 105.5, y = 30.25, z = 31.0 },
-                    dist = d({ x = 105.5, z = 31.0 }), tip = "Upstairs. Hold W into the door." }
+                -- 1/2/2027: x105.5 was its hinge, the middle is x106.0
+                return { name = "the upstairs door to the south rooms", pos = { x = 106.0, y = 30.25, z = 33.25 }, face = { x = 105.99, y = 31.2, z = 32.39 },
+                    dist = d({ x = 106.0, z = 33.25 }), latch = true, fname = "Door", spoken = "door", after = "Hold W into it.", tip = "" }
             end
-            return { name = "Stop here", no_route = true, tip = "The Lion Head is not loaded yet. Walk on south through these rooms, then press N again." }
+            -- 1/2/2027: was "not loaded yet, walk on south" without a way; its place is known (west side of the lion statue)
+            return { name = "Lion Head", pos = { x = 126.51, y = 24.24, z = 8.29 }, face = { x = 126.81, y = 25.1, z = 8.27 }, dist = d({ x = 126.51, z = 8.29 }),
+                latch = true, fname = "Lion Head", spoken = "head", after = "Press F. Many enemies wake up when you take it.", tip = "" }
         end
         -- 11/11 live (Claude hands-on): castle doors open by HOLDING W into them (OpenSideAStick), F does nothing.
         -- Dining hall past door (4): chair puzzle GmPuzzleChair2Control, correct chairs = (6) (142.60,18.26)
@@ -12799,9 +12956,10 @@ function G.ch9_step(pos)
         end
         if not (pos.y > 26.5 and pos.x > 126 and pos.z < 33) then
             local dr = find("城扉C", 131.0, 27.2, 32.5, 1.0)
-            -- door middle (IconPos) is x131.9, plane z32.5: stand in front of the middle, face south
-            return { name = "the door at the end of the hall", pos = { x = 131.9, y = 27.25, z = 33.3 }, face = { x = 131.91, y = 28.23, z = 32.5 },
-                dist = d({ x = 131.9, z = 33.3 }), key = dr and dr.key, go = dr and dr.go, latch = true, fname = "Door", spoken = "door", after = "Hold W into it.", tip = "" }
+            -- 1/2/2027 live: IconPos (x131.9) is the HANDLE. The doorway is x131.05 to 131.95, its middle x131.5
+            -- (_CenterPos): at 131.9 W pushed Leon into the stone beside it.
+            return { name = "the door at the end of the hall", pos = { x = 131.5, y = 27.25, z = 33.35 }, face = { x = 131.51, y = 28.23, z = 32.5 },
+                dist = d({ x = 131.5, z = 33.35 }), key = dr and dr.key, go = dr and dr.go, latch = true, fname = "Door", spoken = "door", after = "Hold W into it.", tip = "" }
         end
         return { name = "Stop here", no_route = true, tip = "I do not know the way from here. Look around with Semicolon and the brackets, walk on a little and press N again." }
     end
@@ -13174,6 +13332,34 @@ function A.salon_seen(pos, seen)
     if lock and not G.gimmick_done(lock) then return false end
     return seen
 end
+-- 1/2/2027: at the corridor-end library door: looking / walk through / still shut = look again. nil = not there yet.
+function A.library_door_step(pos)
+    local L = RE4Access.lookwatch
+    if not L or not pos or pos.x < 122 or pos.x > 125.9 or math.abs(pos.z - 79.1) > 1.6 or math.abs(pos.y - 27.3) > 1 then return nil end
+    local function here(arrive)
+        return { name = "the library door", pos = { x = pos.x, y = pos.y, z = pos.z }, face = { x = 126.6, y = 28.7, z = 78.85 }, short = true, no_route = true, tip = "", arrive = arrive }
+    end
+    if L.cur then
+        local t = here("Hold still, I am still looking around. I say when I am done.")
+        t.keep_view = true
+        return t
+    end
+    if L.state[1] ~= "done" then
+        local t = here("You are at the library door. Let go of W and hold still: I look around, that opens the way in.")
+        t.keep_view = true
+        return t
+    end
+    if not A.door_told or A.door_told ~= L.done_at then
+        A.door_told, A.door_told_at = L.done_at, os.clock()
+        return here("Hold W to walk through the library door. If it stays shut, press N again.")
+    end
+    if os.clock() - (A.door_told_at or 0) < 3 then return here("Hold W to walk through the library door.") end
+    log.info(string.format("[RE4Access] library door still shut at (%.2f,%.2f), looking again", pos.x, pos.z))
+    L.state[1], L.since = nil, nil
+    local t = here("The door is still shut. Let go of W and hold still: I look around again.")
+    t.keep_view = true
+    return t
+end
 function A.step(pos)
     A.reached = A.reached or {}
     -- low debris crawl going west (stuck spot 115.1,63.2 three times today): aim a little right
@@ -13519,10 +13705,12 @@ function A.step(pos)
         -- 16:20: the game uses camera LookAt checks here (復路アルマ起動前_LookAt, 隠し扉開く_LookAt):
         -- events fire when the CAMERA looks at a spot. A blind player's camera points at the
         -- floor, so they may never fire. On arrival the mod looks around at eye level.
-        return { name = "the library door at the end of the corridor", pos = { x = 123.8, y = 27.3, z = 79.2 },
-            look = { { x = 126.6, y = 28.7, z = 79.0 }, { x = 126.0, y = 28.7, z = 81.5 }, { x = 126.0, y = 28.7, z = 76.5 }, { x = 128.5, y = 28.9, z = 79.0 }, { x = 126.6, y = 28.7, z = 79.0 } },
+        -- 1/2/2027 (his report): after "Done looking" N named the same door again and nothing said "walk through".
+        local at_door = A.library_door_step(pos)
+        if at_door then return at_door end
+        return { name = "the library door", pos = { x = 123.8, y = 27.3, z = 78.85 },
             tip = "Through the opened wall, the corridor with the deer heads, the clock room and the door beside the clock, to the corridor that ends at the library door. Crouch with E where it is low.",
-            arrive = "You are at the library door. Hold still: I turn the camera to look at the door and around it, the way a sighted player would. Then press N." }
+            arrive = "You are at the library door. Hold still: I turn the camera to look at the door and around it, the way a sighted player would. I say when you can walk in." }
     end
     -- 6PM: with the keys, next is the lobby elevator (gm81_519 書斎のエレベーター, GmElevatorTrouble):
     -- key lock "Keys" (130.8,28.4,65.5, 3rd key), then its button, up; the lift sticks short of
@@ -13739,14 +13927,14 @@ function A.step(pos)
                         local cur = st:call("get_CurLantern")
                         if held ~= 10 and correct[i] == held and cur ~= held then
                             pick = i
-                            action = (cur == 10) and "Press F to put your lantern on it." or "Press F to swap: your lantern goes on, you take its lantern."
+                            action = (cur == 10) and "Hold F for 1 second to put your lantern on it. Only once." or "Hold F for 1 second to swap the lanterns. Only once."
                             break
                         end
                     end end
                     if not pick and held == 10 then
                         for i, st in ipairs(stands) do
                             local cur = st:call("get_CurLantern")
-                            if cur ~= 10 and cur ~= correct[i] then pick = i action = "Press F to take its lantern." break end
+                            if cur ~= 10 and cur ~= correct[i] then pick = i action = "Hold F for 1 second to take its lantern. Only once." break end
                         end
                     end
                     if pick then
@@ -13758,7 +13946,7 @@ function A.step(pos)
                         log.info(string.format("[RE4Access] lantern puzzle: held %s, go to stand %d (%s)", tostring(held), pick, action))
                         return { name = side[pick] or "a lantern stand", pos = sp, face = { x = q.x, y = q.y + 0.5, z = q.z }, go = sgo, short = true,
                             tip = (RE4Access.answers and not RE4Access.answers.on) and "Lantern puzzle. 3 stands, 3 lanterns, and a picture on the wall behind each stand." or "Lantern puzzle: I read the right answer from the game.",
-                            arrive = (RE4Access.answers and not RE4Access.answers.on) and action or action .. " Then press N." }
+                            arrive = (RE4Access.answers and not RE4Access.answers.on) and action or action .. " I say when it is done." }
                     end
                 elseif okc and solved then
                     local ins
@@ -13808,7 +13996,7 @@ function A.step(pos)
             --  57.6, and the old stand spot (59.6) sent her back east into it, "Blocked".)
             if pos.x > 52.0 and pos.x <= 57.3 then
                 return { name = "the way west, crouched", pos = { x = 50.5, y = 12.1, z = 107.6 }, short = true,
-                    tip = "You are past the grate. Crouch with E and keep going west through the low part. I say Crouching or Standing when it changes.",
+                    tip = "You are past the grate. Crouch with E, keep going west. I say Crouching or Standing when it changes.",
                     arrive = "You are through. Press E to stand up, then press N." }
             end
             if pos.x > 57.3 then
@@ -13896,7 +14084,7 @@ if not G.next_step_ashley then
                 t.dist = math.sqrt((t.pos.x - pos.x) ^ 2 + (t.pos.z - pos.z) ^ 2)
                 if t.dist < 1.0 and t.face then
                     pcall(RE4Access.route.stop, true)
-                    pcall(G.face_point, t.face, true)
+                    if not t.keep_view then pcall(G.face_point, t.face, true) end
                     AP.current, AP.told = t, true
                     say(t.arrive, true)
                     if t.look then AP.look = { pts = t.look, i = 0, next_at = os.clock() + 2.0 } end
@@ -13904,7 +14092,7 @@ if not G.next_step_ashley then
                 end
                 AP.current, AP.told = t, false
                 local ex = RE4Access.explore and RE4Access.explore.explore
-                say("Next: " .. t.name .. ", " .. math.floor(t.dist + 0.5) .. " meters, " .. G.describe_position(t.pos, pos, G.facing()) .. ". " .. t.tip, true)
+                say("Next: " .. t.name .. ", " .. G.describe_position(t.pos, pos, G.facing()) .. ". " .. t.tip, true)
                 G.select(t)
                 if not ex then pcall(RE4Access.route.go, t) end
                 return
@@ -14164,7 +14352,7 @@ do
 local L = { state = {}, cur = nil }
 RE4Access.lookwatch = L   -- replaces the first watcher (it checks RE4Access.lookwatch ~= its own table)
 local SPOTS = {
-    { at = { x = 123.8, z = 79.2 }, pts = { { x = 126.6, y = 28.7, z = 79.0 }, { x = 126.0, y = 28.7, z = 81.5 }, { x = 126.0, y = 28.7, z = 76.5 }, { x = 128.5, y = 28.9, z = 79.0 }, { x = 126.6, y = 28.7, z = 79.0 } } },
+    { at = { x = 124.2, z = 78.85 }, r = 1.6, done = "Done looking. Now hold W to walk through the library door.", pts = { { x = 126.6, y = 28.7, z = 78.85 }, { x = 126.0, y = 28.7, z = 81.5 }, { x = 126.0, y = 28.7, z = 76.5 }, { x = 128.5, y = 28.9, z = 79.0 }, { x = 126.6, y = 28.7, z = 78.85 } } },
     { at = { x = 129.4, z = 78.6 }, pts = { { x = 130.5, y = 28.6, z = 78.2 }, { x = 132.5, y = 28.7, z = 80.5 }, { x = 132.5, y = 28.7, z = 84.8 }, { x = 131.4, y = 28.7, z = 90.0 }, { x = 130.5, y = 28.6, z = 78.2 } } },
 }
 RE4Access.look_spots = SPOTS
@@ -14179,7 +14367,7 @@ re.on_frame(function()
             if now >= c.next_at then
                 c.i = c.i + 1
                 local q = c.spot.pts[c.i]
-                if not q then L.state[c.idx] = "done" L.cur = nil RE4Access.speak("Done looking.", true) log.info("[RE4Access] look-around done, spot " .. c.idx) return end
+                if not q then L.state[c.idx] = "done" L.cur = nil L.done_at = now RE4Access.speak(c.spot.done or "Done looking.", true) log.info("[RE4Access] look-around done, spot " .. c.idx) return end
                 G.face_item(q)
                 c.next_at = now + 1.5
                 log.info(string.format("[RE4Access] look-around spot %d point %d at (%.1f,%.1f,%.1f)", c.idx, c.i, q.x, q.y, q.z))
@@ -14190,7 +14378,7 @@ re.on_frame(function()
         for idx, sp in ipairs(SPOTS) do
             local d = math.sqrt((pos.x - sp.at.x) ^ 2 + (pos.z - sp.at.z) ^ 2)
             if d > 4 then L.state[idx] = nil end
-            if d < 1.3 and L.state[idx] ~= "done" then
+            if d < (sp.r or 1.3) and L.state[idx] ~= "done" then
                 if L.last and math.abs(L.last.x - pos.x) + math.abs(L.last.z - pos.z) > 0.05 then L.since = nil end
                 L.since = L.since or now
                 L.last = pos
@@ -14416,6 +14604,387 @@ re.on_frame(function()
                 end
             end
         end
+    end)
+end)
+end
+
+-- 1/2/2027 (his report): lift beside the secret passage is here, two knights behind Ashley: the route zigzagged back to a
+-- knight and "Hold L" kept her out of the open lift. With a clear line N now faces her to the lift; run in, F at the button.
+do
+local A = G.ashley_part
+local L = { to = { x = 91.25, y = 20.3, z = 108.85 }, btn = { x = 91.69, y = 20.09, z = 109.42 } }
+RE4Access.lift_run = L
+function L.clear(pos)
+    if pos.x < 92.2 or pos.x > 100 or pos.y < 18 or pos.y > 20.5 then return false end
+    local z = pos.z + (pos.x - 92.5) / (pos.x - L.to.x) * (L.to.z - pos.z)   -- where the line meets the doorway (open z 108.1 to 109.1)
+    if z < 108.25 or z > 108.98 then return false end
+    for _, h in ipairs({ 0.5, 1.1 }) do
+        if RE4Access.route.cast(pos.x, pos.y + h, pos.z, 91.6, pos.y + h, L.to.z) then return false end
+    end
+    return true
+end
+-- 10:46: inside the lift, 0.8 m short of the button, every L turned her away from it, to the knights who stay outside the door.
+function L.inside(pos) return pos.x > 89.3 and pos.x < 92.15 and pos.z > 106.9 and pos.z < 109.9 and pos.y > 18.6 and pos.y < 19.6 end
+L.near = { x = 91.28, y = 20.1, z = 108.8 }   -- the game showed F here (11/14)
+function L.hold(pos, now)
+    local near = math.sqrt((pos.x - L.near.x) ^ 2 + (pos.z - L.near.z) ^ 2) < 0.4
+    G.face_item(near and L.btn or L.near)
+    if near and not L.said_f then
+        L.said_f = now
+        RE4Access.speak("Stop, let go of W. Press F now.", true)
+        log.info("[RE4Access] lift run: at the button")
+    elseif not near then
+        if L.said_f and now - L.said_f > 3 then L.said_f = nil end
+        if not L.said_w then
+            L.said_w = true
+            RE4Access.speak("You are in the lift, the knights stay outside. Do not press L. Hold W gently, until I say F.", true)
+        end
+    end
+end
+A.raw_step = A.raw_step or A.step
+A.step = function(pos)
+    local t = A.raw_step(pos)
+    if not t or t.name ~= "the button inside the elevator" or not pos or pos.y < 17.5 or pos.y > 21 then return t end
+    if L.inside(pos) then
+        L.said_w, L.said_f = true, nil
+        local near = math.sqrt((pos.x - L.near.x) ^ 2 + (pos.z - L.near.z) ^ 2) < 0.4
+        return { name = t.name, pos = { x = pos.x, y = pos.y, z = pos.z }, face = near and L.btn or L.near, short = true, no_route = true, tip = "",
+            arrive = near and "You are at the button. Do not press L. Press F now." or "You are in the lift. Do not press L. Hold W gently, until I say F." }
+    end
+    local ok, c = pcall(L.clear, pos)
+    if not (ok and c) then return t end
+    L.on = os.clock()
+    return { name = t.name, pos = { x = pos.x, y = pos.y, z = pos.z }, face = L.to, short = true, no_route = true, tip = "",
+        arrive = "The lift is open, straight ahead. Hold Shift and W, and do not stop for the knights. I say when to press F." }
+end
+re.on_frame(function()
+    if RE4Access.lift_run ~= L then return end
+    local now = os.clock()
+    if L.on and now - L.on > 15 then L.on = nil end
+    if now < (L.at or 0) then return end
+    L.at = now + 0.1
+    pcall(function()
+        local pos = G.player_pos()
+        local inn = pos and L.inside(pos) and RE4Access.is_ashley() and not (A.reached and A.reached.insignia)
+        -- the lantern guard turns her to a knight on every L: off while she is in the lift
+        if inn and RE4Access.lanternguard ~= L.no_guard then L.guard, RE4Access.lanternguard = RE4Access.lanternguard, L.no_guard
+        elseif not inn and L.guard then RE4Access.lanternguard, L.guard = L.guard, nil end
+        L.inn = inn
+        if inn then
+            L.on = nil
+            if not G.is_paused() and not G.aim_held() then L.hold(pos, now) end
+            return
+        end
+        L.said_w, L.said_f = nil, nil
+        if L.on and pos and not G.aim_held() and not G.is_paused() and pos.x > 92.15 then G.face_item(L.to) end
+    end)
+end)
+L.no_guard = {}
+L.filter = function(text)
+    return type(text) == "string" and ((L.on or L.inn) and text:find("^Knight .*Hold L%.$") ~= nil
+        or L.inn and (text:find("^%d+ enem") or text:find("^Close,") or text:find("^Enemy too close")) ~= nil)
+end
+if not RE4Access.lift_filter then
+    RE4Access.lift_filter = true
+    local orig = RE4Access.speak
+    RE4Access.speak = function(text, ...)
+        local f = RE4Access.lift_run and RE4Access.lift_run.filter
+        if f and f(text) then return end
+        return orig(text, ...)
+    end
+end
+end
+
+-- 1/2/2027 (his report): F swaps every time, so a second F took the right lantern off again and nothing said a swap had worked.
+do
+local S = { at = 0 }
+RE4Access.lantern_swap = S
+function S.read()
+    for _, e in ipairs(sdk.get_managed_singleton("chainsaw.GimmickManager"):get_field("_Core"):get_field("_entries"):get_elements()) do
+        local core = e:get_field("value")
+        local ok, r = pcall(function()
+            local c = core:call("get_GameObject"):call("getComponent(System.Type)", sdk.typeof("chainsaw.GmPuzzleLantern2"))
+            if not c then return nil end
+            local out = { solved = c:call("checkCorrect") }
+            for i, st in ipairs(c:get_field("_Stand"):get_elements()) do
+                local q = st:call("get_GameObject"):call("get_Transform"):call("get_Position")
+                out[i] = { cur = st:call("get_CurLantern"), x = q.x, z = q.z }
+            end
+            for i, x in ipairs(c:get_field("_CorrectLight"):get_elements()) do out[i].want = x:get_field("value__") end
+            return out
+        end)
+        if ok and r then return r end
+    end
+end
+function S.tick(r, help)
+    local old = S.old
+    S.old = r
+    if not r or not old or #old ~= #r then return end
+    if r.solved then
+        if not old.solved then return "All three lanterns are right. Leave them. Press N." end
+        return
+    end
+    for i = 1, #r do
+        if r[i].cur ~= old[i].cur then
+            if not help then return r[i].cur == 10 and "You took the lantern." or old[i].cur == 10 and "Lantern put down." or "Lanterns swapped." end
+            if r[i].cur == r[i].want then return "Right, this stand is done. Do not press F here again. Press N for the next one." end
+            if old[i].cur == old[i].want then return "That took the right lantern off again. Hold F once more to put it back." end
+            return "Done. Press N."
+        end
+    end
+end
+re.on_frame(function()
+    if RE4Access.lantern_swap ~= S then return end
+    local now = os.clock()
+    if now - S.at < 0.3 then return end
+    S.at = now
+    pcall(function()
+        local pos = G.player_pos()
+        if not pos or not RE4Access.is_ashley() or pos.y > 11.5 or math.abs(pos.x - 43.7) > 12 or math.abs(pos.z - 78.6) > 12 then S.old, S.pos = nil, nil return end
+        S.pos = pos
+        local help = not (RE4Access.answers and not RE4Access.answers.on)
+        S.help = help
+        -- a stand is empty for a moment in the middle of a swap ("Done." came, then "Right, ..."): wait until it has settled
+        local r = S.read()
+        local sig = r and table.concat({ tostring(r.solved), tostring(r[1].cur), tostring(r[2].cur), tostring(r[3].cur) }, " ")
+        if sig ~= S.sig then S.sig, S.sig_at = sig, now return end
+        if now - S.sig_at < 0.9 then return end
+        local words = S.tick(r, help)
+        if words then RE4Access.speak(words, true) log.info("[RE4Access] lantern swap: " .. words) end
+    end)
+end)
+-- no "F ready" at a stand that is already right
+function S.filter(text)
+    if not S.pos or not S.old or not S.help or type(text) ~= "string" or not text:find("^F ready: Ashley Lantern") then return false end
+    for i = 1, #S.old do
+        local s = S.old[i]
+        if s.cur == s.want and (s.x - S.pos.x) ^ 2 + (s.z - S.pos.z) ^ 2 < 2.5 ^ 2 then return true end
+    end
+    return false
+end
+if not RE4Access.lantern_filter then
+    RE4Access.lantern_filter = true
+    local orig = RE4Access.speak
+    RE4Access.speak = function(text, ...)
+        local f = RE4Access.lantern_swap and RE4Access.lantern_swap.filter
+        if f and f(text) then return end
+        return orig(text, ...)
+    end
+end
+end
+
+-- 1/2/2027 (his way, clock first, worked as far as the lanterns): nobody may be left at a shut library door.
+--  way in: still shut after two looks = N leads to the clock in the clock room instead.
+--  way back with the insignia: N stops at the library door first and looks around there, instead of walking into it.
+do
+local A = G.ashley_part
+A.raw_door_step = A.raw_door_step or A.library_door_step
+A.library_door_step = function(pos)
+    local t = A.raw_door_step(pos)
+    if t and t.arrive:find("^The door is still shut") then
+        A.door_fails = (A.door_fails or 0) + 1
+        if A.door_fails >= 2 and not (A.reached and A.reached.insignia) then
+            A.allow_clock, A.door_fails = true, 0
+            log.info("[RE4Access] library door stays shut: clock first")
+            t.arrive = "The library door stays shut. There is another way, through the clock in the clock room. Press N for the way there."
+        end
+    end
+    return t
+end
+if not A.back_door then
+    A.back_door = true
+    local o = A.step
+    A.step = function(pos)
+        local t = o(pos)
+        if t and t.name == "the insignia slot upstairs" and pos and pos.y > 25 and pos.y < 29.5 and pos.x < 125.9 then
+            return A.library_door_step(pos) or { name = "the library door", pos = { x = 123.8, y = 27.3, z = 78.85 }, tip = "Run, Shift and W.",
+                arrive = "You are at the library door. Hold still: I look around, that opens it. I say when you can walk in." }
+        end
+        return t
+    end
+end
+end
+
+-- 1/2/2027 (his report): way back with the insignia. The route ended at the low gap (only a crouched Ashley fits), and
+-- "Hold L" turned her to the knights although her lantern stays on the stand. Also calmer words in the whole Ashley part.
+do
+local A = G.ashley_part
+local B = { at = 0, no_guard = {}, f = {} }
+RE4Access.way_back = B
+local function crouched()
+    local ok, c = pcall(function() return sdk.get_managed_singleton("chainsaw.CharacterManager"):call("getPlayerContextRef"):call("get_IsCrouch") end)
+    return ok and c or false
+end
+B.crouched = crouched
+function B.low(pos) return pos.y < 16.5 and pos.y > 5 end
+function B.in_gap(pos) return pos.y > 11 and pos.y < 13.5 and pos.x > 51.5 and pos.x < 59.9 and pos.z > 105 and pos.z < 112 end
+function B.step(pos)
+    if pos.x >= 59.9 then return nil end
+    if B.in_gap(pos) and pos.x > 55.6 then
+        return { name = "the low gap", pos = { x = pos.x, y = pos.y, z = pos.z }, face = { x = 62.5, y = pos.y + 0.4, z = 108.4 }, short = true, no_route = true, tip = "",
+            arrive = B.crouched() and "You are crouched. Hold W, east, until I say you are through." or "Press E to crouch. Then hold W, east, until I say you are through." }
+    end
+    return { name = "the low gap", pos = { x = 56.6, y = 12.14, z = 108.3 }, face = { x = 62.5, y = 12.5, z = 108.4 }, tip = "Run, Shift and W.",
+        arrive = "Press E to crouch. Then hold W, east, until I say you are through." }
+end
+if not A.back_low then
+    A.back_low = true
+    local o = A.step
+    A.step = function(pos)
+        local t = o(pos)
+        local W = RE4Access.way_back
+        if t and pos and A.reached and A.reached.insignia and W.low(pos) then return W.step(pos) or t end
+        if t and t.tip == "Lantern puzzle: I read the right answer from the game." then t.tip = "" end
+        return t
+    end
+end
+re.on_frame(function()
+    if RE4Access.way_back ~= B then return end
+    local now = os.clock()
+    if now - B.at < 0.2 then return end
+    B.at = now
+    pcall(function()
+        local pos = G.player_pos()
+        local ash = pos and RE4Access.is_ashley() or false
+        B.ash = ash
+        local back = ash and A.reached and A.reached.insignia or false
+        if back and RE4Access.lanternguard ~= B.no_guard then B.guard, RE4Access.lanternguard = RE4Access.lanternguard, B.no_guard
+        elseif not back and B.guard then RE4Access.lanternguard, B.guard = B.guard, nil end
+        B.back = back
+        if not back or G.is_paused() then return end
+        if B.in_gap(pos) then B.was_in = true return end
+        if B.was_in and pos.x >= 59.9 and B.low(pos) then
+            if B.crouched() then
+                if not B.told_up then B.told_up = true RE4Access.speak("You are through. Press E to stand up. Then hold Shift and W.", true) end
+            else
+                B.was_in, B.told_up = nil, nil
+                G.next_step()   -- straight on to the lift, no extra key with knights behind her
+            end
+        elseif pos.x < 51.5 then B.was_in, B.told_up = nil, nil end
+    end)
+end)
+function B.words(text, now)
+    if B.back and (text:find("Hold L%.$") or text:find("^Lantern on ") or text:find("^Locked") or text:find("^Close,") or text:find("^%d+ enem")) then return nil end
+    -- the step itself says what to do at the place, right after these two
+    local cur = A.current
+    if cur and cur.arrive and (text:find("^Press N for the next step") or text:find("^Arrived at ")) then return nil end
+    local name = text:match("^F ready: ([^,%.]+)")
+    if name then
+        if B.f.name == name and now - B.f.at < 3 then return nil end
+        B.f.name, B.f.at = name, now
+    end
+    return (text:gsub("Leon can't move", "Ashley can't move"))
+end
+RE4Access.ashley_filter_raw = RE4Access.ashley_filter_raw or RE4Access.ashley_filter_fn
+RE4Access.ashley_filter_fn = function(text)
+    local W = RE4Access.way_back
+    if type(text) == "string" and W and W.ash then
+        text = W.words(text, os.clock())
+        if text == nil then return nil end
+    end
+    return RE4Access.ashley_filter_raw(text)
+end
+end
+
+-- 1/2/2027 (his report, measured live): the library door is an open doorway 1 m wide, z 78.35 to 79.35. The mod stood Ashley at
+-- z 79.2 and she caught on the frame. Now: steered through the middle. And the whole way back to the insignia slot, leg by leg
+-- (all legs checked for walls): door, low passage south, lobby, sliding door, curtain stairs, passage behind the upstairs clock.
+do
+local A = G.ashley_part
+local R = RE4Access.route
+local D = { at = 0, mid = 78.85 }
+RE4Access.library_way = D
+function D.open() return R.cast(124.2, 28.1, D.mid, 127, 28.1, D.mid) == nil end
+function D.zone(pos) return pos.x > 121.8 and pos.x < 126.3 and math.abs(pos.z - 78.85) < 1.35 and math.abs(pos.y - 27.3) < 1 end
+function D.aim(pos)
+    if math.abs(pos.z - D.mid) > 0.15 and pos.x > 123.4 and pos.x < 125.3 then return { x = math.min(pos.x, 124.5), y = 28.6, z = D.mid } end
+    return { x = math.max(pos.x + 2, 125), y = 28.6, z = D.mid }
+end
+-- 1 to the door, 2 library, 3 lobby to upstairs, 4 upstairs
+function D.stage(pos)
+    if pos.y > 32.5 then return pos.x < 139.5 and 4 or 3 end
+    if pos.x > 126.3 and pos.z > 72.4 and pos.x < 136.4 then return 2 end
+    if pos.x > 126.3 and pos.z > 58 then return 3 end
+    return 1
+end
+local function at(pos, name, face, arrive)
+    return { name = name, pos = { x = pos.x, y = pos.y, z = pos.z }, face = face, short = true, no_route = true, tip = "", arrive = arrive }
+end
+function D.step(pos)
+    local st = D.stage(pos)
+    if st == 1 then return { name = "the library door", pos = { x = 123.4, y = 27.3, z = 78.85 }, tip = "Run, Shift and W.", arrive = "Hold W. I steer you through the library door." } end
+    if st == 2 then return { name = "the low passage south, to the lobby", pos = { x = 129.6, y = 27.3, z = 70.6 }, short = true, tip = "Crouch with E where I say so.", arrive = "You are in the lobby. Press N." } end
+    if st == 3 then return { name = "the passage upstairs", pos = { x = 136.9, y = 33.2, z = 55.7 }, short = true, tip = "Run, Shift and W.", arrive = "You are upstairs, in the passage. Press N." } end
+    local slot = { x = 129.6, y = 33.21, z = 52.7 }
+    if pos.x > 133 and not R.nav_points(pos, slot) then
+        return at(pos, "the room with the typewriter", { x = 131, y = 34.2, z = 55.7 }, "Hold W, straight ahead, into the room with the typewriter. Then press N.")
+    end
+end
+if not A.before_way then
+    A.before_way = true
+    local door, o = A.library_door_step, A.step
+    A.library_door_step = function(pos)
+        local W = RE4Access.library_way
+        if not pos or not W.zone(pos) or not W.open() then return door(pos) end
+        local now = os.clock()
+        if W.told and now - W.told > 8 and now - W.told < 90 then
+            W.misses = (W.misses or 0) + 1
+            if W.misses >= 3 and not (A.reached and A.reached.insignia) then
+                W.misses, A.allow_clock = 0, true
+                return at(pos, "the library door", { x = 128, y = 28.6, z = W.mid }, "You can't get through here. There is another way, through the clock in the clock room. Press N for the way there.")
+            end
+        end
+        W.told, W.on = now, now
+        return at(pos, "the library door", W.aim(pos), "Hold W. I steer you through the library door.")
+    end
+    A.step = function(pos)
+        local t = o(pos)
+        local W = RE4Access.library_way
+        if not (t and pos and A.reached and A.reached.insignia and pos.y > 25 and pos.x > 105) then return t end
+        if t.name ~= "the insignia slot upstairs" and t.name ~= "the library door" then return t end
+        if W.zone(pos) then return A.library_door_step(pos) end
+        return W.step(pos) or t
+    end
+end
+re.on_frame(function()
+    if RE4Access.library_way ~= D then return end
+    local now = os.clock()
+    if now - D.at < 0.1 then return end
+    D.at = now
+    pcall(function()
+        local pos = G.player_pos()
+        if not pos or not RE4Access.is_ashley() then D.on, D.last = nil, nil return end
+        if G.is_paused() then return end
+        local back = A.reached and A.reached.insignia and pos.y > 25 and pos.x > 105
+        if D.zone(pos) and (D.on or back) and D.open() then
+            local L = RE4Access.lookwatch
+            if L then L.state[1] = "done" L.cur = nil end   -- no look-around at an open door, it turns her away
+            if back and not D.on then
+                D.on, D.told = now, now
+                pcall(R.stop, true)
+                RE4Access.speak("Keep holding W. I steer you through the library door.", true)
+            end
+        end
+        if D.on then
+            if pos.x >= 126.3 then
+                D.on, D.told, D.misses = nil, nil, nil
+                log.info("[RE4Access] library way: through the door")
+                if not back then RE4Access.speak("You are in the library.", true) G.next_step() end
+            elseif not D.zone(pos) or now - D.on > 40 then D.on = nil
+            elseif not G.aim_held() then G.face_item(D.aim(pos)) end
+        end
+        if not back then D.last = nil return end
+        if RE4Access.lookwatch then RE4Access.lookwatch.state[2] = "done" end
+        local st = D.stage(pos)
+        if D.last and st > D.last then
+            if RE4Access.way_back.crouched() then
+                if D.up ~= st then D.up = st RE4Access.speak("You are through. Press E to stand up. Then hold Shift and W.", true) end
+                return
+            end
+            D.last, D.up = st, nil
+            log.info("[RE4Access] library way: stage " .. st)
+            G.next_step()   -- straight on, no extra key with knights behind her
+        elseif not D.last or st < D.last then D.last, D.up = st, nil end
     end)
 end)
 end

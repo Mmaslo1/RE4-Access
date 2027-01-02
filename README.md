@@ -4,7 +4,7 @@ A blind accessibility mod for **Resident Evil 4 (2023 remake)**, Steam PC versio
 Made by a totally blind player, built with Claude Code.
 
 ## How to install (the easy way)
-1. Download the installer: [RE4Access_Setup_0.40.1.exe](https://github.com/Mmaslo1/RE4-Access/releases/latest/download/RE4Access_Setup_0.40.1.exe).
+1. Download the installer: [RE4Access_Setup_0.40.2.exe](https://github.com/Mmaslo1/RE4-Access/releases/latest/download/RE4Access_Setup_0.40.2.exe).
    If your browser asks whether to keep the file, choose Keep.
 2. Close the game if it is running. Press Enter on the downloaded file.
 3. If Windows says "Windows protected your PC": press Tab to "More info", Enter, then Tab to "Run anyway", Enter.
@@ -20,11 +20,24 @@ If there is one it says so; press **Shift+F1** to download it. It installs by it
 
 To remove the mod: Windows Settings, Apps, Installed apps, "RE4 Access", Uninstall.
 
-Prefer copying files by hand? Download [RE4Access_Share_0.40.1.zip](https://github.com/Mmaslo1/RE4-Access/releases/latest/download/RE4Access_Share_0.40.1.zip)
+Prefer copying files by hand? Download [RE4Access_Share_0.40.2.zip](https://github.com/Mmaslo1/RE4-Access/releases/latest/download/RE4Access_Share_0.40.2.zip)
 and follow the file "01 START HERE - HOW TO INSTALL.txt" inside it.
 All downloads: the [Releases page](https://github.com/Mmaslo1/RE4-Access/releases).
 
 **Read the [manual](MANUAL.txt)** for all keys and controller buttons.
+
+## New in 0.40.2
+- Chapter 9, the door at the end of the hall after the castle gate: N led you to the edge of the doorway, so W pushed Leon into the stone beside the door. N now leads you to the middle of it. The same mistake is fixed at the upstairs door to the south rooms.
+- All chapters: if you walk into the wall right beside a closed door, the mod now turns you to the middle of the door and tells you.
+- All chapters: doors with a bolt. If the bolt is on your side, N now leads you to it and tells you to press F. Before, the mod said it was bolted from the other side and sent you away. If it really is on the other side, the mod says so.
+- Chapter 9, the three animal heads: after the chair puzzle in the dining hall, N sent you away although the Serpent Head was still in the open case. N now leads you to it. After that it always names the next head that is missing, and leads you there.
+- Chapter 9, Ashley's part, the library door: it is a narrow opening, and the mod sent Ashley against its frame. It now steers you through the middle while you hold W. If you can't get through, N leads you through the clock in the clock room instead.
+- Chapter 9, the elevator behind the clock: if knights are behind you, N now points you straight into it instead of telling you to hold L. Inside, it turns you to the button and says when to press F.
+- Chapter 9, the three lanterns: the mod tells you to hold F for 1 second, says when a swap worked, and warns you if you swapped the right lantern off again.
+- Chapter 9, the way back with the Salazar Family Insignia: N now leads you all the way, through the low gap, up the elevator, through the library and up the stairs to the slot. It tells you when to crouch and when to stand up.
+- Ashley's part: fewer and better timed messages, and N no longer says the distance twice.
+- Audio descriptions for 2 more scenes in Chapter 9, in English and Portuguese: Leon is caught in the cage, and the end of the chapter.
+- Keyboard: after you change the category with Semicolon, Equals and Minus also go through the list, just like the brackets. 8 seconds after your last press they tell you your money and the next missed document again.
 
 ## New in 0.40.1
 - Chapter 8, the very start: N had no way and said "the trail" or "No walking route". It now leads through the garden, past the Merchant and up the stairs to the terrace in front of the storeroom.

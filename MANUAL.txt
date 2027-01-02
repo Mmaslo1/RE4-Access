@@ -1,5 +1,5 @@
 RE4 ACCESS MANUAL
-Version 0.40.1. A blind accessibility mod for Resident Evil 4, the 2023 remake, on Steam.
+Version 0.40.2. A blind accessibility mod for Resident Evil 4, the 2023 remake, on Steam.
 
 Move through this file with your screen reader's find command. The parts are:
 PART 1: INSTALLING AND UPDATING
@@ -91,6 +91,7 @@ Semicolon            Next category
 Shift+Semicolon      Previous category
 Right bracket        Next thing in the category
 Left bracket         Previous thing
+Equals, Minus        For 8 seconds after Semicolon: next and previous thing in the category too
 Backslash            Face the thing you picked
 Shift+Backslash      Walk there. Press it again to stop
 Comma                Next loot nearby

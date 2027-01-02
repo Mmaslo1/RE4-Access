@@ -177,7 +177,10 @@ re.on_frame(function()
     local down = RE4Access.key_down(F.VK_MINUS)
     if down and not was_down then
         local ok, e = pcall(function()
-            if RE4Access.key_down(VK_SHIFT) then say(F.requests(), true) else F.next_missed() end
+            local g = RE4Access.game
+            if RE4Access.key_down(VK_SHIFT) then say(F.requests(), true)
+            elseif g and g.list_keys_on and g.list_keys_on() then g.list_key(-1)   -- right after Semicolon
+            else F.next_missed() end
         end)
         if not ok then log.info("[RE4Access] files key: " .. tostring(e)) end
     end

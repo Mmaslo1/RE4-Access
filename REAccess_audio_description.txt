@@ -443,6 +443,36 @@
 4175 | He puts a hand on her shoulder.
 4425 | Ashley smiles.
 
+[1_10038] Chapter 9: Leon is caught in the cage
+10 | A dark hall with marble pillars.
+175 | Ashley looks ahead. Leon turns his head.
+421 | Leon stands at the statue, Ashley by the wall.
+667 | Golden bars stand between them. Leon is caged in.
+913 | Ashley faces him from outside the bars.
+1158 | Inside, a bald cultist swings a weapon at Leon.
+1405 | Leon raises his pistol.
+1774 | A cultist aims a crossbow with a burning bolt.
+1970 | Leon fights a hooded cultist at the bars.
+2266 | A cultist with fire comes toward Ashley. She runs.
+2512 | She is in a dark room with one small light.
+2880 | She leans against a door and shuts her eyes.
+3090 | She opens them, frightened.
+
+[1_10039] Chapter 9 ending: Ashley and Leon
+125 | Ashley steps out of the dark.
+570 | From a balcony she sees Leon below, in the cage.
+806 | A dead cultist hangs over the railing beside her.
+1052 | She turns her face away and searches his robe.
+1390 | She has found something small.
+1660 | Leon holds it in his hands.
+2262 | Ashley leans on the railing and looks down.
+2531 | Leon goes to the bars and bends over the lock.
+2740 | He looks up.
+2872 | A tall figure in a red hood holds Ashley from behind. One eye glows.
+3160 | Leon aims up through the bars.
+3330 | The red figure bends over her and carries her into the dark.
+3670 | Leon is left alone in the cage.
+
 [1_10092] Chapter 10 opening: Ada on the castle wall
 30 | Night. Ada Wong, in a red sweater, walks along the castle battlements. Fires burn in metal braziers.
 330 | She stops and raises a radio to her ear.
