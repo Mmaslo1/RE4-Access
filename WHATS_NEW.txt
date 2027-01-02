@@ -2,6 +2,14 @@ RE4 ACCESS: WHAT IS NEW
 The newest version comes first.
 
 
+VERSION 0.40.0
+Parry sound, earlier for close swings: the mod now learns each kind of swing while you fight. Once it has seen the same swing twice without a parry, the sound comes about 0.4 seconds before that swing ends, even if the game's parry icon is not up yet. If the icon comes earlier, as with lunges, the sound still comes with the icon. The mod remembers what it learned after you close the game. Thrown weapons and arrows are not changed.
+Blocked: if you keep walking against a wall on the way to something you picked, the mod now tells you why, and that Shift+Backslash finds the way. On a controller that is the mod button and A.
+Path points: the mod no longer says "Walk on until I say F ready" at path points where there is nothing to press.
+Skipped scenes: when you skip a scene, the mod no longer reads all its descriptions at once.
+Running tip: the game's tip for running is now read clearly.
+
+
 VERSION 0.39.9
 Chapter 7, protecting Ashley in the Water Hall: while she turned the cranks on the high ledges, the mod often said "No enemy in sight" although villagers were right next to her. Now L aims first at whoever comes near her, unless an enemy is right next to you. The mod warns you when an enemy comes near her, tells you how far each crank is, and N leads you to a good guard spot for each crank.
 Chapter 7, the gongs at the iron gate: for the Snake gong, N now leads you to the exact spot. Before, you could stand a little beside it and every shot missed. The mod also no longer forgets which gong to aim at when you press N.

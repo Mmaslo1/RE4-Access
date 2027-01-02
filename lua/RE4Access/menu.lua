@@ -15,7 +15,7 @@ local ICONS = {
 }
 -- 12/26: the game's own tips and prompts name their button only with a picture ("<ICON MOVE> Walk", seen
 -- live). While M.icon_words is on, the picture is said: { keyboard, controller }, else the game's name for it.
-local TIP_ICONS = { MOVE = { "W, A, S, D", "left stick" }, CAMERA = { "mouse", "right stick" } }
+local TIP_ICONS = { RUN = { "Shift", "left stick, clicked in" }, FIXED_RUN = { "Shift", "left stick, clicked in" }, MOVE = { "W, A, S, D", "left stick" }, CAMERA = { "mouse", "right stick" } }
 local function tip_icon(icon)
     local t = TIP_ICONS[icon]
     if t then return t[(RE4Access.controls and RE4Access.controls.last_input == "pad") and 2 or 1] end
@@ -56,6 +56,7 @@ function M.clean(s)
         if n == 0 then break end
     end
     if M.icon_words then
+        s = s:gsub("<ICON%s+FIXED_RUN>[^<]*<ICON%s+RUN>", "<ICON RUN>")   -- 1/1/2027: "fixed run button: or run button Run"
         s = s:gsub("^%s*<ICON%s+([^>]+)>%s*(%S)", function(icon, c) return tip_icon(icon) .. ": " .. c end)
     end
     s = s:gsub("<ICON%s+([^>]+)>", function(icon)

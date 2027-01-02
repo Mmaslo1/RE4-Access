@@ -191,7 +191,17 @@ local function tick()
             if S then scene_ended("next scene") end
             scene_started(s)
         end
-        S.frame = s.frame
+        -- 1/1/2027 (Discord log): skipping a scene jumps to its last frames; all 25 lines then came in 3 seconds,
+        -- over "You have control". Frames running far faster than the clock = a skip: drop what was jumped over.
+        local tnow = os.clock()
+        local df = S.frame and s.frame - S.frame or 0
+        if df > 120 and df > 200 * (tnow - S.tick_at) then
+            local d, from = A.data[S.key], S.next
+            while d and d.lines[S.next] and d.lines[S.next].frame <= s.frame do S.next = S.next + 1 end
+            S.waited_since = nil
+            rec_line(string.format("SKIPPED %s frame %.0f to %.0f, %d lines left out", S.key, S.frame, s.frame, S.next - from))
+        end
+        S.frame, S.tick_at = s.frame, tnow
         -- recorder: subtitles on/off with frames
         local n = sub_count() or 0
         if A.last_sub and A.last_sub ~= last_logged_sub then

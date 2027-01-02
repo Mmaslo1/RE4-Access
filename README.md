@@ -4,7 +4,7 @@ A blind accessibility mod for **Resident Evil 4 (2023 remake)**, Steam PC versio
 Made by a totally blind player, built with Claude Code.
 
 ## How to install (the easy way)
-1. Download the installer: [RE4Access_Setup_0.39.9.exe](https://github.com/Mmaslo1/RE4-Access/releases/latest/download/RE4Access_Setup_0.39.9.exe).
+1. Download the installer: [RE4Access_Setup_0.40.0.exe](https://github.com/Mmaslo1/RE4-Access/releases/latest/download/RE4Access_Setup_0.40.0.exe).
    If your browser asks whether to keep the file, choose Keep.
 2. Close the game if it is running. Press Enter on the downloaded file.
 3. If Windows says "Windows protected your PC": press Tab to "More info", Enter, then Tab to "Run anyway", Enter.
@@ -20,11 +20,18 @@ If there is one it says so; press **Shift+F1** to download it. It installs by it
 
 To remove the mod: Windows Settings, Apps, Installed apps, "RE4 Access", Uninstall.
 
-Prefer copying files by hand? Download [RE4Access_Share_0.39.9.zip](https://github.com/Mmaslo1/RE4-Access/releases/latest/download/RE4Access_Share_0.39.9.zip)
+Prefer copying files by hand? Download [RE4Access_Share_0.40.0.zip](https://github.com/Mmaslo1/RE4-Access/releases/latest/download/RE4Access_Share_0.40.0.zip)
 and follow the file "01 START HERE - HOW TO INSTALL.txt" inside it.
 All downloads: the [Releases page](https://github.com/Mmaslo1/RE4-Access/releases).
 
 **Read the [manual](MANUAL.txt)** for all keys and controller buttons.
+
+## New in 0.40.0
+- **Parry sound, earlier for close swings**: the mod now learns each kind of swing while you fight. Once it has seen the same swing twice without a parry, the sound comes about 0.4 seconds before that swing ends, even if the game's parry icon is not up yet. If the icon comes earlier, as with lunges, the sound still comes with the icon. The mod remembers what it learned after you close the game. Thrown weapons and arrows are not changed.
+- **Blocked**: if you keep walking against a wall on the way to something you picked, the mod now tells you why, and that Shift+Backslash finds the way. On a controller that is the mod button and A.
+- **Path points**: the mod no longer says "Walk on until I say F ready" at path points where there is nothing to press.
+- **Skipped scenes**: when you skip a scene, the mod no longer reads all its descriptions at once.
+- **Running tip**: the game's tip for running is now read clearly.
 
 ## New in 0.39.9
 - **Chapter 7, protecting Ashley in the Water Hall**: while she turned the cranks on the high ledges, the mod often said "No enemy in sight" although villagers were right next to her. Now L aims first at whoever comes near her, unless an enemy is right next to you. The mod warns you when an enemy comes near her, tells you how far each crank is, and N leads you to a good guard spot for each crank.

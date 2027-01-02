@@ -7847,6 +7847,20 @@ function G.frozen()
     return ok and tonumber(v) or 0
 end
 G.frz = {}
+-- 1/1/2027 (Discord log): 80 seconds of "Blocked" in the first house, walking straight at the Hunter's Lodge
+-- Key behind a wall; the hint after facing was long forgotten. From the 2nd Blocked for the same picked thing
+-- on, and then every 4th, say why and which key finds the way.
+G.bhelp = {}
+function G.blocked_help(pos, now)
+    local b, t = G.bhelp, selected
+    if not t or not t.pos or t.ctx or G.in_fight() or RE4Access.explore and RE4Access.explore.explore then return "" end
+    local d = math.sqrt((t.pos.x - pos.x) ^ 2 + (t.pos.z - pos.z) ^ 2)
+    if d < 2.5 and math.abs(t.pos.y - pos.y) < 2.2 then return "" end
+    if b.key ~= t.key or now - (b.at or -99) > 30 then b.key, b.n = t.key, 0 end
+    b.n, b.at = b.n + 1, now
+    if b.n % 4 ~= 2 then return "" end
+    return ". You are not on a route, so a wall can be between you and " .. tostring(t.name):gsub("^Path point, ", "") .. ". Shift+Backslash walks there."
+end
 local function update_walk(now)
     if G.is_paused and G.is_paused() then return end   -- no "Blocked" while the pause menu is open
     local fz = G.frozen()
@@ -7935,7 +7949,7 @@ local function update_walk(now)
                     R.on_blocked(pos)
                     -- still stuck 2 s later: tell the route again (nudge, then a new way)
                     walk.anchor.at, walk.blocked_said = now + 1.2, false
-                else say("Blocked") end
+                else say("Blocked" .. G.blocked_help(pos, now)) end
             end
         end
     else
@@ -8397,7 +8411,8 @@ local function update_prompt(now)
         if p and (selected.pos.x - p.x) ^ 2 + (selected.pos.z - p.z) ^ 2 > 16 then fc = { key = selected.key, at = now } G.faced = fc end
     end
     if fc and not fc.warned then
-        if not selected or selected.key ~= fc.key or selected.ctx or selected.walk_point or selected.shoot or now - fc.at > 300 then G.faced = nil
+        if not selected or selected.key ~= fc.key or selected.ctx or selected.walk_point or selected.shoot or now - fc.at > 300
+            or selected.name:sub(1, 10) == "Path point" and not G.needs_f(selected) then G.faced = nil   -- 1/1/2027 (Discord log): promised F at 5 path points that have none
         elseif RE4Access.is_down(0x57) and not (RE4Access.route and RE4Access.route.active()) and not G.in_fight() then
             local p = G.player_pos()
             local d = p and math.sqrt((selected.pos.x - p.x) ^ 2 + (selected.pos.z - p.z) ^ 2) or 99
